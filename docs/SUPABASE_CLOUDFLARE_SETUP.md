@@ -93,7 +93,8 @@ routes `/api/*` to it). Until a custom domain is bought, the app runs on
 
 Steps:
 
-1. Apply `supabase/migrations/0002_protect_oauth_tokens.sql` (tokens become unreadable from the browser).
+1. Apply `supabase/migrations/0002_protect_oauth_tokens.sql` (tokens become unreadable from the browser)
+   and `supabase/migrations/0003_unique_strava_athlete.sql` (one Strava athlete per account).
    Strava tokens are also encrypted (AES-256-GCM) by the Worker with `STRAVA_TOKEN_KEY`, which never
    reaches Supabase: the dashboard and database dumps only show `v1:…` ciphertext. Losing or rotating
    the key only means users have to press "Connect Strava" again.

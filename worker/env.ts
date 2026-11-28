@@ -17,6 +17,8 @@ export interface Env {
   STRAVA_WEBHOOK_VERIFY_TOKEN?: string;
   /** Optional: id returned by Strava when the subscription was created. Events with another id are ignored. */
   STRAVA_WEBHOOK_SUBSCRIPTION_ID?: string;
+  /** Rate limiting binding for webhook events (wrangler.toml `[[ratelimits]]`). */
+  WEBHOOK_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;

@@ -519,7 +519,10 @@ async function callStravaBackend<T>(
     body: body ? JSON.stringify(body) : undefined,
   });
   const payload = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(payload.error || `Strava error (HTTP ${res.status})`);
+  if (!res.ok) {
+    const failure = new Error(payload.error || `Strava error (HTTP ${res.status})`);
+    throw Object.assign(failure, { status: (payload as { status?: string }).status });
+  }
   return payload;
 }
 

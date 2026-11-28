@@ -3,7 +3,7 @@
  *
  *   POST /api/strava/authorize   start OAuth; returns { url } (session JWT in the Authorization header)
  *   GET  /api/strava/callback    OAuth redirect target registered on Strava
- *   POST /api/strava/exchange    phone app only: finish OAuth with the code the callback handed back
+ *   POST /api/strava/exchange    phone app only: finish OAuth with the grant the callback handed back
  *   POST /api/strava/sync        import recent activities, drop the ones deleted on Strava
  *   POST /api/strava/disconnect  revoke access on Strava and delete every Strava-derived row
  *   GET  /api/strava/webhook     Strava subscription validation (hub.challenge)
@@ -16,6 +16,7 @@
  */
 import { isConfigured, type ConfiguredEnv, type Env, type WorkerContext } from '../env';
 import { bearerToken, json, readCookie, redirectToApp, redirectToNativeApp } from '../http';
+import { decryptToken, encryptToken, isEncrypted } from '../crypto';
 import { SupabaseAdmin, type StravaConnection } from '../supabase';
 import {
   STRAVA_SCOPE,
@@ -120,16 +121,22 @@ async function linkStrava(
   userId: string,
   code: string,
   granted: string[]
-): Promise<'connected' | 'token_error' | 'db_error'> {
+): Promise<'connected' | 'token_error' | 'db_error' | 'already_linked'> {
   const tokens = await exchangeCode(env, code);
   if (!tokens) return 'token_error';
 
   const db = new SupabaseAdmin(env);
+  const athleteId = tokens.athlete?.id != null ? String(tokens.athlete.id) : null;
   try {
+    // One Strava athlete, one account: webhooks identify the user by athlete id.
+    if (athleteId) {
+      const owner = await db.stravaAthleteOwner(athleteId);
+      if (owner && owner !== userId) return 'already_linked';
+    }
     await db.upsertStravaConnection({
       user_id: userId,
       status: 'connected',
-      external_athlete_id: tokens.athlete?.id != null ? String(tokens.athlete.id) : null,
+      external_athlete_id: athleteId,
       access_token: tokens.access_token,
       refresh_token: tokens.refresh_token,
       token_expires_at: new Date(tokens.expires_at * 1000).toISOString(),
@@ -140,6 +147,18 @@ async function linkStrava(
     return 'db_error';
   }
   return 'connected';
+}
+
+const appGrantContext = (state: string) => `strava-app-grant:${state}`;
+
+/** The Strava code inside a grant sealed for `state`, or null. */
+async function openAppGrant(env: ConfiguredEnv, grant: string, state: string): Promise<string | null> {
+  if (!isEncrypted(grant)) return null;
+  try {
+    return await decryptToken(grant, env.STRAVA_TOKEN_KEY, appGrantContext(state));
+  } catch {
+    return null;
+  }
 }
 
 export async function handleCallback(request: Request, env: Env): Promise<Response> {
@@ -160,8 +179,11 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
     if (url.searchParams.get('error')) return redirectToNativeApp('cancelled');
     if (!code || !state) return redirectToNativeApp('error');
     if (!hasActivityScope(url.searchParams.get('scope') || '')) return redirectToNativeApp('missing_scope');
+    // The app's custom URL scheme can be claimed by other apps, so the Strava
+    // code never travels on it as it is: it is sealed to this state, and only
+    // /api/strava/exchange with the same state (same user) can open it.
     return redirectToNativeApp('authorized', {
-      code,
+      code: await encryptToken(code, env.STRAVA_TOKEN_KEY, appGrantContext(state)),
       state,
       scope: url.searchParams.get('scope') || '',
     });
@@ -205,7 +227,15 @@ export async function handleExchange(request: Request, env: Env): Promise<Respon
   const granted = hasActivityScope(str('scope'));
   if (!granted) return json({ status: 'missing_scope', error: 'Strava activity permission was not granted.' }, 400);
 
-  const status = await linkStrava(env, auth.userId, code, granted);
+  const stravaCode = await openAppGrant(env, code, state);
+  if (!stravaCode) {
+    return json({ status: 'invalid_state', error: 'The Strava authorization expired or was started elsewhere.' }, 400);
+  }
+
+  const status = await linkStrava(env, auth.userId, stravaCode, granted);
+  if (status === 'already_linked') {
+    return json({ status, error: 'This Strava account is already connected to another account.' }, 409);
+  }
   if (status !== 'connected') return json({ status, error: 'Could not finish connecting Strava.' }, 502);
   return json({ status });
 }
@@ -236,7 +266,9 @@ export async function handleSync(request: Request, env: Env): Promise<Response> 
         410
       );
     }
-    const message = err instanceof Error ? err.message : 'Strava sync failed.';
+    // The detail can quote database internals: it goes to the logs only.
+    console.error('Strava sync failed', err);
+    const message = 'Strava sync failed. Please try again later.';
     await db.patchStravaConnection(auth.userId, { last_error: message }).catch(() => undefined);
     return json({ error: message }, 502);
   }
@@ -356,6 +388,13 @@ export async function handleWebhookEvent(
     String(event.subscription_id) !== env.STRAVA_WEBHOOK_SUBSCRIPTION_ID
   ) {
     return json({ ignored: true });
+  }
+
+  // Events are unsigned, so cap how many Strava calls one athlete can cause.
+  // A dropped event is recovered by the next sync.
+  if (env.WEBHOOK_LIMITER) {
+    const { success } = await env.WEBHOOK_LIMITER.limit({ key: String(event.owner_id) });
+    if (!success) return json({ ignored: true });
   }
 
   // Strava wants a 200 within 2 seconds; the work continues in the background.
