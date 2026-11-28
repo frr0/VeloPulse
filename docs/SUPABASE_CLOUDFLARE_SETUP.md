@@ -71,7 +71,6 @@ This guide walks through configuring the authenticated **VeloPulse** webapp on *
 3. Add **Build variables**:
    - `VITE_SUPABASE_URL` = `https://xxxxx.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` = `sb_publishable_...`
-   - *(Do not set `VITE_DEMO_ONLY`!)*
 4. Save and deploy, then make sure your Cloudflare URL is listed in **Supabase → Authentication → URL Configuration**.
 
 ---

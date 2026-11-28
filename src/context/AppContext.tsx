@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
-import { DEMO_ONLY } from '../config/demoOnly';
 import {
   getActivities,
   getAthleteProfile,
@@ -183,30 +182,19 @@ function parseCachedPowerCurve(raw: string | null): PowerCurveData | null {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const isSupabaseMode = isSupabaseConfigured && !DEMO_ONLY;
+  const isSupabaseMode = isSupabaseConfigured;
 
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [providerConnections, setProviderConnections] = useState<ProviderConnection[]>([]);
 
-  // DEMO_ONLY (the published demo site only): the demo athlete and its mock
-  // data are ready from the very first render, so the app never shows the
-  // login screen, not even for an instant.
-  const [credentials, setCredentials] = useState<AuthCredentials | null>(() =>
-    DEMO_ONLY ? createDemoCredentials() : null
-  );
-  const [athlete, setAthlete] = useState<Athlete | null>(() => (DEMO_ONLY ? MOCK_ATHLETE : null));
-  const [wellness, setWellness] = useState<Wellness[]>(() => (DEMO_ONLY ? MOCK_WELLNESS : []));
-  const [activities, setActivities] = useState<Activity[]>(() =>
-    DEMO_ONLY ? MOCK_ACTIVITIES : []
-  );
-  const [events, setEvents] = useState<CalendarEvent[]>(() =>
-    DEMO_ONLY ? MOCK_CALENDAR_EVENTS : []
-  );
-  const [powerCurve, setPowerCurve] = useState<PowerCurveData>(() =>
-    DEMO_ONLY ? SIMULATED_DEMO_POWER_CURVE : EMPTY_POWER_CURVE
-  );
+  const [credentials, setCredentials] = useState<AuthCredentials | null>(null);
+  const [athlete, setAthlete] = useState<Athlete | null>(null);
+  const [wellness, setWellness] = useState<Wellness[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [powerCurve, setPowerCurve] = useState<PowerCurveData>(EMPTY_POWER_CURVE);
   const [isPowerCurveLoading, setIsPowerCurveLoading] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(!DEMO_ONLY);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [useImperial, setUseImperial] = useState<boolean>(false);
@@ -234,25 +222,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Startup & session restoration
   useEffect(() => {
-    if (DEMO_ONLY) {
-      localStorage.removeItem(STORAGE_KEYS.AUTH);
-      localStorage.removeItem(STORAGE_KEYS.ATHLETE);
-      localStorage.removeItem(STORAGE_KEYS.WELLNESS);
-      localStorage.removeItem(STORAGE_KEYS.ACTIVITIES);
-      localStorage.removeItem(STORAGE_KEYS.EVENTS);
-      localStorage.removeItem(STORAGE_KEYS.POWER_CURVE);
-
-      const savedUnits = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      if (savedUnits) {
-        try {
-          setUseImperial(Boolean(JSON.parse(savedUnits).useImperial));
-        } catch {
-          localStorage.removeItem(STORAGE_KEYS.SETTINGS);
-        }
-      }
-      return;
-    }
-
     // --- SUPABASE MODE ---
     if (isSupabaseMode && supabase) {
       let active = true;
@@ -705,8 +674,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
-    if (DEMO_ONLY) return;
-
     if (isSupabaseMode && supabase) {
       supabase.auth.signOut().catch((e) => console.warn('Sign out error:', e));
     }
@@ -798,7 +765,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     workoutTitle?: string,
     ftp?: number
   ): Activity | null => {
-    if (DEMO_ONLY || credentials?.isDemo) {
+    if (credentials?.isDemo) {
       return null;
     }
 
