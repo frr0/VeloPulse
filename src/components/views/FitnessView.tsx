@@ -3,6 +3,7 @@ import {
   Award,
   ChevronDown,
   Flame,
+  Footprints,
   Heart,
   Info,
   Layers,
@@ -16,6 +17,7 @@ import { formatDateShort, formatDuration, getFormStatus } from '../../utils/form
 import { FitnessChart } from '../FitnessChart';
 import { MetricCard } from '../MetricCard';
 import { HrvChart } from '../charts/HrvChart';
+import { BodyTrends, EftpTrendChart, hasBodyTrends } from '../charts/HealthTrends';
 import { PowerCurveChart } from '../charts/PowerCurveChart';
 import { RestingHrChart } from '../charts/RestingHrChart';
 import { SleepChart } from '../charts/SleepChart';
@@ -30,7 +32,8 @@ export type AnalyticsTab =
   | 'hrv'
   | 'resting_hr'
   | 'sleep'
-  | 'vo2max';
+  | 'vo2max'
+  | 'body';
 
 interface FitnessViewProps {
   initialTab?: AnalyticsTab;
@@ -68,6 +71,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
   const ftp = athlete?.ftp ?? null;
   const vo2max = latest?.vo2max ?? athlete?.vo2max ?? null;
 
+  const showBody = useMemo(() => hasBodyTrends(wellness), [wellness]);
+
   const tabOptions = [
     { id: 'fitness' as const, label: t('Fitness & Form'), icon: TrendingUp, color: '#38BDF8' },
     { id: 'power' as const, label: t('Power Curve'), icon: Zap, color: '#FC5200' },
@@ -75,6 +80,9 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
     { id: 'resting_hr' as const, label: t('Resting HR'), icon: Activity, color: '#00B4D8' },
     { id: 'sleep' as const, label: t('Sleep & Debt'), icon: Moon, color: '#818CF8' },
     { id: 'vo2max' as const, label: t('VO2 Max'), icon: Award, color: '#A855F7' },
+    ...(showBody
+      ? [{ id: 'body' as const, label: t('Activity & Body'), icon: Footprints, color: '#00E5A3' }]
+      : []),
     { id: 'all' as const, label: t('All Graphs'), icon: Layers, color: '#FFFFFF' },
   ];
 
@@ -89,6 +97,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
         <HrvChart data={wellness} />
         <RestingHrChart data={wellness} defaultRHR={athlete?.restingHR ?? null} />
         <SleepChart data={wellness} />
+        <EftpTrendChart wellness={wellness} />
+        <BodyTrends wellness={wellness} />
       </div>
     );
   }
@@ -136,6 +146,15 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
           </div>
 
           <SleepChart data={wellness} />
+          <EftpTrendChart wellness={wellness} />
+          <BodyTrends wellness={wellness} />
+        </div>
+      )}
+
+      {/* RENDER VIEW: ACTIVITY & BODY */}
+      {activeTab === 'body' && showBody && (
+        <div className="space-y-8">
+          <BodyTrends wellness={wellness} />
         </div>
       )}
 
@@ -149,7 +168,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             <MetricCard
               label={t('Fitness (CTL)')}
               value={ctl !== null ? Math.round(ctl) : '--'}
-              subValue="42-day rolling base"
+              subValue={t('42-day rolling base')}
               icon={<TrendingUp className="w-4 h-4" />}
               accentColor="#38BDF8"
             />
@@ -157,7 +176,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             <MetricCard
               label={t('Fatigue (ATL)')}
               value={atl !== null ? Math.round(atl) : '--'}
-              subValue="7-day acute stress"
+              subValue={t('7-day acute stress')}
               icon={<Flame className="w-4 h-4" />}
               accentColor="#A855F7"
             />
@@ -173,7 +192,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             <MetricCard
               label={t('eFTP')}
               value={athlete?.ftp ? `${athlete.ftp} W` : '--'}
-              subValue="Profile Threshold"
+              subValue={t('Profile threshold')}
               icon={<Activity className="w-4 h-4" />}
               accentColor="#FC5200"
             />
@@ -260,6 +279,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
       {activeTab === 'power' && (
         <div className="space-y-8">
           <PowerCurveChart data={powerCurve} ftp={ftp} isLoading={isPowerCurveLoading} />
+          <EftpTrendChart wellness={wellness} />
 
           <div className="py-4">
             <button

@@ -16,6 +16,7 @@ import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
 import { t, getLang } from '../../i18n';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 interface HrvChartProps {
   data: Wellness[];
 }
@@ -103,6 +104,8 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       hrvStatus: status,
     };
   }, [chartData, getLang()]);
+  const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(chartData[chartData.length - 1] ?? null);
+
 
   const isAndroidApp = isAndroid();
 
@@ -247,6 +250,16 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
         </div>
       )}
 
+      {chartData.length > 0 && readout.point && (
+        <ChartReadout
+          className="mb-2"
+          label={formatDateShort(readout.point.id)}
+          items={[
+            { label: t('HRV'), value: `${readout.point.hrv} ${t('ms')}`, color: '#00E5A3' },
+            { label: t('7-Day Avg'), value: `${readout.point.hrv7d} ${t('ms')}`, color: '#94A3B8' },
+          ]}
+        />
+      )}
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {chartData.length > 0 ? (
@@ -254,7 +267,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
             <ComposedChart
               data={chartData}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-            >
+             {...readout.chartProps}>
               <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
 
               {/* Target Baseline Reference Area */}
@@ -285,52 +298,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
                 axisLine={{ stroke: '#383941' }}
               />
 
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (active && payload && payload.length) {
-                    const d = payload[0].payload as { id: string; hrv: number; hrv7d: number };
-                    const hasBaseline = baselineLow !== null && baselineHigh !== null;
-                    const isWithin =
-                      hasBaseline && d.hrv >= baselineLow && d.hrv <= baselineHigh;
-                    return (
-                      <div className="bg-[#2F3037] border border-[#383941] p-3 rounded-xl shadow-2xl text-xs">
-                        <div className="font-bold text-white border-b border-white/10 pb-1.5 mb-1.5">
-                          {d.id}
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex justify-between gap-4 text-[#00E5A3]">
-                            <span>{t('Daily HRV:')}</span>
-                            <strong className="text-white">{d.hrv} {t('ms')}</strong>
-                          </div>
-                          <div className="flex justify-between gap-4 text-slate-300">
-                            <span>{t('7-Day Average:')}</span>
-                            <strong className="text-white">{d.hrv7d} {t('ms')}</strong>
-                          </div>
-                          {hasBaseline && (
-                            <div className="flex justify-between gap-4 text-slate-400">
-                              <span>{t('Baseline:')}</span>
-                              <span>{baselineLow}–{baselineHigh} {t('ms')}</span>
-                            </div>
-                          )}
-                        </div>
-                        {hasBaseline && (
-                          <div
-                            className="mt-2 pt-1 border-t border-white/10 text-[10px] font-bold"
-                            style={{ color: isWithin ? '#00E5A3' : '#F59E0B' }}
-                          >
-                            {isWithin
-                              ? t('Balanced inside baseline')
-                              : d.hrv < baselineLow
-                              ? t('Suppressed (fatigue)')
-                              : t('Elevated')}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
+              <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
               <Bar
                 dataKey="hrv"

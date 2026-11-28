@@ -20,6 +20,7 @@ import {
 import { isAndroid } from '../../utils/platform';
 
 import { t } from '../../i18n';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 interface PowerCurveChartProps {
   data: PowerCurveData;
   ftp: number | null;
@@ -174,6 +175,9 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
     activeMetric === 'watts' ? `${Math.round(value)}` : value.toFixed(1);
 
   const unitLabel = activeMetric === 'watts' ? 'W' : 'W/kg';
+  const readout = useChartReadout<ChartRow>(
+    chartRows.find((row) => row.secs === 1200) ?? chartRows[chartRows.length - 1] ?? null
+  );
   const isAndroidApp = isAndroid();
 
   return (
@@ -361,6 +365,20 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
         </div>
       )}
 
+      {hasChartData && readout.point && (
+        <ChartReadout
+          className="mb-2"
+          label={`${formatDurationLabel(readout.point.secs)} · ${durationBand(readout.point.secs)}`}
+          items={[
+            ...(readout.point.recentVal !== null
+              ? [{ label: recentLabel, value: `${formatValue(readout.point.recentVal)} ${unitLabel}`, color: '#FC5200' }]
+              : []),
+            ...(readout.point.seasonVal !== null
+              ? [{ label: seasonLabel, value: `${formatValue(readout.point.seasonVal)} ${unitLabel}`, color: '#38BDF8' }]
+              : []),
+          ]}
+        />
+      )}
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {hasChartData ? (
@@ -368,6 +386,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
             <AreaChart
               data={chartRows}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+              {...readout.chartProps}
             >
               <defs>
                 <linearGradient id="powerOrange" x1="0" y1="0" x2="0" y2="1">
@@ -420,42 +439,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
                 />
               )}
 
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload || payload.length === 0) return null;
-                  const row = payload[0].payload as ChartRow;
-                  return (
-                    <div className="bg-[#2F3037] border border-[#383941] p-3 rounded-xl shadow-2xl text-xs">
-                      <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-1.5 mb-1.5">
-                        <strong className="text-white text-sm">
-                          {formatDurationLabel(row.secs)} {t('Effort')}
-                        </strong>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
-                          {durationBand(row.secs)}
-                        </span>
-                      </div>
-                      <div className="space-y-1">
-                        {row.recentVal !== null && (
-                          <div className="flex justify-between gap-4 text-[#FC5200]">
-                            <span>{recentLabel}:</span>
-                            <strong className="text-white">
-                              {formatValue(row.recentVal)} {unitLabel}
-                            </strong>
-                          </div>
-                        )}
-                        {row.seasonVal !== null && (
-                          <div className="flex justify-between gap-4 text-[#38BDF8]">
-                            <span>{seasonLabel}:</span>
-                            <strong className="text-white">
-                              {formatValue(row.seasonVal)} {unitLabel}
-                            </strong>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                }}
-              />
+              <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
               {activeMode === 'season' && (
                 <Area

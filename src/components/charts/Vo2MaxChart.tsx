@@ -15,6 +15,7 @@ import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
 import { t } from '../../i18n';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 interface Vo2MaxChartProps {
   data: Wellness[];
   currentVo2Max?: number | null;
@@ -43,6 +44,8 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       vo2max: d.vo2max as number,
     }));
   }, [data, range]);
+  const readout = useChartReadout<{ id: string; vo2max: number }>(chartData[chartData.length - 1] ?? null);
+
 
   const latest =
     chartData.length > 0
@@ -180,6 +183,16 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
         </div>
       )}
 
+      {chartData.length > 0 && readout.point && (
+        <ChartReadout
+          className="mb-2"
+          label={formatDateShort(readout.point.id)}
+          items={[
+            { label: t('VO2 Max'), value: `${readout.point.vo2max} ${t('ml/kg/min')}`, color: '#A855F7' },
+            { label: '', value: <span style={{ color: getClassification(readout.point.vo2max).color }}>{getClassification(readout.point.vo2max).tier}</span> },
+          ]}
+        />
+      )}
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {chartData.length > 0 ? (
@@ -187,7 +200,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
             <AreaChart
               data={chartData}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-            >
+             {...readout.chartProps}>
               <defs>
                 <linearGradient id="vo2Purple" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#A855F7" stopOpacity={0.4} />
@@ -223,29 +236,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                 axisLine={{ stroke: '#383941' }}
               />
 
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (active && payload && payload.length) {
-                    const d = payload[0].payload as { id: string; vo2max: number };
-                    const tier = getClassification(d.vo2max);
-                    return (
-                      <div className="bg-[#2F3037] border border-[#383941] p-3 rounded-xl shadow-2xl text-xs">
-                        <div className="font-bold text-white border-b border-white/10 pb-1.5 mb-1.5">
-                          {d.id}
-                        </div>
-                        <div className="flex justify-between gap-4 text-[#A855F7]">
-                          <span>{t('VO2 Max:')}</span>
-                          <strong className="text-white">{d.vo2max} {t('ml/kg/min')}</strong>
-                        </div>
-                        <div className="mt-1 text-[10px]" style={{ color: tier.color }}>
-                          {t('Classification:')} {tier.tier} ({tier.desc})
-                        </div>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
+              <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
               <Area
                 type="monotone"
