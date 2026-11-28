@@ -54,6 +54,7 @@ import {
 } from '../types/intervals';
 import { computeRecoveryScore } from '../utils/formatters';
 
+import { t } from '../i18n';
 export interface AuthUserSummary {
   id: string;
   email?: string;
@@ -259,7 +260,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } catch (err: any) {
           if (!active) return;
           console.error('Failed to load Supabase bundle:', err);
-          setError(err?.message || 'Unable to load data from the database.');
+          setError(err?.message || t('Unable to load data from the database.'));
           // Still grant access to the app shell so user can manage connections
           setCredentials({ apiKey: '', athleteId: userId, isDemo: false });
         } finally {
@@ -419,7 +420,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (err instanceof IntervalsApiError) {
         setError(err.message);
       } else {
-        setError(err.message || 'Unable to sync with Intervals.icu');
+        setError(err.message || t('Unable to sync with Intervals.icu'));
       }
     } finally {
       setIsLoading(false);
@@ -430,7 +431,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- Supabase Auth methods ---
   const signInWithEmail = async (email: string, password: string) => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) throw new Error(t('Supabase is not configured.'));
     setError(null);
     const { error: authErr } = await supabase.auth.signInWithPassword({
       email: email.trim(),
@@ -443,7 +444,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) throw new Error(t('Supabase is not configured.'));
     setError(null);
     const { data, error: authErr } = await supabase.auth.signUp({
       email: email.trim(),
@@ -461,7 +462,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const signInWithGoogle = async () => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) throw new Error(t('Supabase is not configured.'));
     setError(null);
     if (Capacitor.isNativePlatform()) {
       // Google refuses sign-in inside an app WebView: open the system browser and
@@ -471,7 +472,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         options: { redirectTo: AUTH_APP_LINK, skipBrowserRedirect: true },
       });
       if (authErr || !data?.url) {
-        const err = authErr ?? new Error('Google sign-in could not start.');
+        const err = authErr ?? new Error(t('Google sign-in could not start.'));
         setError(err.message);
         throw err;
       }
@@ -496,7 +497,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const code = url.searchParams.get('code');
     const failure = url.searchParams.get('error_description') || url.searchParams.get('error');
     if (!code) {
-      setError(failure || 'Google sign-in was cancelled.');
+      setError(failure || t('Google sign-in was cancelled.'));
       return;
     }
     // onAuthStateChange picks up the new session and loads the user's data.
@@ -506,7 +507,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- Data provider methods (Supabase DB) ---
   const connectIntervals = async (apiKey: string, athleteId = '0') => {
-    if (!authUser) throw new Error('Please sign in before connecting Intervals.icu.');
+    if (!authUser) throw new Error(t('Please sign in before connecting Intervals.icu.'));
     setIsRefreshing(true);
     setIsPowerCurveLoading(true);
     setError(null);
@@ -519,7 +520,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       applySupabaseBundle(bundle, authUser.id);
     } catch (err: any) {
-      const msg = err?.message || 'Failed to connect to Intervals.icu.';
+      const msg = err?.message || t('Failed to connect to Intervals.icu.');
       setError(msg);
       throw new Error(msg);
     } finally {
@@ -544,7 +545,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const connectStrava = async () => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) throw new Error(t('Supabase is not configured.'));
     if (Capacitor.isNativePlatform()) {
       // Strava consent opens in the system browser; the Worker sends it back to
       // the app through the com.velopulse.app://strava link handled below.
@@ -611,7 +612,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const syncStrava = async () => {
-    if (!authUser) throw new Error('Please sign in before syncing Strava.');
+    if (!authUser) throw new Error(t('Please sign in before syncing Strava.'));
     setIsRefreshing(true);
     setError(null);
     try {
@@ -620,7 +621,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       applySupabaseBundle(bundle, authUser.id);
       return result.synced;
     } catch (err: any) {
-      const msg = err?.message || 'Strava sync failed.';
+      const msg = err?.message || t('Strava sync failed.');
       setError(msg);
       throw new Error(msg);
     } finally {
@@ -629,7 +630,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const importGarminFit = async (file: File) => {
-    if (!authUser) throw new Error('Please sign in before importing a .FIT file.');
+    if (!authUser) throw new Error(t('Please sign in before importing a .FIT file.'));
     setIsRefreshing(true);
     setError(null);
     try {
@@ -673,7 +674,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setError(err.message);
         throw err;
       }
-      const generic = 'Connection failed. Please verify your Intervals.icu API key.';
+      const generic = t('Connection failed. Please verify your Intervals.icu API key.');
       setError(generic);
       throw new Error(generic);
     }
@@ -739,7 +740,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           applySupabaseBundle(bundle, authUser.id);
         }
       } catch (err: any) {
-        setError(err?.message || 'Sync failed.');
+        setError(err?.message || t('Sync failed.'));
       } finally {
         setIsRefreshing(false);
       }

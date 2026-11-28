@@ -8,6 +8,7 @@ import { findDuplicateActivity } from '../services/localWorkouts';
 import { useApp } from '../context/AppContext';
 import { toWallClockString } from '../utils/activityTime';
 
+import { t } from '../i18n';
 const WORLD_MAP_LABELS: Record<string, string> = {
   valley: 'Dolomites Valley',
   newyork: 'New York (Central Park)',
@@ -62,7 +63,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     if (existingRemote) {
       setUploadState('duplicate');
       setUploadError(
-        `Attività già presente ("${existingRemote.name}") — caricamento saltato per evitare duplicati.`
+        t('Activity already on Intervals.icu ("{name}"): upload skipped to avoid a duplicate.', { name: existingRemote.name })
       );
       return;
     }
@@ -84,7 +85,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       refreshData();
     } catch (err: any) {
       setUploadState('error');
-      setUploadError(err?.message || 'Upload failed');
+      setUploadError(err?.message || t('Upload failed'));
     }
   };
 
@@ -163,13 +164,13 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-white">Workout Finished!</h2>
+                <h2 className="text-xl font-bold text-white">{t('Workout Finished!')}</h2>
                 <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  COMPLETED
+                  {t('COMPLETED')}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                {workoutTitle || 'Indoor Cycling Session'}
+                {workoutTitle ? t(workoutTitle) : t('Indoor Cycling Session')}
               </p>
             </div>
           </div>
@@ -187,7 +188,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {/* 1. Time */}
             <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 text-center">
-              <div className="text-[11px] font-bold uppercase text-slate-400">Duration</div>
+              <div className="text-[11px] font-bold uppercase text-slate-400">{t('Duration')}</div>
               <div className="text-xl font-black font-mono text-cyan-400 mt-1">
                 {formatTime(summary.totalTimerTimeSeconds)}
               </div>
@@ -195,31 +196,31 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
 
             {/* 2. Distance */}
             <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 text-center">
-              <div className="text-[11px] font-bold uppercase text-slate-400">Distance</div>
+              <div className="text-[11px] font-bold uppercase text-slate-400">{t('Distance')}</div>
               <div className="text-xl font-black font-mono text-cyan-400 mt-1">
-                {(summary.totalDistanceMeters / 1000).toFixed(2)} <span className="text-xs">km</span>
+                {(summary.totalDistanceMeters / 1000).toFixed(2)} <span className="text-xs">{t('km')}</span>
               </div>
             </div>
 
             {/* 3. Avg Power */}
             <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 text-center">
-              <div className="text-[11px] font-bold uppercase text-slate-400">Avg Power</div>
+              <div className="text-[11px] font-bold uppercase text-slate-400">{t('Avg Power')}</div>
               <div className="text-xl font-black font-mono text-amber-400 mt-1">
                 {summary.avgPowerWatts} <span className="text-xs">W</span>
               </div>
               <div className="text-[10px] text-slate-500 mt-0.5">
-                NP: {summary.normalizedPowerWatts} W
+                {t('NP:')} {summary.normalizedPowerWatts} W
               </div>
             </div>
 
             {/* 4. Calories */}
             <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 text-center">
-              <div className="text-[11px] font-bold uppercase text-slate-400">Calories</div>
+              <div className="text-[11px] font-bold uppercase text-slate-400">{t('Calories')}</div>
               <div className="text-xl font-black font-mono text-orange-400 mt-1">
-                {summary.totalCaloriesKcal} <span className="text-xs">kcal</span>
+                {summary.totalCaloriesKcal} <span className="text-xs">{t('kcal')}</span>
               </div>
               <div className="text-[10px] text-slate-500 mt-0.5">
-                Work: {summary.totalWorkKj} kJ
+                {t('Work:')} {summary.totalWorkKj} {t('kJ')}
               </div>
             </div>
           </div>
@@ -228,35 +229,35 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
           <div className="grid grid-cols-3 gap-3">
             {/* Speed */}
             <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/70">
-              <div className="text-[10px] uppercase font-bold text-slate-400">Speed (km/h)</div>
+              <div className="text-[10px] uppercase font-bold text-slate-400">{t('Speed (km/h)')}</div>
               <div className="text-sm font-bold text-slate-200 mt-1 font-mono">
-                Avg: {summary.avgSpeedKmh.toFixed(1)} / Max: {summary.maxSpeedKmh.toFixed(1)}
+                {t('Avg:')} {summary.avgSpeedKmh.toFixed(1)} {t('/ Max:')} {summary.maxSpeedKmh.toFixed(1)}
               </div>
             </div>
 
             {/* Cadence */}
             <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/70">
-              <div className="text-[10px] uppercase font-bold text-slate-400">Cadence (RPM)</div>
+              <div className="text-[10px] uppercase font-bold text-slate-400">{t('Cadence (RPM)')}</div>
               <div className="text-sm font-bold text-slate-200 mt-1 font-mono">
-                Avg: {summary.avgCadenceRpm} / Max: {summary.maxCadenceRpm}
+                {t('Avg:')} {summary.avgCadenceRpm} {t('/ Max:')} {summary.maxCadenceRpm}
               </div>
             </div>
 
             {/* Heart Rate */}
             <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/70">
-              <div className="text-[10px] uppercase font-bold text-slate-400">Heart Rate (BPM)</div>
+              <div className="text-[10px] uppercase font-bold text-slate-400">{t('Heart Rate (BPM)')}</div>
               <div className="text-sm font-bold text-slate-200 mt-1 font-mono">
-                Avg: {summary.avgHeartRateBpm || '--'} / Max: {summary.maxHeartRateBpm || '--'}
+                {t('Avg:')} {summary.avgHeartRateBpm || '--'} {t('/ Max:')} {summary.maxHeartRateBpm || '--'}
               </div>
             </div>
           </div>
 
           {/* Training Load */}
           <div className="p-3.5 rounded-2xl bg-slate-950/50 border border-slate-800/80 flex items-center justify-between text-xs">
-            <span className="text-slate-400">Training Stress & Intensity:</span>
+            <span className="text-slate-400">{t('Training Stress & Intensity:')}</span>
             <div className="flex items-center gap-4 font-bold font-mono">
-              <span className="text-cyan-400">TSS: {summary.trainingStressScore}</span>
-              <span className="text-amber-400">IF: {summary.intensityFactor}</span>
+              <span className="text-cyan-400">{t('TSS:')} {summary.trainingStressScore}</span>
+              <span className="text-amber-400">{t('IF:')} {summary.intensityFactor}</span>
             </div>
           </div>
 
@@ -264,14 +265,14 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
               an estimate of CP and W': then there is nothing to report. */}
           {summary.wbal && (
             <div className="p-3.5 rounded-2xl bg-slate-950/50 border border-slate-800/80 flex items-center justify-between gap-3 text-xs">
-              <span className="text-slate-400">Lowest W′bal reserve:</span>
+              <span className="text-slate-400">{t('Lowest W′bal reserve:')}</span>
               <div className="flex items-center gap-4 font-bold font-mono">
                 <span className="text-sky-400">
-                  {(summary.wbal.lowestJoules / 1000).toFixed(1)} kJ
+                  {(summary.wbal.lowestJoules / 1000).toFixed(1)} {t('kJ')}
                 </span>
                 <span className="text-slate-300">
-                  {Math.round((summary.wbal.lowestJoules / summary.wbal.wPrimeJoules) * 100)}% of{' '}
-                  {(summary.wbal.wPrimeJoules / 1000).toFixed(1)} kJ
+                  {Math.round((summary.wbal.lowestJoules / summary.wbal.wPrimeJoules) * 100)}{t('% of')}{' '}
+                  {(summary.wbal.wPrimeJoules / 1000).toFixed(1)} {t('kJ')}
                 </span>
               </div>
             </div>
@@ -281,8 +282,8 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
           {powerPoints && (
             <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div className="flex justify-between items-center text-xs font-bold text-slate-400 mb-2">
-                <span>Power Trace (Watts)</span>
-                <span className="font-mono text-slate-500">Max: {summary.maxPowerWatts}W</span>
+                <span>{t('Power Trace (Watts)')}</span>
+                <span className="font-mono text-slate-500">{t('Max:')} {summary.maxPowerWatts}W</span>
               </div>
               <div className="w-full h-24 overflow-hidden rounded-lg bg-slate-900/60 p-1">
                 <svg viewBox="0 0 600 90" className="w-full h-full" preserveAspectRatio="none">
@@ -306,7 +307,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
               <MapPin className="w-3.5 h-3.5" />
-              Virtual GPS Map: {WORLD_MAP_LABELS[summary.virtualWorld || 'valley'] || 'Dolomites Valley'}
+              {t('Virtual GPS Map:')} {t(WORLD_MAP_LABELS[summary.virtualWorld || 'valley'] || 'Dolomites Valley')}
             </span>
 
             {canUploadIntervals && (
@@ -317,7 +318,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                   onChange={(e) => handleToggleAutoUpload(e.target.checked)}
                   className="rounded border-slate-600 bg-slate-800 text-[#00E5A3] focus:ring-[#00E5A3]"
                 />
-                <span>Auto-upload su Intervals.icu</span>
+                <span>{t('Auto-upload to Intervals.icu')}</span>
               </label>
             )}
           </div>
@@ -351,22 +352,22 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                 {uploadState === 'uploading' ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>CARICAMENTO...</span>
+                    <span>{t('UPLOADING...')}</span>
                   </>
                 ) : uploadState === 'success' ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>CARICATA SU INTERVALS.ICU</span>
+                    <span>{t('UPLOADED TO INTERVALS.ICU')}</span>
                   </>
                 ) : uploadState === 'duplicate' ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>GIÀ PRESENTE</span>
+                    <span>{t('ALREADY THERE')}</span>
                   </>
                 ) : (
                   <>
                     <CloudUpload className="w-4 h-4" />
-                    <span>UPLOAD INTERVALS.ICU</span>
+                    <span>{t('UPLOAD INTERVALS.ICU')}</span>
                   </>
                 )}
               </button>
@@ -377,22 +378,22 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
               className="w-full sm:flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-sm shadow-xl shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 transform active:scale-95"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
-              DOWNLOAD .FIT
+              {t('DOWNLOAD .FIT')}
             </button>
 
             <button
               onClick={onClose}
               className="w-full sm:w-auto py-3 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition-colors"
             >
-              Done
+              {t('Done')}
             </button>
           </div>
         </div>
 
         <p className="text-[11px] text-center text-slate-500 mt-2">
           {canUploadIntervals
-            ? 'Il file .FIT include la traccia GPS virtuale ed è pronto per Intervals.icu, Strava e Garmin Connect.'
-            : 'Il file .FIT include la traccia GPS virtuale (caricabile su Strava/Garmin/Intervals.icu). Accedi con la tua API Key di Intervals.icu per il caricamento diretto.'}
+            ? t('The .FIT file includes the virtual GPS track and is ready for Intervals.icu, Strava and Garmin Connect.')
+            : t('The .FIT file includes the virtual GPS track (ready for Strava, Garmin and Intervals.icu). Sign in with your Intervals.icu API key to upload it directly.')}
         </p>
       </div>
     </div>

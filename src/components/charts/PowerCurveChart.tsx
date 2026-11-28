@@ -19,6 +19,7 @@ import {
 } from '../../utils/criticalPower';
 import { isAndroid } from '../../utils/platform';
 
+import { t } from '../../i18n';
 interface PowerCurveChartProps {
   data: PowerCurveData;
   ftp: number | null;
@@ -66,11 +67,11 @@ function formatDurationLabel(secs: number): string {
 }
 
 function durationBand(secs: number): string {
-  if (secs <= 15) return 'Neuromuscular';
-  if (secs <= 120) return 'Anaerobic';
-  if (secs <= 600) return 'VO2 Max';
-  if (secs <= 3600) return 'Threshold';
-  return 'Endurance';
+  if (secs <= 15) return t('Neuromuscular');
+  if (secs <= 120) return t('Anaerobic');
+  if (secs <= 600) return t('VO2 Max');
+  if (secs <= 3600) return t('Threshold');
+  return t('Endurance');
 }
 
 function hasWkgValues(series: PowerCurveSeries | null): boolean {
@@ -148,25 +149,25 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
   const ftpWkg = ftp !== null && data.weightKg !== null ? ftp / data.weightKg : null;
   const ftpReference = activeMetric === 'watts' ? ftp : ftpWkg;
 
-  const recentLabel = data.recent?.label ?? 'Recent';
-  const seasonLabel = data.season?.label ?? 'Season';
+  const recentLabel = t(data.recent?.label ?? 'Recent');
+  const seasonLabel = t(data.season?.label ?? 'Season');
   const hasChartData = chartRows.length > 0;
 
   const emptyMessage = isLoading
-    ? 'Loading the power curves from Intervals.icu...'
-    : data.error ?? 'No power data available for this athlete.';
+    ? t('Loading the power curves from Intervals.icu...')
+    : t(data.error ?? 'No power data available for this athlete.');
 
   // The note must match the real reason, so it never blames a missing weight
   // when the problem is that Intervals.icu returned no curve at all.
   let footerNote: string;
   if (!hasChartData) {
-    footerNote = 'No value is shown: this chart only reports data from Intervals.icu.';
+    footerNote = t('No value is shown: this chart only reports data from Intervals.icu.');
   } else if (hasWkg) {
-    footerNote = 'Values from Intervals.icu. "~" marks a duration interpolated between two samples.';
+    footerNote = t('Values from Intervals.icu. "~" marks a duration interpolated between two samples.');
   } else if (data.weightKg === null) {
-    footerNote = 'Intervals.icu has no weight on your profile: W/kg are not available.';
+    footerNote = t('Intervals.icu has no weight on your profile: W/kg are not available.');
   } else {
-    footerNote = 'Intervals.icu returned no W/kg for these curves.';
+    footerNote = t('Intervals.icu returned no W/kg for these curves.');
   }
 
   const formatValue = (value: number): string =>
@@ -182,19 +183,19 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-bold tracking-[0.14em] text-[#FC5200] uppercase">
-              Power Duration Curve
+              {t('Power Duration Curve')}
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FC5200]/15 text-[#FC5200]">
-              MMP &amp; Best Efforts
+              {t('MMP & Best Efforts')}
             </span>
             {data.simulated && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F59E0B]/15 text-[#F59E0B]">
-                Simulated demo data
+                {t('Simulated demo data')}
               </span>
             )}
           </div>
           <h3 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
-            Mean Maximal Power across Critical Durations
+            {t('Mean Maximal Power across Critical Durations')}
           </h3>
         </div>
 
@@ -211,19 +212,19 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Watts (W)
+                {t('Watts (W)')}
               </button>
               <button
                 onClick={() => setMetric('wkg')}
                 disabled={!hasWkg}
-                title={hasWkg ? undefined : 'Add your weight on Intervals.icu to see W/kg'}
+                title={hasWkg ? undefined : t('Add your weight on Intervals.icu to see W/kg')}
                 className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                   activeMetric === 'wkg'
                     ? 'bg-[#FC5200]/20 text-[#FC5200]'
                     : 'text-slate-400 hover:text-white'
                 } ${hasWkg ? '' : 'opacity-40 cursor-not-allowed hover:text-slate-400'}`}
               >
-                W/kg
+                {t('W/kg')}
               </button>
             </div>
 
@@ -245,7 +246,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
               <button
                 onClick={() => setMode('season')}
                 disabled={!hasSeason}
-                title={hasSeason ? undefined : 'Intervals.icu returned no season curve'}
+                title={hasSeason ? undefined : t('Intervals.icu returned no season curve')}
                 className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                   activeMode === 'season'
                     ? 'bg-white/10 text-white'
@@ -302,16 +303,15 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
           <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                Critical Power Model
+                {t('Critical Power Model')}
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#A855F7]/15 text-[#A855F7]">
-                Estimates
+                {t('Estimates')}
               </span>
             </div>
             {criticalPower.status === 'ok' && (
               <span className="text-[10px] text-slate-500">
-                Fitted on {criticalPower.estimate.durationsSecs.length} durations between 2 and 20 min
-                of the {criticalPower.estimate.sourceLabel} curve
+                {t('Fitted on')} {criticalPower.estimate.durationsSecs.length} {t('durations between 2 and 20 min of the')} {criticalPower.estimate.sourceLabel} {t('curve')}
               </span>
             )}
           </div>
@@ -320,7 +320,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
             <div className="grid grid-cols-3 gap-4">
               <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                  CP (estimated)
+                  {t('CP (estimated)')}
                 </span>
                 <span className="text-xl font-black text-[#00E5A3] tabular-nums">
                   {criticalPower.estimate.cpWatts}{' '}
@@ -329,16 +329,16 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
               </div>
               <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                  W&prime; (estimated)
+                  {t('W′ (estimated)')}
                 </span>
                 <span className="text-xl font-black text-[#A855F7] tabular-nums">
                   {(criticalPower.estimate.wPrimeJoules / 1000).toFixed(1)}{' '}
-                  <span className="text-xs font-semibold text-slate-400">kJ</span>
+                  <span className="text-xs font-semibold text-slate-400">{t('kJ')}</span>
                 </span>
               </div>
               <div className="pl-3.5 border-l-2 border-white/25">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                  FTP (profile)
+                  {t('FTP (profile)')}
                 </span>
                 <span className="text-xl font-black text-white tabular-nums">
                   {ftp !== null ? (
@@ -352,12 +352,11 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
               </div>
             </div>
           ) : (
-            <p className="text-xs text-slate-400">{CP_UNAVAILABLE_TEXT[criticalPower.reason]}</p>
+            <p className="text-xs text-slate-400">{t(CP_UNAVAILABLE_TEXT[criticalPower.reason])}</p>
           )}
 
           <p className="mt-2.5 text-[11px] text-slate-500">
-            Two-parameter critical power model (P = CP + W&prime;/t), fitted on your Intervals.icu
-            curve. These are estimates: they do not replace the FTP on your profile.
+            {t('Two-parameter critical power model (P = CP + W′/t), fitted on your Intervals.icu curve. These are estimates: they do not replace the FTP on your profile.')}
           </p>
         </div>
       )}
@@ -429,7 +428,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
                     <div className="bg-[#2F3037] border border-[#383941] p-3 rounded-xl shadow-2xl text-xs">
                       <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-1.5 mb-1.5">
                         <strong className="text-white text-sm">
-                          {formatDurationLabel(row.secs)} Effort
+                          {formatDurationLabel(row.secs)} {t('Effort')}
                         </strong>
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">
                           {durationBand(row.secs)}
@@ -489,7 +488,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-2 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <AlertTriangle className="w-5 h-5 text-[#F59E0B]" />
-            <span className="text-sm font-bold text-white">Power curve not available</span>
+            <span className="text-sm font-bold text-white">{t('Power curve not available')}</span>
             <span className="text-xs text-slate-400 max-w-md">{emptyMessage}</span>
           </div>
         )}
@@ -509,7 +508,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Watts (W)
+                {t('Watts (W)')}
               </button>
               <button
                 onClick={() => setMetric('wkg')}
@@ -520,7 +519,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
                     : 'text-slate-400 hover:text-white'
                 } ${hasWkg ? '' : 'opacity-40 cursor-not-allowed'}`}
               >
-                W/kg
+                {t('W/kg')}
               </button>
             </div>
 
@@ -578,19 +577,19 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
           {criticalPower.status === 'ok' && (
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/10">
               <div>
-                <span className="text-[8px] font-bold text-slate-400 uppercase block">CP Model</span>
+                <span className="text-[8px] font-bold text-slate-400 uppercase block">{t('CP Model')}</span>
                 <span className="text-sm font-black text-[#00E5A3]">
                   {criticalPower.estimate.cpWatts}W
                 </span>
               </div>
               <div>
-                <span className="text-[8px] font-bold text-slate-400 uppercase block">W&prime; Energy</span>
+                <span className="text-[8px] font-bold text-slate-400 uppercase block">{t('W′ Energy')}</span>
                 <span className="text-sm font-black text-[#A855F7]">
-                  {(criticalPower.estimate.wPrimeJoules / 1000).toFixed(1)}kJ
+                  {(criticalPower.estimate.wPrimeJoules / 1000).toFixed(1)}{t('kJ')}
                 </span>
               </div>
               <div>
-                <span className="text-[8px] font-bold text-slate-400 uppercase block">FTP Profile</span>
+                <span className="text-[8px] font-bold text-slate-400 uppercase block">{t('FTP Profile')}</span>
                 <span className="text-sm font-black text-white">
                   {ftp !== null ? `${ftp}W` : '--'}
                 </span>
@@ -603,7 +602,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
           <div className="flex items-center gap-2">
             <Zap className="w-3.5 h-3.5 text-[#FC5200]" />
             <span>
-              Functional Threshold Power:{' '}
+              {t('Functional Threshold Power:')}{' '}
               <strong className="text-white">{ftp !== null ? `${ftp} W` : '--'}</strong>
               {ftpWkg !== null ? ` (${ftpWkg.toFixed(1)} W/kg)` : ''}
             </span>

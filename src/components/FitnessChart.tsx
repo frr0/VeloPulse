@@ -13,6 +13,7 @@ import { Wellness } from '../types/intervals';
 import { formatDateShort, getFormStatus } from '../utils/formatters';
 import { isAndroid } from '../utils/platform';
 
+import { t } from '../i18n';
 interface FitnessChartProps {
   data: Wellness[];
 }
@@ -54,7 +55,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold tracking-[0.14em] text-[#00E5A3] uppercase">
-              Fitness &amp; Form
+              {t('Fitness & Form')}
             </span>
             {formStatus ? (
               <span
@@ -65,12 +66,12 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
               </span>
             ) : (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-slate-400">
-                No data
+                {t('No data')}
               </span>
             )}
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-1">
-            Chronic Training Load (CTL) vs Acute Fatigue (ATL)
+            {t('Chronic Training Load (CTL) vs Acute Fatigue (ATL)')}
           </h3>
         </div>
 
@@ -106,7 +107,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
             }`}
           >
             <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
-            <span className="font-semibold">Fitness (CTL)</span>
+            <span className="font-semibold">{t('Fitness (CTL)')}</span>
             {latest?.ctl !== undefined && (
               <span className="text-slate-400 font-bold ml-1">{Math.round(latest.ctl)}</span>
             )}
@@ -121,7 +122,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
             }`}
           >
             <span className="w-2.5 h-2.5 rounded-full bg-[#A855F7]" />
-            <span className="font-semibold">Fatigue (ATL)</span>
+            <span className="font-semibold">{t('Fatigue (ATL)')}</span>
             {latest?.atl !== undefined && (
               <span className="text-slate-400 font-bold ml-1">{Math.round(latest.atl)}</span>
             )}
@@ -136,7 +137,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
             }`}
           >
             <span className="w-2.5 h-2.5 rounded-full bg-[#00E5A3]" />
-            <span className="font-semibold">Form (TSB)</span>
+            <span className="font-semibold">{t('Form (TSB)')}</span>
             {latestTsb !== null && formStatus && (
               <span className="font-bold ml-1" style={{ color: formStatus.color }}>
                 {latestTsb > 0 ? `+${Math.round(latestTsb)}` : Math.round(latestTsb)}
@@ -193,27 +194,27 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
                       </div>
                       <div className="space-y-1">
                         <div className="flex justify-between gap-4 text-[#38BDF8]">
-                          <span>Fitness (CTL):</span>
+                          <span>{t('Fitness (CTL):')}</span>
                           <strong className="text-white">
                             {d.ctl !== undefined && d.ctl !== null ? Math.round(d.ctl) : '--'}
                           </strong>
                         </div>
                         <div className="flex justify-between gap-4 text-[#A855F7]">
-                          <span>Fatigue (ATL):</span>
+                          <span>{t('Fatigue (ATL):')}</span>
                           <strong className="text-white">
                             {d.atl !== undefined && d.atl !== null ? Math.round(d.atl) : '--'}
                           </strong>
                         </div>
                         <div className="flex justify-between gap-4 text-[#00E5A3]">
-                          <span>Form (TSB):</span>
+                          <span>{t('Form (TSB):')}</span>
                           <strong style={{ color: st.color }}>
                             {itemTsb > 0 ? `+${itemTsb}` : itemTsb}
                           </strong>
                         </div>
                         {d.hrv ? (
                           <div className="flex justify-between gap-4 text-slate-400">
-                            <span>HRV:</span>
-                            <strong className="text-white">{d.hrv} ms</strong>
+                            <span>{t('HRV:')}</span>
+                            <strong className="text-white">{d.hrv} {t('ms')}</strong>
                           </div>
                         ) : null}
                       </div>
@@ -270,7 +271,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Range:
+                {t('Range:')}
               </span>
               <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
                 {(['14', '30', '90', '180', 'ALL'] as RangeOption[]).map((r) => (
@@ -299,7 +300,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
-                <span className="font-bold">CTL</span>
+                <span className="font-bold">{t('CTL')}</span>
                 {latest?.ctl !== undefined && (
                   <span className="text-slate-300 ml-0.5">{Math.round(latest.ctl)}</span>
                 )}
@@ -314,7 +315,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-[#A855F7]" />
-                <span className="font-bold">ATL</span>
+                <span className="font-bold">{t('ATL')}</span>
                 {latest?.atl !== undefined && (
                   <span className="text-slate-300 ml-0.5">{Math.round(latest.atl)}</span>
                 )}
@@ -329,7 +330,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-[#00E5A3]" />
-                <span className="font-bold">TSB</span>
+                <span className="font-bold">{t('TSB')}</span>
                 {latestTsb !== null && formStatus && (
                   <span className="ml-0.5" style={{ color: formStatus.color }}>
                     {latestTsb > 0 ? `+${Math.round(latestTsb)}` : Math.round(latestTsb)}
@@ -343,22 +344,22 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
           <div className="grid grid-cols-3 gap-2 pt-1">
             <div className="pl-3 border-l-2 border-[#38BDF8]/60">
               <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                Fitness (CTL)
+                {t('Fitness (CTL)')}
               </span>
               <span className="text-lg font-black text-[#38BDF8] block">
                 {typeof latest?.ctl === 'number' ? Math.round(latest.ctl) : '--'}
               </span>
-              <span className="text-[9px] text-slate-400">42d Rolling</span>
+              <span className="text-[9px] text-slate-400">{t('42d Rolling')}</span>
             </div>
 
             <div className="pl-3 border-l-2 border-[#A855F7]/60">
               <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                Fatigue (ATL)
+                {t('Fatigue (ATL)')}
               </span>
               <span className="text-lg font-black text-[#A855F7] block">
                 {typeof latest?.atl === 'number' ? Math.round(latest.atl) : '--'}
               </span>
-              <span className="text-[9px] text-slate-400">7d Acute</span>
+              <span className="text-[9px] text-slate-400">{t('7d Acute')}</span>
             </div>
 
             <div
@@ -366,13 +367,13 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
               style={{ borderColor: `${formStatus?.color ?? '#64748B'}30` }}
             >
               <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                Form (TSB)
+                {t('Form (TSB)')}
               </span>
               <span className="text-lg font-black block" style={{ color: formStatus?.color ?? '#94A3B8' }}>
                 {latestTsb === null ? '--' : latestTsb > 0 ? `+${Math.round(latestTsb)}` : Math.round(latestTsb)}
               </span>
               <span className="text-[9px] capitalize" style={{ color: formStatus?.color ?? '#94A3B8' }}>
-                {formStatus?.label ?? 'No data'}
+                {formStatus?.label ?? t('No data')}
               </span>
             </div>
           </div>
@@ -384,15 +385,15 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
             <span>
               {formStatus ? (
                 <>
-                  Current Zone: <strong className="text-white">{formStatus.label}</strong> (
+                  {t('Current Zone:')} <strong className="text-white">{formStatus.label}</strong> (
                   {formStatus.description})
                 </>
               ) : (
-                'No CTL/ATL/TSB data available'
+                t('No CTL/ATL/TSB data available')
               )}
             </span>
           </div>
-          <span className="text-slate-500 text-[11px]">Hover or tap on points for daily breakdown</span>
+          <span className="text-slate-500 text-[11px]">{t('Hover or tap on points for daily breakdown')}</span>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Play, Pause, Square, SkipBack, SkipForward, Download, Dumbbell, Bluetooth, Settings as SettingsIcon } from 'lucide-react';
 import { SessionStatus } from '../types';
 
+import { t } from '../i18n';
 interface WorkoutControlsProps {
   status: SessionStatus;
   ergBiasPercent: number;
@@ -54,17 +55,17 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                 className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-sm shadow-md shadow-[#00E5A3]/20 active:scale-95 transition-all"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>START WORKOUT</span>
+                <span>{t('START WORKOUT')}</span>
               </button>
 
               {onExportFit && (
                 <button
                   onClick={onExportFit}
                   className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-emerald-500/40 text-emerald-300 font-bold text-xs active:scale-95 transition-all shrink-0"
-                  title="Export .FIT with current training data"
+                  title={t('Export .FIT with current training data')}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>.FIT</span>
+                  <span>{t('.FIT')}</span>
                 </button>
               )}
             </>
@@ -77,23 +78,23 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                 className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs active:scale-95 transition-all"
               >
                 <Pause className="w-4 h-4 fill-current" />
-                <span>PAUSE</span>
+                <span>{t('PAUSE')}</span>
               </button>
               <button
                 onClick={onStop}
                 className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-300 font-bold text-xs active:scale-95 transition-all"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
-                <span>STOP</span>
+                <span>{t('STOP')}</span>
               </button>
               {onExportFit && (
                 <button
                   onClick={onExportFit}
                   className="flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-emerald-500/40 text-emerald-300 font-bold text-xs active:scale-95 transition-all shrink-0"
-                  title="Export .FIT"
+                  title={t('Export .FIT')}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>.FIT</span>
+                  <span>{t('.FIT')}</span>
                 </button>
               )}
             </>
@@ -106,23 +107,23 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                 className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-xs active:scale-95 transition-all"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>RESUME</span>
+                <span>{t('RESUME')}</span>
               </button>
               <button
                 onClick={onStop}
                 className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-300 font-bold text-xs active:scale-95 transition-all"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
-                <span>FINISH</span>
+                <span>{t('FINISH')}</span>
               </button>
               {onExportFit && (
                 <button
                   onClick={onExportFit}
                   className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-emerald-500/40 text-emerald-300 font-bold text-xs active:scale-95 transition-all shrink-0"
-                  title="Export .FIT with training data so far"
+                  title={t('Export .FIT with training data so far')}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>.FIT</span>
+                  <span>{t('.FIT')}</span>
                 </button>
               )}
             </>
@@ -137,17 +138,17 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               <div className="flex-1 flex items-center justify-between bg-[#2F3037] border border-[#383941] rounded-xl px-2 py-1">
                 <button
                   onClick={() => onSkipInterval(false)}
-                  title="Previous Interval"
+                  title={t('Previous Interval')}
                   className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 active:scale-95"
                 >
                   <SkipBack className="w-3.5 h-3.5" />
                 </button>
                 <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  Interval
+                  {t('Interval')}
                 </span>
                 <button
                   onClick={() => onSkipInterval(true)}
-                  title="Next Interval"
+                  title={t('Next Interval')}
                   className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 active:scale-95"
                 >
                   <SkipForward className="w-3.5 h-3.5" />
@@ -167,7 +168,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                     {ergBiasPercent}%
                   </span>
                   <span className="block text-[8px] text-slate-400 font-sans font-bold leading-none">
-                    BIAS
+                    {t('BIAS')}
                   </span>
                 </div>
                 <button
@@ -200,7 +201,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                   {targetPower}W
                 </span>
                 <span className="block text-[8px] text-slate-400 font-sans font-bold leading-none">
-                  TARGET
+                  {t('TARGET')}
                 </span>
               </div>
               <div className="flex items-center gap-1">
@@ -233,7 +234,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               }`}
             >
               <Dumbbell className="w-3.5 h-3.5 text-[#00E5A3] shrink-0" />
-              <span className="truncate">{workoutTitle || 'Workout (.zwo)'}</span>
+              <span className="truncate">{workoutTitle ? t(workoutTitle) : t('Workout (.zwo)')}</span>
             </button>
           )}
 
@@ -243,7 +244,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-[#2F3037] border border-[#383941] text-[11px] font-bold text-slate-200"
             >
               <Bluetooth className="w-3.5 h-3.5 text-[#00E5A3]" />
-              <span>Sensors</span>
+              <span>{t('Sensors')}</span>
             </button>
           )}
 
@@ -251,7 +252,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
             <button
               onClick={onOpenSettings}
               className="p-1.5 rounded-lg bg-[#2F3037] border border-[#383941] text-slate-300"
-              title="Settings"
+              title={t('Settings')}
             >
               <SettingsIcon className="w-3.5 h-3.5" />
             </button>
@@ -273,17 +274,17 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-sm shadow-md shadow-[#00E5A3]/25 transition-all transform active:scale-95"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>START WORKOUT</span>
+              <span>{t('START WORKOUT')}</span>
             </button>
 
             {onExportFit && (
               <button
                 onClick={onExportFit}
                 className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-emerald-500/40 text-emerald-300 font-bold text-xs shadow-sm transition-all transform active:scale-95"
-                title="Generate and download a .FIT file for the current session"
+                title={t('Generate and download a .FIT file for the current session')}
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>DOWNLOAD .FIT</span>
+                <span>{t('DOWNLOAD .FIT')}</span>
               </button>
             )}
           </>
@@ -296,7 +297,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-md shadow-amber-500/25 transition-all transform active:scale-95"
             >
               <Pause className="w-4 h-4 fill-current" />
-              <span>PAUSE</span>
+              <span>{t('PAUSE')}</span>
             </button>
 
             <button
@@ -304,17 +305,17 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               className="flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-300 font-bold text-xs transition-all transform active:scale-95"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
-              <span>STOP & SAVE</span>
+              <span>{t('STOP & SAVE')}</span>
             </button>
 
             {onExportFit && (
               <button
                 onClick={onExportFit}
                 className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-emerald-500/40 text-emerald-300 font-bold text-xs shadow-sm transition-all transform active:scale-95"
-                title="Esporta .FIT con i dati accumulati finora"
+                title={t('Export a .FIT with the data recorded so far')}
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>.FIT</span>
+                <span>{t('.FIT')}</span>
               </button>
             )}
           </>
@@ -327,7 +328,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-sm shadow-md shadow-[#00E5A3]/25 transition-all transform active:scale-95"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>RESUME</span>
+              <span>{t('RESUME')}</span>
             </button>
 
             <button
@@ -335,17 +336,17 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               className="flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-300 font-bold text-xs transition-all transform active:scale-95"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
-              <span>FINISH</span>
+              <span>{t('FINISH')}</span>
             </button>
 
             {onExportFit && (
               <button
                 onClick={onExportFit}
                 className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-emerald-500/40 text-emerald-300 font-bold text-xs shadow-sm transition-all transform active:scale-95"
-                title="Esporta .FIT con i dati registrati"
+                title={t('Export a .FIT with the recorded data')}
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>.FIT</span>
+                <span>{t('.FIT')}</span>
               </button>
             )}
           </>
@@ -358,17 +359,17 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
           <div className="flex items-center gap-1 bg-[#2F3037] border border-[#383941] rounded-xl p-1">
             <button
               onClick={() => onSkipInterval(false)}
-              title="Previous Interval"
+              title={t('Previous Interval')}
               className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
             >
               <SkipBack className="w-3.5 h-3.5" />
             </button>
             <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider px-1.5">
-              Interval
+              {t('Interval')}
             </span>
             <button
               onClick={() => onSkipInterval(true)}
-              title="Next Interval"
+              title={t('Next Interval')}
               className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
             >
               <SkipForward className="w-3.5 h-3.5" />
@@ -380,14 +381,14 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
           <div className="flex items-center gap-1 bg-[#2F3037] border border-[#383941] rounded-xl p-1 font-mono">
             <button
               onClick={() => onAdjustErgBias(-5)}
-              title="-5% ERG Bias"
+              title={t('-5% ERG Bias')}
               className="px-2 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white"
             >
               -5%
             </button>
             <button
               onClick={() => onAdjustErgBias(-1)}
-              title="-1% ERG Bias"
+              title={t('-1% ERG Bias')}
               className="px-1.5 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white"
             >
               -1%
@@ -398,20 +399,20 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                 {ergBiasPercent}%
               </div>
               <div className="text-[8px] text-slate-400 uppercase tracking-wider font-sans font-bold mt-0.5">
-                BIAS
+                {t('BIAS')}
               </div>
             </div>
 
             <button
               onClick={() => onAdjustErgBias(1)}
-              title="+1% ERG Bias"
+              title={t('+1% ERG Bias')}
               className="px-1.5 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white"
             >
               +1%
             </button>
             <button
               onClick={() => onAdjustErgBias(5)}
-              title="+5% ERG Bias"
+              title={t('+5% ERG Bias')}
               className="px-2 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white"
             >
               +5%
@@ -437,7 +438,7 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                 {targetPower}W
               </div>
               <div className="text-[8px] text-slate-400 uppercase tracking-wider font-sans font-bold mt-0.5">
-                TARGET
+                {t('TARGET')}
               </div>
             </div>
 
@@ -467,11 +468,11 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
                 ? 'bg-[#00E5A3]/15 border-[#00E5A3]/40 text-[#00E5A3]'
                 : 'bg-[#2F3037] border-[#383941] text-slate-300 hover:bg-[#3E4049]'
             }`}
-            title="Select workout (.zwo)"
+            title={t('Select workout (.zwo)')}
           >
             <Dumbbell className="w-3.5 h-3.5 text-[#00E5A3]" />
             <span className="max-w-[140px] truncate">
-              {workoutTitle || 'Workout (.zwo)'}
+              {workoutTitle ? t(workoutTitle) : t('Workout (.zwo)')}
             </span>
           </button>
         )}
@@ -480,17 +481,17 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
           <button
             onClick={onOpenBluetooth}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-[#383941] text-xs font-bold text-slate-200 transition-colors"
-            title="Bluetooth sensors"
+            title={t('Bluetooth sensors')}
           >
             <Bluetooth className="w-3.5 h-3.5 text-[#00E5A3]" />
-            <span>Sensors</span>
+            <span>{t('Sensors')}</span>
           </button>
         )}
 
         {onOpenSettings && (
           <button
             onClick={onOpenSettings}
-            title="Impostazioni Studio"
+            title={t('Studio Settings')}
             className="p-2 rounded-xl bg-[#2F3037] hover:bg-[#3E4049] border border-[#383941] text-slate-300 hover:text-white transition-colors"
           >
             <SettingsIcon className="w-4 h-4" />

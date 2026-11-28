@@ -44,9 +44,51 @@ jobs:
           name: android-dist
           path: VeloPulse.apk
 
+  build-ios:
+    name: Package iOS (Xcode project)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      # Builds the web app and copies it into ios/App/App/public.
+      - run: npm run ios:sync
+      # The Swift packages of the Capacitor plugins are referenced by relative path
+      # (../../../node_modules/...), so the zip carries those folders next to ios/.
+      - name: Zip the Xcode project
+        run: |
+          mkdir -p pkg/VeloPulse-iOS/node_modules/@capacitor pkg/VeloPulse-iOS/node_modules/@capacitor-community
+          cp -R ios pkg/VeloPulse-iOS/ios
+          rm -rf pkg/VeloPulse-iOS/ios/App/build pkg/VeloPulse-iOS/ios/App/DerivedData
+          cp -R node_modules/@capacitor/app node_modules/@capacitor/browser pkg/VeloPulse-iOS/node_modules/@capacitor/
+          cp -R node_modules/@capacitor-community/bluetooth-le pkg/VeloPulse-iOS/node_modules/@capacitor-community/
+          cat > pkg/VeloPulse-iOS/README.txt <<'TXT'
+          VeloPulse for iOS - Xcode project
+
+          1. Open ios/App/App.xcodeproj in Xcode 16 or later (macOS).
+          2. Wait for Xcode to resolve the Swift packages.
+          3. Select the App target, Signing & Capabilities, and pick your Apple ID team.
+          4. Connect the iPhone and press Run.
+
+          The web app is already built inside ios/App/App/public.
+          A free Apple ID installs the app for 7 days; a paid developer account for a year.
+          TXT
+          sed -i 's/^          //' pkg/VeloPulse-iOS/README.txt
+          (cd pkg && zip -qr ../VeloPulse-iOS.zip VeloPulse-iOS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-dist
+          path: VeloPulse-iOS.zip
+
   release:
     name: Publish GitHub Release
-    needs: [build-android]
+    needs: [build-android, build-ios]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:

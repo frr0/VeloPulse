@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { setLang } from '../../i18n';
 import {
   computeRecoveryScore,
   formatDistance,
   formatDuration,
   getFormStatus,
 } from '../formatters';
+
+// The UI follows the system language; these assertions use the English labels.
+beforeAll(() => setLang('en'));
 
 describe('formatters', () => {
   it('formats durations cleanly', () => {

@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { STRAVA_STATUS_EVENT, useApp } from '../context/AppContext';
 import { supportsServerIntegrations } from '../utils/platform';
 
+import { t } from '../i18n';
 export const DataSourcesCard: React.FC = () => {
   const {
     isSupabaseMode,
@@ -41,7 +42,7 @@ export const DataSourcesCard: React.FC = () => {
   const handleSaveIntervals = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!apiKey.trim()) {
-      setFeedback({ text: 'Please enter your Intervals.icu API Key.', isError: true });
+      setFeedback({ text: t('Please enter your Intervals.icu API Key.'), isError: true });
       return;
     }
     setBusyProvider('intervals');
@@ -51,9 +52,9 @@ export const DataSourcesCard: React.FC = () => {
       setApiKey('');
       setAthleteId('');
       setShowIntervalsForm(false);
-      setFeedback({ text: 'Intervals.icu connected and synced to your Supabase database!' });
+      setFeedback({ text: t('Intervals.icu connected and synced to your Supabase database!') });
     } catch (err: any) {
-      setFeedback({ text: err?.message || 'Intervals.icu connection error.', isError: true });
+      setFeedback({ text: err?.message || t('Intervals.icu connection error.'), isError: true });
     } finally {
       setBusyProvider(null);
     }
@@ -70,7 +71,7 @@ export const DataSourcesCard: React.FC = () => {
     };
     const show = (status: string) =>
       setFeedback({
-        text: messages[status] || 'Strava connection failed. Please try again.',
+        text: t(messages[status] || 'Strava connection failed. Please try again.'),
         isError: status !== 'connected',
       });
 
@@ -92,7 +93,7 @@ export const DataSourcesCard: React.FC = () => {
     if (
       provider === 'strava' &&
       !window.confirm(
-        'Disconnect Strava? Access will be revoked and all activities imported from Strava will be permanently deleted from this app.'
+        t('Disconnect Strava? Access will be revoked and all activities imported from Strava will be permanently deleted from this app.')
       )
     ) {
       return;
@@ -103,7 +104,7 @@ export const DataSourcesCard: React.FC = () => {
       const message = await disconnectProvider(provider);
       setFeedback({ text: message || `Disconnected ${provider}.` });
     } catch (err: any) {
-      setFeedback({ text: err?.message || 'Failed to disconnect provider.', isError: true });
+      setFeedback({ text: err?.message || t('Failed to disconnect provider.'), isError: true });
     } finally {
       setBusyProvider(null);
     }
@@ -115,7 +116,7 @@ export const DataSourcesCard: React.FC = () => {
     try {
       await connectStrava();
     } catch (err: any) {
-      setFeedback({ text: err?.message || 'Failed to start Strava OAuth.', isError: true });
+      setFeedback({ text: err?.message || t('Failed to start Strava OAuth.'), isError: true });
       setBusyProvider(null);
     }
   };
@@ -125,9 +126,9 @@ export const DataSourcesCard: React.FC = () => {
     setFeedback(null);
     try {
       const count = await syncStrava();
-      setFeedback({ text: `Synced ${count} activities from Strava to your database.` });
+      setFeedback({ text: t('Synced {n} activities from Strava to your database.', { n: count }) });
     } catch (err: any) {
-      setFeedback({ text: err?.message || 'Strava sync failed.', isError: true });
+      setFeedback({ text: err?.message || t('Strava sync failed.'), isError: true });
     } finally {
       setBusyProvider(null);
     }
@@ -140,9 +141,9 @@ export const DataSourcesCard: React.FC = () => {
     setFeedback(null);
     try {
       const act = await importGarminFit(file);
-      setFeedback({ text: `Activity "${act.name}" imported from .FIT and saved to Supabase!` });
+      setFeedback({ text: t('Activity "{name}" imported from .FIT and saved to Supabase!', { name: act.name }) });
     } catch (err: any) {
-      setFeedback({ text: err?.message || 'Failed to import .FIT file.', isError: true });
+      setFeedback({ text: err?.message || t('Failed to import .FIT file.'), isError: true });
     } finally {
       setBusyProvider(null);
       if (fitInputRef.current) fitInputRef.current.value = '';
@@ -154,10 +155,10 @@ export const DataSourcesCard: React.FC = () => {
       <div>
         <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] flex items-center gap-2">
           <Database className="w-4 h-4 text-[#00E5A3]" />
-          <span>Data Sources (Supabase DB)</span>
+          <span>{t('Data Sources (Supabase DB)')}</span>
         </h3>
         <p className="text-xs text-slate-400 mt-1">
-          Choose where to import activities, power curves, and wellness data into your personal database.
+          {t('Choose where to import activities, power curves, and wellness data into your personal database.')}
         </p>
       </div>
 
@@ -180,7 +181,7 @@ export const DataSourcesCard: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">Intervals.icu</span>
+                <span className="text-sm font-bold text-white">{t('Intervals.icu')}</span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                     intervalsConn
@@ -188,11 +189,11 @@ export const DataSourcesCard: React.FC = () => {
                       : 'bg-white/5 text-slate-400'
                   }`}
                 >
-                  {intervalsConn ? 'Connected' : 'Not connected'}
+                  {intervalsConn ? t('Connected') : t('Not connected')}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Activities, power curves, calendar, HRV, sleep, and CTL/ATL/TSB.
+                {t('Activities, power curves, calendar, HRV, sleep, and CTL/ATL/TSB.')}
               </p>
             </div>
 
@@ -204,14 +205,14 @@ export const DataSourcesCard: React.FC = () => {
                     onClick={() => setShowIntervalsForm(!showIntervalsForm)}
                     className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-slate-200 transition-colors"
                   >
-                    Update Key
+                    {t('Update Key')}
                   </button>
                   <button
                     type="button"
                     disabled={busyProvider === 'intervals'}
                     onClick={() => handleDisconnect('intervals')}
                     className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20"
-                    title="Disconnect Intervals.icu"
+                    title={t('Disconnect Intervals.icu')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -223,7 +224,7 @@ export const DataSourcesCard: React.FC = () => {
                   className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#00E5A3] text-[#090a0e] font-extrabold text-xs hover:bg-[#00c98f]"
                 >
                   <Link2 className="w-3.5 h-3.5" />
-                  <span>Connect</span>
+                  <span>{t('Connect')}</span>
                 </button>
               )}
             </div>
@@ -237,7 +238,7 @@ export const DataSourcesCard: React.FC = () => {
                     type={showKey ? 'text' : 'password'}
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
-                    placeholder="Intervals.icu API Key (Settings -> Developer)"
+                    placeholder={t('Intervals.icu API Key (Settings -> Developer)')}
                     className="w-full bg-transparent border-b border-white/20 focus:border-[#00E5A3] focus:outline-none px-1 py-2 text-xs text-white pr-8"
                   />
                   <button
@@ -252,7 +253,7 @@ export const DataSourcesCard: React.FC = () => {
                   type="text"
                   value={athleteId}
                   onChange={(e) => setAthleteId(e.target.value)}
-                  placeholder="Athlete ID (optional, default 0)"
+                  placeholder={t('Athlete ID (optional, default 0)')}
                   className="bg-transparent border-b border-white/20 focus:border-[#00E5A3] focus:outline-none px-1 py-2 text-xs text-white"
                 />
               </div>
@@ -262,7 +263,7 @@ export const DataSourcesCard: React.FC = () => {
                   onClick={() => setShowIntervalsForm(false)}
                   className="px-3 py-1.5 rounded-full text-xs font-bold text-slate-400 hover:text-white"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="submit"
@@ -272,7 +273,7 @@ export const DataSourcesCard: React.FC = () => {
                   {busyProvider === 'intervals' ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   ) : null}
-                  <span>Save &amp; Sync</span>
+                  <span>{t('Save & Sync')}</span>
                 </button>
               </div>
             </form>
@@ -284,7 +285,7 @@ export const DataSourcesCard: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">Strava</span>
+                <span className="text-sm font-bold text-white">{t('Strava')}</span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                     stravaConn
@@ -292,17 +293,17 @@ export const DataSourcesCard: React.FC = () => {
                       : 'bg-white/5 text-slate-400'
                   }`}
                 >
-                  {stravaConn ? 'Connected' : 'Not connected'}
+                  {stravaConn ? t('Connected') : t('Not connected')}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Imports your activity summaries and routes. Disconnecting revokes access and deletes all Strava data.
+                {t('Imports your activity summaries and routes. Disconnecting revokes access and deletes all Strava data.')}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               {!supportsServerIntegrations() ? (
-                <span className="text-xs text-slate-400">Available in the web app</span>
+                <span className="text-xs text-slate-400">{t('Available in the web app')}</span>
               ) : stravaConn ? (
                 <>
                   <button
@@ -314,14 +315,14 @@ export const DataSourcesCard: React.FC = () => {
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${busyProvider === 'strava' ? 'animate-spin' : ''}`}
                     />
-                    <span>Sync Strava</span>
+                    <span>{t('Sync Strava')}</span>
                   </button>
                   <button
                     type="button"
                     disabled={busyProvider === 'strava'}
                     onClick={() => handleDisconnect('strava')}
                     className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20"
-                    title="Disconnect Strava"
+                    title={t('Disconnect Strava')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -334,7 +335,7 @@ export const DataSourcesCard: React.FC = () => {
                   className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FC5200] text-white font-extrabold text-xs hover:bg-[#e54b00] disabled:opacity-50"
                 >
                   <Link2 className="w-3.5 h-3.5" />
-                  <span>Connect Strava</span>
+                  <span>{t('Connect Strava')}</span>
                 </button>
               )}
             </div>
@@ -346,16 +347,15 @@ export const DataSourcesCard: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">Garmin Connect (.FIT)</span>
+                <span className="text-sm font-bold text-white">{t('Garmin Connect (.FIT)')}</span>
                 {garminConn && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#00B4D8]/15 text-[#00B4D8]">
-                    Active
+                    {t('Active')}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Upload <code className="text-slate-200">.fit</code> files exported from Garmin Connect or
-                your bike computer. For automatic Garmin + HRV/Sleep sync, connect Intervals.icu.
+                {t('Upload')} <code className="text-slate-200">{t('.fit')}</code> {t('files exported from Garmin Connect or your bike computer. For automatic Garmin + HRV/Sleep sync, connect Intervals.icu.')}
               </p>
             </div>
 
@@ -378,7 +378,7 @@ export const DataSourcesCard: React.FC = () => {
                 ) : (
                   <Upload className="w-3.5 h-3.5" />
                 )}
-                <span>Import .FIT</span>
+                <span>{t('Import .FIT')}</span>
               </button>
             </div>
           </div>

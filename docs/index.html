@@ -24,10 +24,10 @@
       type="image/svg+xml"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23131826'/><path d='M5 6.5L12 18.5L19 6.5' fill='none' stroke='%23F1F5F9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/><path d='M9.5 10.5L12 14.5L14.5 10.5' fill='none' stroke='%2338BDF8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
     />
-    <link rel="stylesheet" href="css/style.css?v=4" />
+    <link rel="stylesheet" href="css/style.css?v=5" />
   </head>
   <body>
-    <a class="skip-link" href="#content">Skip to content</a>
+    <a class="skip-link" href="#content" data-i18n="skip">Skip to content</a>
 
     <header class="site-header">
       <div class="container header-inner">
@@ -48,16 +48,21 @@
           </svg>
           <span>VeloLab</span>
         </a>
-        <button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang="it">IT</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+
+        <button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" data-i18n="menu">
           Menu
         </button>
         <nav class="main-nav" id="nav-menu" aria-label="Main navigation">
-          <a href="#studio">3D Studio</a>
-          <a href="#analytics">Analytics</a>
-          <a href="#mobile">Web &amp; Phone</a>
+          <a href="#studio" data-i18n="nav.studio">3D Studio</a>
+          <a href="#analytics" data-i18n="nav.analytics">Analytics</a>
+          <a href="#mobile" data-i18n="nav.mobile">Web &amp; Phone</a>
           <div class="nav-auth">
-            <a href="https://velopulse.velopulse-app.workers.dev/?mode=signin">Log in</a>
-            <a href="https://velopulse.velopulse-app.workers.dev/?mode=signup" class="nav-accent">Sign up</a>
+            <a href="https://velopulse.velopulse-app.workers.dev/?mode=signin" data-i18n="nav.login">Log in</a>
+            <a href="https://velopulse.velopulse-app.workers.dev/?mode=signup" class="nav-accent" data-i18n="nav.signup">Sign up</a>
           </div>
         </nav>
       </div>
@@ -69,20 +74,20 @@
         <div class="hero-glow" aria-hidden="true"></div>
         <div class="container">
           <div class="hero-header">
-            <span class="kicker">3D Indoor Studio &middot; Athletic Analytics</span>
-            <h1>
+            <span class="kicker" data-i18n="hero.kicker">3D Indoor Studio &middot; Athletic Analytics</span>
+            <h1 data-i18n="hero.title">
               Lightweight 3D roads.<br />
               <span class="text-gradient">Pro cycling analytics.</span>
             </h1>
-            <p class="hero-lead">
+            <p class="hero-lead" data-i18n="hero.lead">
               Pedal through New York, Rome, Paris, or an alpine valley with a
               frameless HUD and automatic FTMS ERG control—then analyze every
               watt, zone, and GPS track in one unified dark studio.
             </p>
             <p class="hero-links">
-              <a href="https://velopulse.velopulse-app.workers.dev/demo" class="link-primary">Try live demo &rarr;</a>
+              <a href="https://velopulse.velopulse-app.workers.dev/demo" class="link-primary" data-i18n="hero.demo">Try live demo &rarr;</a>
               <span class="sep" aria-hidden="true">/</span>
-              <a href="#mobile">Get the Android APK</a>
+              <a href="#mobile" data-i18n="hero.apk">Get the Android APK</a>
               <span class="sep" aria-hidden="true">/</span>
               <a href="https://github.com/frr0/VeloPulse">GitHub &#8599;</a>
             </p>
@@ -107,10 +112,10 @@
         <div class="container">
           <div class="section-split-head">
             <div>
-              <span class="kicker">3D Graphics &amp; HUD</span>
-              <h2>Built for clarity, speed, and zero GPU bloat</h2>
+              <span class="kicker" data-i18n="studio.kicker">3D Graphics &amp; HUD</span>
+              <h2 data-i18n="studio.title">Built for clarity, speed, and zero GPU bloat</h2>
             </div>
-            <p class="section-desc">
+            <p class="section-desc" data-i18n="studio.desc">
               No 10 GB downloads or muddy boxes blocking the view. VeloLab
               generates stylized low-poly worlds procedurally in Three.js with
               borderless typography anchored cleanly to the screen edges.
@@ -118,38 +123,38 @@
           </div>
 
           <div class="worlds-bar" aria-label="Included 3D worlds and lighting moods">
-            <span class="world-tag">Valley</span>
+            <span class="world-tag" data-i18n="world.valley">Valley</span>
             <span class="world-tag">New York</span>
-            <span class="world-tag">Rome</span>
-            <span class="world-tag">Paris</span>
+            <span class="world-tag" data-i18n="world.rome">Rome</span>
+            <span class="world-tag" data-i18n="world.paris">Paris</span>
             <span class="world-divider" aria-hidden="true"></span>
-            <span class="mood-tag">Day</span>
-            <span class="mood-tag">Golden</span>
-            <span class="mood-tag">Mist</span>
-            <span class="mood-tag">Night</span>
+            <span class="mood-tag" data-i18n="mood.day">Day</span>
+            <span class="mood-tag" data-i18n="mood.golden">Golden</span>
+            <span class="mood-tag" data-i18n="mood.mist">Mist</span>
+            <span class="mood-tag" data-i18n="mood.night">Night</span>
             <span class="mood-tag">Eco 30fps</span>
           </div>
 
           <div class="clean-list">
             <div class="clean-row">
-              <h3>Four cities with iconic landmarks</h3>
-              <p>
+              <h3 data-i18n="row1.h">Four cities with iconic landmarks</h3>
+              <p data-i18n="row1.p">
                 Ride past the Empire State Building, Statue of Liberty, Colosseum,
                 St. Peter's Dome, Eiffel Tower, and Arc de Triomphe—with glowing
                 illuminated building windows at night.
               </p>
             </div>
             <div class="clean-row">
-              <h3>Articulated cyclist &amp; pedal-to-start</h3>
-              <p>
+              <h3 data-i18n="row2.h">Articulated cyclist &amp; pedal-to-start</h3>
+              <p data-i18n="row2.p">
                 An animated road cyclist pedals in exact sync with your speed while
                 overtaking NPC riders. Start pedaling on your FTMS trainer and the
                 session begins automatically without touching the screen.
               </p>
             </div>
             <div class="clean-row">
-              <h3>Frameless HUD &amp; 12 structured workouts</h3>
-              <p>
+              <h3 data-i18n="row3.h">Frameless HUD &amp; 12 structured workouts</h3>
+              <p data-i18n="row3.p">
                 High-contrast floating power and amber target watts stay sharp over
                 any sky. Pick from 12 built-in workouts or drop in any Zwift
                 <code>.zwo</code> file, press <code>H</code> for a clean road, or
@@ -157,8 +162,8 @@
               </p>
             </div>
             <div class="clean-row">
-              <h3>Virtual GPS .FIT &amp; permanent DB storage</h3>
-              <p>
+              <h3 data-i18n="row4.h">Virtual GPS .FIT &amp; permanent DB storage</h3>
+              <p data-i18n="row4.p">
                 Every session embeds a real scenic GPS loop in its <code>.fit</code>
                 file, saves permanently inside VeloLab with cross-provider
                 duplicate protection, and uploads to Intervals.icu in one click.
@@ -173,9 +178,9 @@
         <div class="container">
           <div class="split-showcase">
             <div class="split-copy">
-              <span class="kicker">Interactive Maps &amp; Telemetry</span>
-              <h2>Every climb, watt, and route synced in real time</h2>
-              <p>
+              <span class="kicker" data-i18n="maps.kicker">Interactive Maps &amp; Telemetry</span>
+              <h2 data-i18n="maps.title">Every climb, watt, and route synced in real time</h2>
+              <p data-i18n="maps.p">
                 Open any activity—recorded in VeloLab or synced from
                 Intervals.icu, Strava, and Garmin <code>.fit</code>—to inspect
                 interactive Leaflet GPS maps paired with altitude, power, speed,
@@ -183,15 +188,15 @@
               </p>
               <dl class="inline-metrics">
                 <div>
-                  <dt>Map layers</dt>
-                  <dd>Street, Satellite &amp; OSM</dd>
+                  <dt data-i18n="maps.dt1">Map layers</dt>
+                  <dd data-i18n="maps.dd1">Street, Satellite &amp; OSM</dd>
                 </div>
                 <div>
-                  <dt>Storage</dt>
-                  <dd>Cached offline &amp; in DB</dd>
+                  <dt data-i18n="maps.dt2">Storage</dt>
+                  <dd data-i18n="maps.dd2">Cached offline &amp; in DB</dd>
                 </div>
                 <div>
-                  <dt>Sync</dt>
+                  <dt data-i18n="maps.dt3">Sync</dt>
                   <dd>Intervals.icu, Strava, .FIT</dd>
                 </div>
               </dl>
@@ -223,9 +228,9 @@
               />
             </figure>
             <div class="split-copy">
-              <span class="kicker">Zones, W'bal &amp; 180-Day Fitness</span>
-              <h2>Deep physiology without spreadsheet clutter</h2>
-              <p>
+              <span class="kicker" data-i18n="zones.kicker">Zones, W'bal &amp; 180-Day Fitness</span>
+              <h2 data-i18n="zones.title">Deep physiology without spreadsheet clutter</h2>
+              <p data-i18n="zones.p">
                 Track time in all 7 Coggan power zones, monitor anaerobic
                 <strong>W'bal</strong> reserve estimated from your Critical Power
                 curve, and follow 180-day CTL/ATL fitness, HRV, sleep, and
@@ -233,16 +238,16 @@
               </p>
               <dl class="inline-metrics">
                 <div>
-                  <dt>Fitness window</dt>
-                  <dd>180D default CTL / ATL</dd>
+                  <dt data-i18n="zones.dt1">Fitness window</dt>
+                  <dd data-i18n="zones.dd1">180D default CTL / ATL</dd>
                 </div>
                 <div>
-                  <dt>Anaerobic</dt>
-                  <dd>Live &amp; post-ride W'bal</dd>
+                  <dt data-i18n="zones.dt2">Anaerobic</dt>
+                  <dd data-i18n="zones.dd2">Live &amp; post-ride W'bal</dd>
                 </div>
                 <div>
-                  <dt>Deduplication</dt>
-                  <dd>Zero double uploads</dd>
+                  <dt data-i18n="zones.dt3">Deduplication</dt>
+                  <dd data-i18n="zones.dd3">Zero double uploads</dd>
                 </div>
               </dl>
             </div>
@@ -255,9 +260,9 @@
         <div class="container">
           <div class="mobile-split">
             <div class="mobile-copy">
-              <span class="kicker">Web App &amp; Phone App</span>
-              <h2>The full studio on your computer, a quick ride on your phone</h2>
-              <p class="section-desc">
+              <span class="kicker" data-i18n="mob.kicker">Web App &amp; Phone App</span>
+              <h2 data-i18n="mob.title">The full studio on your computer, a quick ride on your phone</h2>
+              <p class="section-desc" data-i18n="mob.desc">
                 On a computer, open the web app in Chrome or Edge: the 3D road,
                 analytics, and training plan with zero installation. On the phone,
                 the Android app keeps it simple: today's readiness, your rides, and
@@ -268,19 +273,19 @@
               <ul class="download-rows">
                 <li>
                   <span class="dl-name">Android APK</span>
-                  <span class="dl-meta">~5 MB &middot; Native BLE</span>
-                  <a class="dl-link" href="https://github.com/frr0/VeloPulse/releases/latest/download/VeloPulse.apk">Download &darr;</a>
+                  <span class="dl-meta" data-i18n="dl.apk.meta">~5 MB &middot; Native BLE</span>
+                  <a class="dl-link" href="https://github.com/frr0/VeloPulse/releases/latest/download/VeloPulse.apk" data-i18n="dl.apk.link">Download &darr;</a>
                 </li>
                 <li>
-                  <span class="dl-name">Web App</span>
+                  <span class="dl-name" data-i18n="dl.web">Web App</span>
                   <span class="dl-meta">Chrome / Edge</span>
-                  <a class="dl-link" href="https://velopulse.velopulse-app.workers.dev/">Launch &#8599;</a>
+                  <a class="dl-link" href="https://velopulse.velopulse-app.workers.dev/" data-i18n="dl.web.link">Launch &#8599;</a>
                 </li>
               </ul>
 
-              <p class="footnote">
+              <p class="footnote" data-i18n="mob.foot">
                 MIT open-source on <a href="https://github.com/frr0/VeloPulse">GitHub</a>.
-                iOS builds can be compiled from source via Xcode.
+                The iOS Xcode project is attached to every release.
               </p>
             </div>
 
@@ -331,15 +336,15 @@
           <span>VeloLab</span>
         </div>
         <div class="footer-links">
-          <a href="#studio">3D Studio</a>
-          <a href="#analytics">Analytics</a>
-          <a href="#mobile">Download</a>
+          <a href="#studio" data-i18n="foot.studio">3D Studio</a>
+          <a href="#analytics" data-i18n="foot.analytics">Analytics</a>
+          <a href="#mobile" data-i18n="foot.download">Download</a>
           <a href="privacy.html">Privacy</a>
-          <a href="termini.html">Terms</a>
+          <a href="termini.html" data-i18n="foot.terms">Terms</a>
         </div>
       </div>
     </footer>
 
-    <script src="js/main.js" defer></script>
+    <script src="js/main.js?v=2" defer></script>
   </body>
 </html>

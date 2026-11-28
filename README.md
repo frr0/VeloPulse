@@ -33,6 +33,9 @@ need on a phone: today's readiness, fitness trends, your activities with map and
 data-only ride cockpit to pair the trainer and ride straight away (no 3D road). Strava and Google
 sign-in work in both, through the system browser on the phone.
 
+The interface is available in English and Italian: the IT / EN switch in the header (and on the
+sign-in page and the landing page) changes the language with one click, and the choice is saved on the device.
+
 There are no separate desktop builds: on a computer, use the web app. On Linux, Chrome needs
 Web Bluetooth enabled at `chrome://flags/#enable-web-bluetooth` to connect to sensors.
 
@@ -159,6 +162,11 @@ Pre-built binaries can be downloaded directly from the [GitHub Releases](https:/
    ```
 3. Grant Bluetooth and Location permissions when prompted.
 
+### iOS
+1. Download `VeloPulse-iOS.zip` and unzip it on a Mac.
+2. Open `ios/App/App.xcodeproj` in Xcode, choose your team under Signing & Capabilities, and run it on
+   the iPhone. The web app is already built inside the project.
+
 ---
 
 ## Development & Building from Source
@@ -167,7 +175,7 @@ Pre-built binaries can be downloaded directly from the [GitHub Releases](https:/
 * **Node.js**: v18+ or v20+
 * **npm**: v9+
 * **JDK 21**: Required for compiling the Android APK (`JAVA_HOME=~/.local/jdk21`)
-* **Xcode 15+**: Required for compiling the iOS app (macOS only)
+* **Xcode 16+**: Required for compiling the iOS app (macOS only)
 
 ### Installation
 ```bash

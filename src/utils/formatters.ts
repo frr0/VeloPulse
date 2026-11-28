@@ -1,3 +1,4 @@
+import { getLocale, t as tr } from '../i18n';
 import { Wellness } from '../types/intervals';
 
 export function formatDuration(seconds?: number): string {
@@ -45,9 +46,9 @@ export function formatElevation(meters?: number, useImperial = false): string {
   if (!meters) return '0 m';
   if (useImperial) {
     const feet = Math.round(meters * 3.28084);
-    return `${feet.toLocaleString()} ft`;
+    return `${feet.toLocaleString(getLocale())} ft`;
   }
-  return `${Math.round(meters).toLocaleString()} m`;
+  return `${Math.round(meters).toLocaleString(getLocale())} m`;
 }
 
 export function formatWatts(watts?: number): string {
@@ -77,12 +78,12 @@ export function formatDateRelative(dateStr: string): string {
     date.getMonth() === yesterday.getMonth() &&
     date.getFullYear() === yesterday.getFullYear();
 
-  const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const timeString = date.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
 
-  if (isToday) return `Today, ${timeString}`;
-  if (isYesterday) return `Yesterday, ${timeString}`;
+  if (isToday) return tr('Today, {time}', { time: timeString });
+  if (isYesterday) return tr('Yesterday, {time}', { time: timeString });
 
-  return date.toLocaleDateString([], {
+  return date.toLocaleDateString(getLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -92,7 +93,7 @@ export function formatDateRelative(dateStr: string): string {
 export function formatDateShort(dateStr: string): string {
   if (!dateStr) return '';
   const date = new Date(dateStr);
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
 }
 
 export interface FormStatus {
@@ -105,49 +106,49 @@ export interface FormStatus {
 export function getFormStatus(tsb: number): FormStatus {
   if (tsb > 15) {
     return {
-      label: 'Very Fresh',
+      label: tr('Very Fresh'),
       color: '#00E5A3',
       badgeBg: 'rgba(0, 229, 163, 0.15)',
-      description: 'Well rested. High freshness.',
+      description: tr('Well rested. High freshness.'),
     };
   }
   if (tsb >= 5) {
     return {
-      label: 'Fresh & Race Ready',
+      label: tr('Fresh & Race Ready'),
       color: '#00E5A3',
       badgeBg: 'rgba(0, 229, 163, 0.15)',
-      description: 'Supercompensation reached. Peak form for competition.',
+      description: tr('Supercompensation reached. Peak form for competition.'),
     };
   }
   if (tsb >= -10) {
     return {
-      label: 'Neutral',
+      label: tr('Neutral'),
       color: '#94A3B8',
       badgeBg: 'rgba(148, 163, 184, 0.15)',
-      description: 'Maintenance zone. Stable fitness.',
+      description: tr('Maintenance zone. Stable fitness.'),
     };
   }
   if (tsb >= -30) {
     return {
-      label: 'Optimal Training',
+      label: tr('Optimal Training'),
       color: '#38BDF8',
       badgeBg: 'rgba(56, 189, 248, 0.15)',
-      description: 'Productive training stimulus building durable fitness.',
+      description: tr('Productive training stimulus building durable fitness.'),
     };
   }
   if (tsb >= -40) {
     return {
-      label: 'High Fatigue',
+      label: tr('High Fatigue'),
       color: '#F59E0B',
       badgeBg: 'rgba(245, 158, 11, 0.15)',
-      description: 'Heavy training load. Prioritize recovery soon.',
+      description: tr('Heavy training load. Prioritize recovery soon.'),
     };
   }
   return {
-    label: 'Overreaching Risk',
+    label: tr('Overreaching Risk'),
     color: '#EF4444',
     badgeBg: 'rgba(239, 68, 68, 0.15)',
-    description: 'High injury and illness danger. Rest recommended.',
+    description: tr('High injury and illness danger. Rest recommended.'),
   };
 }
 
@@ -196,16 +197,16 @@ export function computeRecoveryScore(wellness?: Wellness): number | null {
 export function getSportDetails(type: string): { icon: string; color: string; label: string } {
   const t = (type || '').toLowerCase();
   if (t.includes('ride') || t.includes('cycl')) {
-    return { icon: 'bike', color: '#FC5200', label: 'Cycling' };
+    return { icon: 'bike', color: '#FC5200', label: tr('Cycling') };
   }
   if (t.includes('run')) {
-    return { icon: 'footprints', color: '#00E5A3', label: 'Running' };
+    return { icon: 'footprints', color: '#00E5A3', label: tr('Running') };
   }
   if (t.includes('swim')) {
-    return { icon: 'waves', color: '#00B4D8', label: 'Swimming' };
+    return { icon: 'waves', color: '#00B4D8', label: tr('Swimming') };
   }
   if (t.includes('weight') || t.includes('gym') || t.includes('strength')) {
-    return { icon: 'dumbbell', color: '#8B5CF6', label: 'Strength' };
+    return { icon: 'dumbbell', color: '#8B5CF6', label: tr('Strength') };
   }
-  return { icon: 'activity', color: '#FC5200', label: type || 'Workout' };
+  return { icon: 'activity', color: '#FC5200', label: type || tr('Workout') };
 }

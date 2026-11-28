@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
 
+import { t } from '../../i18n';
 interface ProfileViewProps {
   settings?: UserSettings;
   onOpenSettings?: () => void;
@@ -39,7 +40,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   } = useApp();
 
   const isDemo = credentials?.isDemo;
-  const displayName = athlete?.name || athlete?.firstname || 'Athlete';
+  const displayName = athlete?.name || athlete?.firstname || t('Athlete');
   const effectiveFtp = athlete?.ftp || settings?.ftp || null;
   const effectiveMaxHr = athlete?.maxHR || settings?.maxHeartRate || null;
   const effectiveRestHr = athlete?.restingHR || settings?.restingHeartRate || null;
@@ -50,7 +51,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Athlete Hero Band */}
       <section className="pb-8 border-b border-white/10">
         <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-4">
-          Athlete Profile
+          {t('Athlete Profile')}
         </span>
         <div className="flex items-center gap-5 mb-8">
           {athlete?.profile_medium ? (
@@ -73,7 +74,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </span>
             )}
             <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">
-              Athlete ID: {athlete?.id || credentials?.athleteId || '0'}
+              {t('Athlete ID:')} {athlete?.id || credentials?.athleteId || '0'}
             </span>
           </div>
         </div>
@@ -83,7 +84,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="pl-3.5 border-l-2 border-[#FC5200]/70">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
               <Zap className="w-3 h-3 text-[#FC5200]" />
-              FTP
+              {t('FTP')}
             </div>
             <span className="text-xl font-black text-white tabular-nums">
               {effectiveFtp !== null ? `${effectiveFtp} W` : '--'}
@@ -93,7 +94,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="pl-3.5 border-l-2 border-red-400/70">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
               <Heart className="w-3 h-3 text-red-400" />
-              Rest HR
+              {t('Rest HR')}
             </div>
             <span className="text-xl font-black text-white tabular-nums">
               {effectiveRestHr !== null ? `${effectiveRestHr} bpm` : '--'}
@@ -103,7 +104,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="pl-3.5 border-l-2 border-red-500/70">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
               <Heart className="w-3 h-3 text-red-500" />
-              Max HR
+              {t('Max HR')}
             </div>
             <span className="text-xl font-black text-white tabular-nums">
               {effectiveMaxHr !== null ? `${effectiveMaxHr} bpm` : '--'}
@@ -113,7 +114,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="pl-3.5 border-l-2 border-[#00B4D8]/70">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
               <Scale className="w-3 h-3 text-[#00B4D8]" />
-              Weight
+              {t('Weight')}
             </div>
             <span className="text-xl font-black text-white tabular-nums">
               {effectiveWeightKg === null
@@ -131,37 +132,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="flex items-center justify-between gap-4">
           <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] flex items-center gap-2">
             <Gauge className="w-4 h-4 text-[#00E5A3]" />
-            <span>Smart Trainer &amp; Cycling Physics</span>
+            <span>{t('Smart Trainer & Cycling Physics')}</span>
           </h3>
           {onOpenSettings && (
             <button
               onClick={onOpenSettings}
               className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-[#00E5A3] transition-colors"
             >
-              Configure Parameters
+              {t('Configure Parameters')}
             </button>
           )}
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
           <div className="pl-3.5 border-l-2 border-white/20">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">Bike Weight</span>
-            <span className="font-black text-white text-base tabular-nums">{settings?.bikeWeightKg ?? 9} kg</span>
+            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">{t('Bike Weight')}</span>
+            <span className="font-black text-white text-base tabular-nums">{settings?.bikeWeightKg ?? 9} {t('kg')}</span>
           </div>
           <div className="pl-3.5 border-l-2 border-white/20">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">CdA (Aero Drag)</span>
+            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">{t('CdA (Aero Drag)')}</span>
             <span className="font-black text-white text-base tabular-nums">{settings?.cda ?? 0.32} m²</span>
           </div>
           <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">Speed Source</span>
+            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">{t('Speed Source')}</span>
             <span className="font-black text-[#00E5A3] text-sm uppercase">
-              {settings?.speedSource === 'physics' ? 'Virtual Physics' : 'Flywheel'}
+              {settings?.speedSource === 'physics' ? t('Virtual Physics') : t('Flywheel')}
             </span>
           </div>
           <div className="pl-3.5 border-l-2 border-white/20">
-            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">Sound Audio Cues</span>
+            <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">{t('Sound Audio Cues')}</span>
             <span className="font-black text-white text-base">
-              {settings?.soundAlerts ? 'Enabled' : 'Muted'}
+              {settings?.soundAlerts ? t('Enabled') : t('Muted')}
             </span>
           </div>
         </div>
@@ -169,9 +170,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {onOpenBluetooth && (
           <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
             <div>
-              <span className="text-sm font-bold text-white block">Bluetooth Hardware Sensors</span>
+              <span className="text-sm font-bold text-white block">{t('Bluetooth Hardware Sensors')}</span>
               <span className="text-xs text-slate-400">
-                Connect Smart Trainer (FTMS), Crank Cadence, or Heart Rate strap
+                {t('Connect Smart Trainer (FTMS), Crank Cadence, or Heart Rate strap')}
               </span>
             </div>
             <button
@@ -179,7 +180,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 text-xs font-bold text-[#00E5A3] transition-colors shrink-0"
             >
               <Bluetooth className="w-3.5 h-3.5" />
-              <span>Sensors</span>
+              <span>{t('Sensors')}</span>
             </button>
           </div>
         )}
@@ -191,33 +192,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Preferences & Units */}
       <section className="pb-8 border-b border-white/10 space-y-1">
         <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] mb-4">
-          {isSupabaseMode ? 'Preferences & Sync' : 'Preferences & Intervals.icu Sync'}
+          {isSupabaseMode ? t('Preferences & Sync') : t('Preferences & Intervals.icu Sync')}
         </h3>
 
         <div className="flex items-center justify-between py-4 border-b border-white/10">
           <div>
-            <span className="text-sm font-bold text-white block">Units of Measurement</span>
+            <span className="text-sm font-bold text-white block">{t('Units of Measurement')}</span>
             <span className="text-xs text-slate-400">
-              {useImperial ? 'Imperial (Miles, Feet, Lbs)' : 'Metric (Kilometers, Meters, Kg)'}
+              {useImperial ? t('Imperial (Miles, Feet, Lbs)') : t('Metric (Kilometers, Meters, Kg)')}
             </span>
           </div>
           <button
             onClick={toggleUnits}
             className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-[#00E5A3] transition-colors"
           >
-            Switch to {useImperial ? 'Metric' : 'Imperial'}
+            {t('Switch to')} {useImperial ? t('Metric') : t('Imperial')}
           </button>
         </div>
 
         <div className="flex items-center justify-between py-4 border-b border-white/10">
           <div>
-            <span className="text-sm font-bold text-white block">Connection Type</span>
+            <span className="text-sm font-bold text-white block">{t('Connection Type')}</span>
             <span className="text-xs text-slate-400">
               {isDemo
-                ? 'Running in Simulated Demo Mode'
+                ? t('Running in Simulated Demo Mode')
                 : isSupabaseMode
-                ? `Supabase Account (${authUser?.email || 'authenticated'})`
-                : 'Connected directly to Intervals.icu API'}
+                ? t('Supabase account ({email})', { email: authUser?.email || t('signed in') })
+                : t('Connected directly to Intervals.icu API')}
             </span>
           </div>
           <span
@@ -225,14 +226,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               isDemo ? 'bg-amber-500/15 text-amber-400' : 'bg-[#00E5A3]/15 text-[#00E5A3]'
             }`}
           >
-            {isDemo ? 'Demo Mode' : isSupabaseMode ? 'Supabase DB' : 'Live Sync'}
+            {isDemo ? t('Demo Mode') : isSupabaseMode ? t('Supabase DB') : t('Live Sync')}
           </span>
         </div>
 
         <div className="flex items-center justify-between py-4">
           <div>
-            <span className="text-sm font-bold text-white block">Force Re-sync</span>
-            <span className="text-xs text-slate-400">Pull freshest workouts, wellness, and events</span>
+            <span className="text-sm font-bold text-white block">{t('Force Re-sync')}</span>
+            <span className="text-xs text-slate-400">{t('Pull freshest workouts, wellness, and events')}</span>
           </div>
           <button
             onClick={refreshData}
@@ -240,7 +241,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-white transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#00E5A3]' : ''}`} />
-            <span>Sync Now</span>
+            <span>{t('Sync Now')}</span>
           </button>
         </div>
       </section>
@@ -254,11 +255,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="inline-flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider py-2.5 px-6 rounded-full transition-all"
           >
             <LogOut className="w-4 h-4" />
-            <span>{isSupabaseMode ? 'Sign Out' : 'Disconnect Intervals.icu Account'}</span>
+            <span>{isSupabaseMode ? t('Sign Out') : t('Disconnect Intervals.icu Account')}</span>
           </button>
         )}
         <span className="text-[11px] text-slate-500 block mt-3">
-          VeloLab • Unified Smart Cycling &amp; Intervals Platform
+          {t('VeloLab • Unified Smart Cycling & Intervals Platform')}
         </span>
         <div className="flex items-center justify-center gap-4 mt-3 text-[11px] text-slate-500">
           <a
@@ -267,16 +268,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             rel="noopener"
             className="hover:text-slate-300 underline underline-offset-2"
           >
-            Privacy Policy
+            {t('Privacy Policy')}
           </a>
-          <span className="text-slate-600">&middot;</span>
+          <span className="text-slate-600">{t('·')}</span>
           <a
             href="/termini.html"
             target="_blank"
             rel="noopener"
             className="hover:text-slate-300 underline underline-offset-2"
           >
-            Terms of Service
+            {t('Terms of Service')}
           </a>
         </div>
       </div>

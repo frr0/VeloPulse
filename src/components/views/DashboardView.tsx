@@ -24,6 +24,7 @@ import { AnalyticsTab } from './FitnessView';
 import { isAndroid } from '../../utils/platform';
 import { powerAtSecs } from '../../services/intervals/api';
 
+import { t, getLang } from '../../i18n';
 interface DashboardViewProps {
   onSelectActivity?: (activity: Activity) => void;
   onNavigateTab: (tab: any) => void;
@@ -100,18 +101,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const series = powerCurve.recent ?? powerCurve.season;
     if (!series || series.samples.length === 0) return null;
     const benchmarks = [
-      { label: '5s Sprint', secs: 5, color: '#FC5200' },
-      { label: '1m Anaerobic', secs: 60, color: '#F59E0B' },
-      { label: '5m VO2 Max', secs: 300, color: '#A855F7' },
-      { label: '20m Threshold', secs: 1200, color: '#00E5A3' },
-      { label: '60m Endurance', secs: 3600, color: '#38BDF8' },
+      { label: t('5s Sprint'), secs: 5, color: '#FC5200' },
+      { label: t('1m Anaerobic'), secs: 60, color: '#F59E0B' },
+      { label: t('5m VO2 Max'), secs: 300, color: '#A855F7' },
+      { label: t('20m Threshold'), secs: 1200, color: '#00E5A3' },
+      { label: t('60m Endurance'), secs: 3600, color: '#38BDF8' },
     ];
     const items = benchmarks.map((b) => ({
       ...b,
       reading: powerAtSecs(series.samples, b.secs),
     }));
     return items.some((i) => i.reading !== null) ? { label: series.label, items } : null;
-  }, [powerCurve]);
+  }, [powerCurve, getLang()]);
 
   const isAndroidApp = isAndroid();
   // The phone app shows a shorter Today page: volume and power bests live in Fitness.
@@ -131,13 +132,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="pl-4 border-l-2 border-[#00E5A3] py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
-              Welcome to VeloLab
+              {t('Welcome to VeloLab')}
             </span>
             <p className="text-base font-bold text-white">
-              Connect a data source to start syncing your activities
+              {t('Connect a data source to start syncing your activities')}
             </p>
             <p className="text-xs text-[#989dab] mt-0.5">
-              Choose Intervals.icu, Strava, or import Garmin .FIT files directly into your database.
+              {t('Choose Intervals.icu, Strava, or import Garmin .FIT files directly into your database.')}
             </p>
           </div>
           <button
@@ -145,7 +146,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigateTab('profile')}
             className="shrink-0 text-xs font-bold text-[#00E5A3] hover:underline flex items-center gap-1"
           >
-            <span>Connect Data Sources</span>
+            <span>{t('Connect Data Sources')}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -157,13 +158,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="lg:col-span-5 flex flex-col items-center justify-between lg:pr-8 lg:border-r lg:border-white/10">
           <div className="w-full flex items-center justify-between mb-5">
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-              Daily Recovery &amp; Readiness
+              {t('Daily Recovery & Readiness')}
             </span>
             <button
               onClick={() => onNavigateTab('fitness')}
               className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
             >
-              <span>Trends</span>
+              <span>{t('Trends')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -178,12 +179,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <p className="text-xs text-[#989dab] text-center mt-5 max-w-xs leading-relaxed">
             {recoveryScore === null
-              ? 'No biometric recovery data (HRV, sleep, resting HR, or readiness) available yet.'
+              ? t('No biometric recovery data (HRV, sleep, resting HR, or readiness) available yet.')
               : recoveryScore >= 67
-              ? 'Your central nervous system is primed for high-strain training and intensity.'
+              ? t('Your central nervous system is primed for high-strain training and intensity.')
               : recoveryScore >= 34
-              ? 'Moderate readiness. Stick to aerobic baseline workouts or sweetspot.'
-              : 'Elevated physiological fatigue. Prioritize sleep, nutrition, and active recovery.'}
+              ? t('Moderate readiness. Stick to aerobic baseline workouts or sweetspot.')
+              : t('Elevated physiological fatigue. Prioritize sleep, nutrition, and active recovery.')}
           </p>
         </div>
 
@@ -193,22 +194,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="grid grid-cols-3 gap-6 sm:gap-8">
             <div className="pl-4 border-l-2 border-[#38BDF8]/60">
               <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-                Fitness
+                {t('Fitness')}
               </span>
               <span className="text-4xl sm:text-5xl font-black font-mono text-[#38BDF8] block tracking-tight leading-none">
                 {ctl !== null ? Math.round(ctl) : '--'}
               </span>
-              <span className="text-xs font-mono text-[#989dab] mt-1.5 block">CTL (42d)</span>
+              <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('CTL (42d)')}</span>
             </div>
 
             <div className="pl-4 border-l-2 border-[#A855F7]/60">
               <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-                Fatigue
+                {t('Fatigue')}
               </span>
               <span className="text-4xl sm:text-5xl font-black font-mono text-[#A855F7] block tracking-tight leading-none">
                 {atl !== null ? Math.round(atl) : '--'}
               </span>
-              <span className="text-xs font-mono text-[#989dab] mt-1.5 block">ATL (7d)</span>
+              <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('ATL (7d)')}</span>
             </div>
 
             <div
@@ -216,7 +217,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               style={{ borderLeftColor: `${formStatus?.color ?? '#64748B'}85` }}
             >
               <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-                Form
+                {t('Form')}
               </span>
               <span
                 className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none"
@@ -228,7 +229,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 className="text-xs font-semibold mt-1.5 block capitalize"
                 style={{ color: formStatus?.color ?? '#94A3B8' }}
               >
-                {formStatus?.label ?? 'No data'}
+                {formStatus?.label ?? t('No data')}
               </span>
             </div>
           </div>
@@ -245,11 +246,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex items-center gap-2 mb-1.5">
               <Calendar className="w-3.5 h-3.5 text-[#00E5A3]" />
               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-                Today's Planned Workout
+                {t('Today\'s Planned Workout')}
               </span>
               {todayEvent.load && (
                 <span className="text-xs font-mono font-bold text-[#FC5200] ml-2">
-                  ~{todayEvent.load} TSS
+                  ~{todayEvent.load} {t('TSS')}
                 </span>
               )}
             </div>
@@ -261,7 +262,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
             {todayEvent.moving_time && (
               <span className="text-xs text-[#989dab] font-mono block mt-1.5">
-                Target duration: {formatDuration(todayEvent.moving_time)}
+                {t('Target duration:')} {formatDuration(todayEvent.moving_time)}
               </span>
             )}
           </div>
@@ -271,7 +272,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#00E5A3]/10 hover:bg-[#00E5A3]/20 text-xs font-bold text-[#00E5A3] shrink-0 transition-all"
           >
             <Zap className="w-3.5 h-3.5 fill-current" />
-            <span>Ride in 3D Studio</span>
+            <span>{t('Ride in 3D Studio')}</span>
           </button>
         </div>
       )}
@@ -280,20 +281,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div>
         <div className="flex items-center justify-between mb-6">
           <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-            Daily Wellness &amp; Biometrics
+            {t('Daily Wellness & Biometrics')}
           </h4>
           <button
             onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('all') : onNavigateTab('fitness'))}
             className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
           >
-            <span>All Biometrics &amp; Graphs</span>
+            <span>{t('All Biometrics & Graphs')}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
           <MetricCard
-            label="Sleep"
+            label={t('Sleep')}
             value={
               latestWellness?.sleepSecs
                 ? formatDuration(latestWellness.sleepSecs)
@@ -301,10 +302,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             }
             subValue={
               latestWellness?.sleepScore
-                ? `${latestWellness.sleepScore}% Sleep Score`
+                ? t('{n}% Sleep Score', { n: latestWellness.sleepScore })
                 : latestWellness?.sleepSecs
-                ? 'Recorded'
-                : 'No data'
+                ? t('Recorded')
+                : t('No data')
             }
             icon={<Moon className="w-4 h-4" />}
             accentColor="#818CF8"
@@ -312,30 +313,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           />
 
           <MetricCard
-            label="HRV (rMSSD)"
+            label={t('HRV (rMSSD)')}
             value={latestWellness?.hrv ? `${latestWellness.hrv}` : '--'}
             unit={latestWellness?.hrv ? 'ms' : undefined}
-            subValue={latestWellness?.hrv ? 'Recorded rMSSD' : 'No data'}
+            subValue={latestWellness?.hrv ? t('Recorded rMSSD') : t('No data')}
             icon={<Heart className="w-4 h-4" />}
             accentColor="#00E5A3"
             onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('hrv') : onNavigateTab('fitness'))}
           />
 
           <MetricCard
-            label="Resting HR"
+            label={t('Resting HR')}
             value={rhrValue !== null ? rhrValue : '--'}
             unit={rhrValue !== null ? 'bpm' : undefined}
-            subValue={rhrValue !== null ? 'Resting pulse' : 'No data'}
+            subValue={rhrValue !== null ? t('Resting pulse') : t('No data')}
             icon={<PulseIcon className="w-4 h-4" />}
             accentColor="#00B4D8"
             onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('resting_hr') : onNavigateTab('fitness'))}
           />
 
           <MetricCard
-            label="VO2 Max"
+            label={t('VO2 Max')}
             value={vo2Value !== null ? `${vo2Value}` : '--'}
             unit={vo2Value !== null ? 'ml/kg' : undefined}
-            subValue={vo2Value !== null ? 'Recorded VO2 Max' : 'No data'}
+            subValue={vo2Value !== null ? t('Recorded VO2 Max') : t('No data')}
             icon={<TrendingUp className="w-4 h-4" />}
             accentColor="#A855F7"
             onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('vo2max') : onNavigateTab('fitness'))}
@@ -349,60 +350,60 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div className="flex items-center gap-3">
             <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-              Last 30 Days Volume
+              {t('Last 30 Days Volume')}
             </h4>
             {athlete?.ftp && (
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FC5200]/15 text-[#FC5200] font-mono">
-                FTP {athlete.ftp} W{ftpWkg ? ` · ${ftpWkg} W/kg` : ''}
+                {t('FTP')} {athlete.ftp} W{ftpWkg ? ` · ${ftpWkg} W/kg` : ''}
               </span>
             )}
           </div>
           <span className="text-xs text-[#989dab] font-mono">
-            {summary30d.count} {summary30d.count === 1 ? 'session' : 'sessions'}
+            {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
           <div className="pl-4 border-l-2 border-[#00E5A3]/70">
             <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              Distance
+              {t('Distance')}
             </span>
             <span className="text-2xl sm:text-3xl font-black font-mono text-white tabular-nums block leading-none">
               {formatDistance(summary30d.distance, useImperial)}
             </span>
-            <span className="text-xs text-[#989dab] mt-1.5 block">30-day total</span>
+            <span className="text-xs text-[#989dab] mt-1.5 block">{t('30-day total')}</span>
           </div>
 
           <div className="pl-4 border-l-2 border-[#38BDF8]/70">
             <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              Moving Time
+              {t('Moving Time')}
             </span>
             <span className="text-2xl sm:text-3xl font-black font-mono text-white tabular-nums block leading-none">
               {formatDuration(summary30d.duration)}
             </span>
             <span className="text-xs text-[#989dab] mt-1.5 block">
-              ~{formatDuration(summary30d.avgWeeklySecs)} / week
+              ~{formatDuration(summary30d.avgWeeklySecs)} {t('/ week')}
             </span>
           </div>
 
           <div className="pl-4 border-l-2 border-[#6DD58C]/70">
             <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              Elevation Gain
+              {t('Elevation Gain')}
             </span>
             <span className="text-2xl sm:text-3xl font-black font-mono text-[#6DD58C] tabular-nums block leading-none">
               {formatElevation(summary30d.elevation, useImperial)}
             </span>
-            <span className="text-xs text-[#989dab] mt-1.5 block">Climbed in 30d</span>
+            <span className="text-xs text-[#989dab] mt-1.5 block">{t('Climbed in 30d')}</span>
           </div>
 
           <div className="pl-4 border-l-2 border-[#FC5200]/70">
             <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              Training Load
+              {t('Training Load')}
             </span>
             <span className="text-2xl sm:text-3xl font-black font-mono text-[#FC5200] tabular-nums block leading-none">
               {summary30d.load}
             </span>
-            <span className="text-xs text-[#989dab] mt-1.5 block">Total TSS</span>
+            <span className="text-xs text-[#989dab] mt-1.5 block">{t('Total TSS')}</span>
           </div>
         </div>
       </section>
@@ -414,15 +415,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2.5">
               <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200]">
-                Power Bests
+                {t('Power Bests')}
               </h4>
-              <span className="text-[11px] text-[#989dab]">{powerBests.label}</span>
+              <span className="text-[11px] text-[#989dab]">{t(powerBests.label)}</span>
             </div>
             <button
               onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('power') : onNavigateTab('fitness'))}
               className="text-xs font-semibold text-[#989dab] hover:text-[#FC5200] transition-colors flex items-center gap-1"
             >
-              <span>Power Curve</span>
+              <span>{t('Power Curve')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -467,13 +468,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <section className="pt-8 border-t border-white/10">
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-              Recent Activities
+              {t('Recent Activities')}
             </h4>
             <button
               onClick={() => onNavigateTab('activities')}
               className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
             >
-              <span>All Activities ({activities.length})</span>
+              <span>{t('All Activities (')}{activities.length})</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>

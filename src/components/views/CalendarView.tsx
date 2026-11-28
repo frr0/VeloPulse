@@ -10,6 +10,7 @@ import { useApp } from '../../context/AppContext';
 import { CalendarEvent } from '../../types/intervals';
 import { formatDateRelative, formatDuration, getSportDetails } from '../../utils/formatters';
 
+import { t } from '../../i18n';
 interface CalendarViewProps {
   onRideWorkout?: (event: CalendarEvent) => void;
 }
@@ -42,10 +43,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-white/10">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
-            Schedule
+            {t('Schedule')}
           </span>
-          <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Training Plan &amp; Workouts</h3>
-          <p className="text-xs text-slate-400 mt-1">Scheduled sessions from your Intervals.icu calendar</p>
+          <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{t('Training Plan & Workouts')}</h3>
+          <p className="text-xs text-slate-400 mt-1">{t('Scheduled sessions from your Intervals.icu calendar')}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -57,7 +58,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Upcoming
+            {t('Upcoming')}
           </button>
           <button
             onClick={() => setFilterUpcoming(false)}
@@ -67,7 +68,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            All ({events.length})
+            {t('All (')}{events.length})
           </button>
         </div>
       </div>
@@ -77,8 +78,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
         {displayedEvents.length === 0 ? (
           <div className="py-16 text-center">
             <CalendarIcon className="w-9 h-9 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-white">No workouts scheduled</h3>
-            <p className="text-xs text-slate-400 mt-1">Connect or plan sessions in your Intervals.icu calendar.</p>
+            <h3 className="text-base font-bold text-white">{t('No workouts scheduled')}</h3>
+            <p className="text-xs text-slate-400 mt-1">{t('Connect or plan sessions in your Intervals.icu calendar.')}</p>
           </div>
         ) : (
           displayedEvents.map((ev: CalendarEvent) => {
@@ -120,7 +121,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
                   {ev.load ? (
                     <div className="flex items-center gap-1 text-xs font-black text-[#FC5200] shrink-0">
                       <Zap className="w-3.5 h-3.5" />
-                      <span>~{ev.load} Load</span>
+                      <span>~{ev.load} {t('Load')}</span>
                     </div>
                   ) : null}
                 </div>
@@ -138,17 +139,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
                     {ev.completed ? (
                       <span className="inline-flex items-center gap-1.5 text-[#00E5A3] font-bold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        Completed
+                        {t('Completed')}
                       </span>
                     ) : isToday ? (
                       <span className="inline-flex items-center gap-1.5 text-amber-400 font-bold">
                         <Zap className="w-3.5 h-3.5" />
-                        Scheduled Today
+                        {t('Scheduled Today')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
                         <Hourglass className="w-3.5 h-3.5" />
-                        Upcoming Target
+                        {t('Upcoming Target')}
                       </span>
                     )}
                   </div>
@@ -159,7 +160,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 text-xs font-bold text-[#00E5A3] transition-all"
                     >
                       <Zap className="w-3.5 h-3.5 fill-current" />
-                      <span>Ride in Studio</span>
+                      <span>{t('Ride in Studio')}</span>
                     </button>
                   )}
                 </div>

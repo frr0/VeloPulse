@@ -14,6 +14,7 @@ import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
+import { t } from '../../i18n';
 interface Vo2MaxChartProps {
   data: Wellness[];
   currentVo2Max?: number | null;
@@ -56,10 +57,10 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       : null;
 
   const getClassification = (score: number) => {
-    if (score >= 56) return { tier: 'Superior', color: '#A855F7', desc: 'Top 5% of athletes' };
-    if (score >= 50) return { tier: 'Excellent', color: '#00E5A3', desc: 'Top 15% aerobic capacity' };
-    if (score >= 44) return { tier: 'Good', color: '#38BDF8', desc: 'Above average fitness' };
-    return { tier: 'Fair', color: '#F59E0B', desc: 'Average aerobic baseline' };
+    if (score >= 56) return { tier: t('Superior'), color: '#A855F7', desc: t('Top 5% of athletes') };
+    if (score >= 50) return { tier: t('Excellent'), color: '#00E5A3', desc: t('Top 15% aerobic capacity') };
+    if (score >= 44) return { tier: t('Good'), color: '#38BDF8', desc: t('Above average fitness') };
+    return { tier: t('Fair'), color: '#F59E0B', desc: t('Average aerobic baseline') };
   };
 
   const classification = latest !== null ? getClassification(latest) : null;
@@ -72,7 +73,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold tracking-[0.14em] text-[#A855F7] uppercase">
-              Aerobic Capacity
+              {t('Aerobic Capacity')}
             </span>
             {classification ? (
               <span
@@ -86,12 +87,12 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
               </span>
             ) : (
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-slate-400">
-                No data
+                {t('No data')}
               </span>
             )}
           </div>
           <h3 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
-            VO2 Max Progression &amp; Aerobic Fitness Trend
+            {t('VO2 Max Progression & Aerobic Fitness Trend')}
           </h3>
         </div>
 
@@ -120,21 +121,21 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
           <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              Current VO2 Max
+              {t('Current VO2 Max')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-white tabular-nums">
                 {latest !== null ? latest.toFixed(1) : '--'}
               </span>
               {latest !== null && (
-                <span className="text-xs text-slate-400 font-bold">ml/kg/min</span>
+                <span className="text-xs text-slate-400 font-bold">{t('ml/kg/min')}</span>
               )}
             </div>
           </div>
 
           <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {range}D Progression
+              {range}{t('D Progression')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span
@@ -155,14 +156,14 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                   : change.toFixed(1)}
               </span>
               {change !== null && (
-                <span className="text-xs text-slate-400 font-bold">ml/kg/min</span>
+                <span className="text-xs text-slate-400 font-bold">{t('ml/kg/min')}</span>
               )}
             </div>
           </div>
 
           <div className="pl-3.5 border-l-2 border-white/25">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              Aerobic Tier
+              {t('Aerobic Tier')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span
@@ -173,7 +174,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
               </span>
             </div>
             <span className="text-[10px] text-slate-400 block">
-              {classification ? classification.desc : 'No VO2 Max recorded'}
+              {classification ? classification.desc : t('No VO2 Max recorded')}
             </span>
           </div>
         </div>
@@ -233,11 +234,11 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                           {d.id}
                         </div>
                         <div className="flex justify-between gap-4 text-[#A855F7]">
-                          <span>VO2 Max:</span>
-                          <strong className="text-white">{d.vo2max} ml/kg/min</strong>
+                          <span>{t('VO2 Max:')}</span>
+                          <strong className="text-white">{d.vo2max} {t('ml/kg/min')}</strong>
                         </div>
                         <div className="mt-1 text-[10px]" style={{ color: tier.color }}>
-                          Classification: {tier.tier} ({tier.desc})
+                          {t('Classification:')} {tier.tier} ({tier.desc})
                         </div>
                       </div>
                     );
@@ -259,9 +260,9 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <Award className="w-5 h-5 text-slate-500" />
-            <span className="text-sm font-bold text-white">No VO2 Max data available</span>
+            <span className="text-sm font-bold text-white">{t('No VO2 Max data available')}</span>
             <span className="text-xs text-slate-400 max-w-md">
-              No recorded VO2 Max values were found in your synced wellness history.
+              {t('No recorded VO2 Max values were found in your synced wellness history.')}
             </span>
           </div>
         )}
@@ -273,7 +274,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
           {/* Controls: Range Selector */}
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Range:
+              {t('Range:')}
             </span>
             <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
               {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
@@ -296,13 +297,13 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
           <div className="grid grid-cols-3 gap-2">
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                Current
+                {t('Current')}
               </span>
               <div className="flex items-baseline justify-center gap-1 mt-0.5">
                 <span className="text-lg font-black text-white">
                   {latest !== null ? latest.toFixed(1) : '--'}
                 </span>
-                {latest !== null && <span className="text-[9px] text-slate-400">ml/kg</span>}
+                {latest !== null && <span className="text-[9px] text-slate-400">{t('ml/kg')}</span>}
               </div>
               <span
                 className="text-[9px] font-bold block truncate"
@@ -314,7 +315,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                Progression
+                {t('Progression')}
               </span>
               <div className="flex items-baseline justify-center gap-1 mt-0.5">
                 <span
@@ -334,14 +335,14 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                     ? `+${change.toFixed(1)}`
                     : change.toFixed(1)}
                 </span>
-                {change !== null && <span className="text-[9px] text-slate-400">ml/kg</span>}
+                {change !== null && <span className="text-[9px] text-slate-400">{t('ml/kg')}</span>}
               </div>
-              <span className="text-[9px] text-slate-400">{range}d Delta</span>
+              <span className="text-[9px] text-slate-400">{range}{t('d Delta')}</span>
             </div>
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                Tier
+                {t('Tier')}
               </span>
               <div className="flex items-baseline justify-center gap-1 mt-0.5">
                 <span
@@ -352,7 +353,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                 </span>
               </div>
               <span className="text-[9px] text-slate-400 truncate block">
-                {classification ? classification.desc : 'No data'}
+                {classification ? classification.desc : t('No data')}
               </span>
             </div>
           </div>
@@ -362,11 +363,11 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
           <div className="flex items-center gap-2">
             <Info className="w-3.5 h-3.5 text-[#A855F7]" />
             <span>
-              Superior zone (&gt;56): <strong className="text-white">Elite aerobic capacity</strong>
+              {t('Superior zone (>56):')} <strong className="text-white">{t('Elite aerobic capacity')}</strong>
             </span>
           </div>
           <span className="text-slate-500 text-[11px]">
-            Recorded VO2 Max values from your wellness log
+            {t('Recorded VO2 Max values from your wellness log')}
           </span>
         </div>
       )}

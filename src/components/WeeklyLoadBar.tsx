@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Activity } from '../types/intervals';
 
+import { t, getLang } from '../i18n';
 interface WeeklyLoadBarProps {
   activities: Activity[];
 }
@@ -18,7 +19,7 @@ export const WeeklyLoadBar: React.FC<WeeklyLoadBarProps> = ({ activities }) => {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-      const dayLabel = DAYS[d.getDay()];
+      const dayLabel = t(DAYS[d.getDay()]);
 
       let dayLoad = 0;
       activities.forEach((act) => {
@@ -39,7 +40,7 @@ export const WeeklyLoadBar: React.FC<WeeklyLoadBarProps> = ({ activities }) => {
     }
 
     return { weekData: result, totalLoad: Math.round(sum), maxDayLoad: max };
-  }, [activities]);
+  }, [activities, getLang()]);
 
   const activeDays = weekData.filter((d) => d.load > 0).length;
 
@@ -48,11 +49,11 @@ export const WeeklyLoadBar: React.FC<WeeklyLoadBarProps> = ({ activities }) => {
       <div className="flex items-baseline justify-between mb-4">
         <div>
           <span className="text-[11px] font-bold tracking-[0.12em] text-[#00E5A3] uppercase block">
-            7-Day Training Load
+            {t('7-Day Training Load')}
           </span>
           <div className="flex items-baseline gap-2.5 mt-1">
             <span className="text-3xl font-black font-mono text-white leading-none">{totalLoad}</span>
-            <span className="text-xs text-[#989dab] font-mono">TSS &middot; {activeDays}/7 days</span>
+            <span className="text-xs text-[#989dab] font-mono">{t('TSS ·')} {activeDays}{t('/7 days')}</span>
           </div>
         </div>
       </div>

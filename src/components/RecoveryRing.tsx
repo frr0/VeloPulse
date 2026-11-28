@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { t } from '../i18n';
 interface RecoveryRingProps {
   score: number | null;
   size?: number;
@@ -81,7 +82,7 @@ export const RecoveryRing: React.FC<RecoveryRingProps> = ({
 
       {/* Center Metrics */}
       <div className="z-10 flex flex-col items-center justify-center text-center px-2">
-        <span className="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase">Recovery</span>
+        <span className="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase">{t('Recovery')}</span>
         <span
           className={`font-black tracking-tight ${size < 170 ? 'text-3xl' : 'text-4xl sm:text-5xl'}`}
           style={{ color: colorStart }}
@@ -92,17 +93,17 @@ export const RecoveryRing: React.FC<RecoveryRingProps> = ({
           className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider mt-0.5"
           style={{ backgroundColor: badgeBg, color: colorStart }}
         >
-          {statusText}
+          {t(statusText)}
         </span>
 
         {(restingHR !== undefined || hrv !== undefined) && (
           <div className={`flex items-center gap-1.5 mt-1 text-slate-400 ${size < 170 ? 'text-[10px]' : 'text-xs'}`}>
             {restingHR !== undefined && (
-              <span>HR <strong className="text-white font-bold">{restingHR}</strong></span>
+              <span>{t('HR')} <strong className="text-white font-bold">{restingHR}</strong></span>
             )}
             {restingHR !== undefined && hrv !== undefined && <span>•</span>}
             {hrv !== undefined && (
-              <span>HRV <strong className="text-white font-bold">{hrv}ms</strong></span>
+              <span>{t('HRV')} <strong className="text-white font-bold">{hrv}{t('ms')}</strong></span>
             )}
           </div>
         )}

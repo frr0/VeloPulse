@@ -4,6 +4,7 @@ import { ParsedWorkout, WorkoutInterval } from '../types';
 import { parseZwoWorkout, SAMPLE_WORKOUTS, WorkoutCategory } from '../services/workout/zwoParser';
 import { POWER_ZONES_CONFIG } from '../utils/zones';
 
+import { t } from '../i18n';
 interface WorkoutModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -116,7 +117,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
   const handleFileUpload = (file: File) => {
     setError(null);
     if (!file.name.endsWith('.zwo') && !file.name.endsWith('.xml')) {
-      setError('Carica un file .zwo o .xml valido.');
+      setError(t('Upload a valid .zwo or .xml file.'));
       return;
     }
 
@@ -128,10 +129,10 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
         onSelectWorkout(parsed);
         onClose();
       } catch (err: any) {
-        setError(err.message || 'Errore nel parsing del file .zwo');
+        setError(err.message || t('Could not parse the .zwo file'));
       }
     };
-    reader.onerror = () => setError('Errore nella lettura del file');
+    reader.onerror = () => setError(t('Could not read the file'));
     reader.readAsText(file);
   };
 
@@ -165,10 +166,10 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-lg sm:text-xl font-black text-white truncate">
-                Libreria Allenamenti
+                {t('Workout Library')}
               </h2>
               <p className="text-xs text-slate-400 truncate">
-                Scegli un protocollo strutturato (calibrato su FTP {ftp}W) oppure carica un file .zwo
+                {t('Pick a structured protocol (scaled to FTP')} {ftp}{t('W) or upload a .zwo file')}
               </p>
             </div>
           </div>
@@ -182,7 +183,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                 }}
                 className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition-colors"
               >
-                Free Ride
+                {t('Free Ride')}
               </button>
             )}
             <button
@@ -207,7 +208,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                     : 'bg-[#25262E] text-slate-300 hover:text-white hover:bg-[#30323C]'
                 }`}
               >
-                {cat === 'All' ? `Tutti (${parsedLibrary.length})` : cat}
+                {cat === 'All' ? t('All ({n})', { n: parsedLibrary.length }) : t(cat)}
               </button>
             ))}
           </div>
@@ -224,7 +225,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
             }`}
           >
             <Upload className="w-3.5 h-3.5 text-[#00E5A3]" />
-            <span>Carica .zwo</span>
+            <span>{t('Upload .zwo')}</span>
             <input
               type="file"
               accept=".zwo,.xml"
@@ -271,11 +272,11 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                       <div className="flex items-center gap-1.5">
                         {isActive && <CheckCircle2 className="w-4 h-4 text-[#00E5A3] shrink-0" />}
                         <h3 className="text-sm font-black text-white group-hover:text-[#00E5A3] transition-colors truncate">
-                          {sample.name}
+                          {t(sample.name)}
                         </h3>
                       </div>
                       <p className="text-[11px] text-slate-400 line-clamp-2 mt-0.5 leading-snug">
-                        {sample.description}
+                        {t(sample.description)}
                       </p>
                     </div>
                     <span
@@ -301,15 +302,15 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                       </span>
                       <span className="flex items-center gap-1">
                         <Flame className="w-3 h-3 text-amber-400" />
-                        TSS <strong>{parsed.estimatedTss}</strong>
+                        {t('TSS')} <strong>{parsed.estimatedTss}</strong>
                       </span>
                       <span className="flex items-center gap-1">
                         <Zap className="w-3 h-3 text-sky-400" />
-                        IF <strong>{parsed.intensityFactor}</strong>
+                        {t('IF')} <strong>{parsed.intensityFactor}</strong>
                       </span>
                     </div>
                     <span className="text-[#00E5A3] font-sans font-bold opacity-80 group-hover:opacity-100">
-                      {isActive ? 'Attivo' : 'Carica →'}
+                      {isActive ? t('Active') : t('Load →')}
                     </span>
                   </div>
                 </button>

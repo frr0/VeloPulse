@@ -15,6 +15,7 @@ import { Activity } from '../../types/intervals';
 import { formatDistance, formatDuration } from '../../utils/formatters';
 import { ActivityCard } from '../ActivityCard';
 
+import { t } from '../../i18n';
 interface ActivitiesViewProps {
   onSelectActivity: (activity: Activity) => void;
 }
@@ -43,11 +44,11 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
   }, [isFilterDropdownOpen]);
 
   const filterOptions = [
-    { id: 'ALL' as const, label: 'All', icon: ActivityIcon },
-    { id: 'RIDE' as const, label: 'Cycling', icon: Bike },
-    { id: 'RUN' as const, label: 'Running', icon: Footprints },
-    { id: 'SWIM' as const, label: 'Swimming', icon: Waves },
-    { id: 'WORKOUT' as const, label: 'Strength', icon: Dumbbell },
+    { id: 'ALL' as const, label: t('All'), icon: ActivityIcon },
+    { id: 'RIDE' as const, label: t('Cycling'), icon: Bike },
+    { id: 'RUN' as const, label: t('Running'), icon: Footprints },
+    { id: 'SWIM' as const, label: t('Swimming'), icon: Waves },
+    { id: 'WORKOUT' as const, label: t('Strength'), icon: Dumbbell },
   ];
 
   const currentOption = filterOptions.find((opt) => opt.id === filter) || filterOptions[0];
@@ -111,9 +112,9 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-white/10">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
-            Training Log
+            {t('Training Log')}
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Activities</h2>
+          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{t('Activities')}</h2>
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto sm:min-w-[360px]">
@@ -124,7 +125,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search activities by name..."
+              placeholder={t('Search activities by name...')}
               className="w-full bg-transparent border-b border-white/15 focus:border-[#00E5A3] focus:outline-none pl-7 pr-7 py-2 text-xs text-white placeholder-slate-500 transition-colors"
             />
             {search && (
@@ -186,19 +187,19 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
       {/* Totals Summary Strip (Card-Free Left-Accent Columns) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
         <div className="pl-4 border-l-2 border-[#00E5A3]/70">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Activities</span>
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('Activities')}</span>
           <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">{totalCount}</span>
         </div>
         <div className="pl-4 border-l-2 border-[#38BDF8]/70">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Total Distance</span>
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('Total Distance')}</span>
           <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">{formatDistance(totalDistance, useImperial)}</span>
         </div>
         <div className="pl-4 border-l-2 border-white/25">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Total Time</span>
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('Total Time')}</span>
           <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">{formatDuration(totalDuration)}</span>
         </div>
         <div className="pl-4 border-l-2 border-[#FC5200]/70">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Total Load</span>
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('Total Load')}</span>
           <span className="text-2xl sm:text-3xl font-black text-[#FC5200] tabular-nums">{totalLoad}</span>
         </div>
       </div>
@@ -208,8 +209,8 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
         {filteredActivities.length === 0 ? (
           <div className="py-16 text-center">
             <ActivityIcon className="w-9 h-9 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-white">No activities found</h3>
-            <p className="text-xs text-slate-400 mt-1">Try adjusting your search query or sport filter.</p>
+            <h3 className="text-base font-bold text-white">{t('No activities found')}</h3>
+            <p className="text-xs text-slate-400 mt-1">{t('Try adjusting your search query or sport filter.')}</p>
           </div>
         ) : (
           filteredActivities.map((act) => (

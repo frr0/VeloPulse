@@ -10,7 +10,9 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { BluetoothDevicesState } from '../types';
 import { isAndroid } from '../utils/platform';
+import { LanguageToggle } from './LanguageToggle';
 
+import { t } from '../i18n';
 export type NavTab = 'dashboard' | 'ride' | 'fitness' | 'activities' | 'plan' | 'profile';
 
 interface NavbarProps {
@@ -32,7 +34,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   } = useApp();
 
   const isDemo = credentials?.isDemo;
-  const displayName = athlete?.firstname || athlete?.name || 'Athlete';
+  const displayName = athlete?.firstname || athlete?.name || t('Athlete');
   const isAndroidApp = isAndroid();
 
   return (
@@ -59,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
             </svg>
             <span className="text-base font-extrabold tracking-tight text-white leading-none">
-              VeloLab
+              {t('VeloLab')}
             </span>
           </div>
 
@@ -74,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Compass className="w-4 h-4" />
-              <span>Today</span>
+              <span>{t('Today')}</span>
             </button>
 
             <button
@@ -86,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Zap className={`w-4 h-4 ${currentTab === 'ride' ? 'fill-current' : ''}`} />
-              <span>Ride Studio</span>
+              <span>{t('Ride Studio')}</span>
             </button>
 
             <button
@@ -98,7 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <TrendingUp className="w-4 h-4" />
-              <span>Fitness & Form</span>
+              <span>{t('Fitness & Form')}</span>
             </button>
 
             <button
@@ -110,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Activity className="w-4 h-4" />
-              <span>Activities</span>
+              <span>{t('Activities')}</span>
             </button>
 
             <button
@@ -122,12 +124,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Calendar className="w-4 h-4" />
-              <span>Training Plan</span>
+              <span>{t('Training Plan')}</span>
             </button>
           </nav>
 
           {/* Right Action Icons & Hardware Indicators */}
           <div className="flex items-center gap-2">
+            <LanguageToggle />
+
             {/* Status Pill */}
             <span
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
@@ -139,14 +143,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span
                 className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-amber-400' : 'bg-[#00E5A3] animate-pulse'}`}
               />
-              {isDemo ? 'Demo Mode' : 'Live API'}
+              {isDemo ? t('Demo Mode') : t('Live API')}
             </span>
 
             {/* Sync Button */}
             <button
               onClick={refreshData}
               disabled={isRefreshing}
-              title="Sync Data from Intervals.icu"
+              title={t('Sync Data from Intervals.icu')}
               className="w-9 h-9 rounded-xl bg-[#11131b] hover:bg-[#1a1f2e] border border-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#00E5A3]' : ''}`} />
@@ -158,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectTab('profile')}
-                  title="Athlete Profile"
+                  title={t('Athlete Profile')}
                   className={`rounded-full transition-all cursor-pointer ${
                     currentTab === 'profile'
                       ? 'ring-2 ring-[#00E5A3] ring-offset-2 ring-offset-[#090a0e]'
@@ -191,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 currentTab === 'dashboard' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
               }`}
             >
-              Today
+              {t('Today')}
             </button>
             <button
               onClick={() => onSelectTab('ride')}
@@ -200,7 +204,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
-              <span>Studio</span>
+              <span>{t('Studio')}</span>
             </button>
             <button
               onClick={() => onSelectTab('fitness')}
@@ -208,7 +212,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 currentTab === 'fitness' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
               }`}
             >
-              Fitness
+              {t('Fitness')}
             </button>
             <button
               onClick={() => onSelectTab('activities')}
@@ -216,7 +220,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 currentTab === 'activities' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
               }`}
             >
-              Activities
+              {t('Activities')}
             </button>
             <button
               onClick={() => onSelectTab('plan')}
@@ -224,7 +228,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 currentTab === 'plan' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
               }`}
             >
-              Plan
+              {t('Plan')}
             </button>
           </div>
         )}
@@ -244,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Compass className="w-4 h-4 mb-0.5" />
-            <span className="text-[10px] font-bold">Today</span>
+            <span className="text-[10px] font-bold">{t('Today')}</span>
           </button>
           <button
             onClick={() => onSelectTab('ride')}
@@ -255,7 +259,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Zap className="w-4 h-4 mb-0.5" />
-            <span className="text-[10px] font-bold">Studio</span>
+            <span className="text-[10px] font-bold">{t('Studio')}</span>
           </button>
           <button
             onClick={() => onSelectTab('fitness')}
@@ -266,7 +270,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <TrendingUp className="w-4 h-4 mb-0.5" />
-            <span className="text-[10px] font-bold">Fitness</span>
+            <span className="text-[10px] font-bold">{t('Fitness')}</span>
           </button>
           <button
             onClick={() => onSelectTab('activities')}
@@ -277,7 +281,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Activity className="w-4 h-4 mb-0.5" />
-            <span className="text-[10px] font-bold">Activities</span>
+            <span className="text-[10px] font-bold">{t('Activities')}</span>
           </button>
           <button
             onClick={() => onSelectTab('plan')}
@@ -288,7 +292,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Calendar className="w-4 h-4 mb-0.5" />
-            <span className="text-[10px] font-bold">Plan</span>
+            <span className="text-[10px] font-bold">{t('Plan')}</span>
           </button>
         </div>
       </nav>
