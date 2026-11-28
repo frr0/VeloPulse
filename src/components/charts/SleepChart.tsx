@@ -17,6 +17,7 @@ import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
 import { t } from '../../i18n';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 interface SleepChartProps {
   data: Wellness[];
 }
@@ -142,6 +143,21 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
     () => chartData.filter((d): d is SleepRow & { stages: SleepStages } => d.stages !== null),
     [chartData]
   );
+
+  const stageRows = useMemo(
+    () =>
+      stagesData.map((d) => ({
+        id: d.id,
+        deep: d.stages.deep.hours,
+        rem: d.stages.rem.hours,
+        light: d.stages.light.hours,
+        awake: d.stages.awake.hours,
+      })),
+    [stagesData]
+  );
+  const durationReadout = useChartReadout<(typeof durationData)[number]>(durationData[durationData.length - 1] ?? null);
+  const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreData[scoreData.length - 1] ?? null);
+  const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows[stageRows.length - 1] ?? null);
 
   const hasRealStagesData = stagesData.length > 0;
   const effectiveTab: SleepTab = activeTab === 'stages' && !hasRealStagesData ? 'duration' : activeTab;
@@ -542,18 +558,24 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               </div>
             </div>
 
+            {stageReadout.point && (
+              <ChartReadout
+                label={formatDateShort(stageReadout.point.id)}
+                items={[
+                  { label: t('Deep'), value: `${stageReadout.point.deep}h`, color: '#3B82F6' },
+                  { label: t('REM'), value: `${stageReadout.point.rem}h`, color: '#A855F7' },
+                  { label: t('Light'), value: `${stageReadout.point.light}h`, color: '#38BDF8' },
+                  { label: t('Awake'), value: `${stageReadout.point.awake}h`, color: '#F59E0B' },
+                ]}
+              />
+            )}
             {/* Comparative Stacked Bar Chart for real stages */}
             <div className="w-full h-[180px] bg-[#1F2025] p-2 rounded-xl border border-white/5">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={stagesData.map((d) => ({
-                    id: d.id,
-                    deep: d.stages.deep.hours,
-                    rem: d.stages.rem.hours,
-                    light: d.stages.light.hours,
-                    awake: d.stages.awake.hours,
-                  }))}
+                  data={stageRows}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  {...stageReadout.chartProps}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
                   <XAxis
@@ -573,31 +595,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     axisLine={{ stroke: '#383941' }}
                     unit="h"
                   />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const d = payload[0].payload as {
-                          id: string;
-                          deep: number;
-                          rem: number;
-                          light: number;
-                          awake: number;
-                        };
-                        return (
-                          <div className="bg-[#2F3037] border border-[#383941] p-2.5 rounded-xl text-xs space-y-1">
-                            <div className="font-bold text-white border-b border-white/10 pb-1 mb-1">
-                              {d.id}
-                            </div>
-                            <div className="text-[#3B82F6]">{t('Deep:')} {d.deep}h</div>
-                            <div className="text-[#A855F7]">{t('REM:')} {d.rem}h</div>
-                            <div className="text-[#38BDF8]">{t('Light:')} {d.light}h</div>
-                            <div className="text-[#F59E0B]">{t('Awake:')} {d.awake}h</div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
+                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
                   <Bar dataKey="deep" stackId="stages" fill="#3B82F6" name="Deep" />
                   <Bar dataKey="rem" stackId="stages" fill="#A855F7" name="REM" />
                   <Bar dataKey="light" stackId="stages" fill="#38BDF8" name="Light" />
@@ -616,6 +614,40 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
           </div>
         )
       ) : (
+        <>
+        {effectiveTab === 'duration' && durationReadout.point && (
+          <ChartReadout
+            className="mb-2"
+            label={formatDateShort(durationReadout.point.id)}
+            items={[
+              { label: t('Duration'), value: durationReadout.point.hoursFormatted, color: '#818CF8' },
+              ...(durationReadout.point.score !== null
+                ? [{ label: t('Score'), value: `${durationReadout.point.score}%`, color: '#00E5A3' }]
+                : []),
+              {
+                label: t('vs 8h target'),
+                value: (
+                  <span style={{ color: durationReadout.point.hours >= 8 ? '#00E5A3' : '#F59E0B' }}>
+                    {durationReadout.point.hours >= 8 ? '+' : '-'}
+                    {Math.abs(Math.round((durationReadout.point.hours - 8) * 60))}m
+                  </span>
+                ),
+              },
+            ]}
+          />
+        )}
+        {effectiveTab === 'score' && scoreReadout.point && (
+          <ChartReadout
+            className="mb-2"
+            label={formatDateShort(scoreReadout.point.id)}
+            items={[
+              { label: t('Score'), value: `${scoreReadout.point.score}%`, color: '#00E5A3' },
+              ...(scoreReadout.point.hoursFormatted
+                ? [{ label: t('Duration'), value: scoreReadout.point.hoursFormatted }]
+                : []),
+            ]}
+          />
+        )}
         <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
           {effectiveTab === 'duration' ? (
             durationData.length > 0 ? (
@@ -623,6 +655,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 <BarChart
                   data={durationData}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  {...durationReadout.chartProps}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
 
@@ -664,50 +697,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     unit="h"
                   />
 
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const d = payload[0].payload as {
-                          id: string;
-                          hours: number;
-                          hoursFormatted: string;
-                          score: number | null;
-                        };
-                        return (
-                          <div className="bg-[#2F3037] border border-[#383941] p-3 rounded-xl shadow-2xl text-xs">
-                            <div className="font-bold text-white border-b border-white/10 pb-1.5 mb-1.5">
-                              {d.id}
-                            </div>
-                            <div className="space-y-1">
-                              <div className="flex justify-between gap-4 text-[#818CF8]">
-                                <span>{t('Sleep Duration:')}</span>
-                                <strong className="text-white">{d.hoursFormatted}</strong>
-                              </div>
-                              {d.score !== null && (
-                                <div className="flex justify-between gap-4 text-[#00E5A3]">
-                                  <span>{t('Sleep Score:')}</span>
-                                  <strong className="text-white">{d.score}%</strong>
-                                </div>
-                              )}
-                              <div className="flex justify-between gap-4 text-slate-400">
-                                <span>{t('vs 8h Target:')}</span>
-                                <span
-                                  style={{
-                                    color: d.hours >= 8 ? '#00E5A3' : '#F59E0B',
-                                  }}
-                                >
-                                  {d.hours >= 8
-                                    ? `+${Math.round((d.hours - 8) * 60)}m`
-                                    : `-${Math.round((8 - d.hours) * 60)}m`}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
+                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
                   <Bar dataKey="hours" radius={[4, 4, 0, 0]}>
                     {durationData.map((entry, index) => (
@@ -730,6 +720,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               <BarChart
                 data={scoreData}
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                {...scoreReadout.chartProps}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
 
@@ -771,37 +762,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   unit="%"
                 />
 
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload as {
-                        id: string;
-                        hoursFormatted: string | null;
-                        score: number;
-                      };
-                      return (
-                        <div className="bg-[#2F3037] border border-[#383941] p-3 rounded-xl shadow-2xl text-xs">
-                          <div className="font-bold text-white border-b border-white/10 pb-1.5 mb-1.5">
-                            {d.id}
-                          </div>
-                          <div className="space-y-1">
-                            <div className="flex justify-between gap-4 text-[#00E5A3]">
-                              <span>{t('Sleep Score:')}</span>
-                              <strong className="text-white">{d.score}%</strong>
-                            </div>
-                            {d.hoursFormatted && (
-                              <div className="flex justify-between gap-4 text-slate-300">
-                                <span>{t('Duration:')}</span>
-                                <strong className="text-white">{d.hoursFormatted}</strong>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
+                <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
                 <Bar dataKey="score" radius={[4, 4, 0, 0]}>
                   {scoreData.map((entry, index) => (
@@ -820,6 +781,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </div>
           )}
         </div>
+        </>
       )}
 
       {/* Android Controls & Compact Stats Below Chart */}

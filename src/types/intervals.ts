@@ -101,6 +101,24 @@ export interface Wellness {
   comments?: string;
   tsb?: number; // Form = CTL - ATL
   vo2max?: number;
+  // Other daily fields Intervals.icu returns when a device or the athlete records them.
+  steps?: number;
+  floorsClimbed?: number;
+  spO2?: number; // %
+  respiration?: number; // breaths per minute
+  systolic?: number; // mmHg
+  diastolic?: number; // mmHg
+  bodyFat?: number; // %
+  kcalConsumed?: number;
+  /** Per-sport model estimates for the day (eFTP, W', Pmax). */
+  sportInfo?: WellnessSportInfo[];
+}
+
+export interface WellnessSportInfo {
+  type: string; // e.g. "Ride"
+  eftp?: number; // W
+  wPrime?: number; // J
+  pMax?: number; // W
 }
 
 export interface ActivityInterval {

@@ -64,31 +64,8 @@ export const ZoneHistogramChart: React.FC<ZoneHistogramChartProps> = ({
               axisLine={{ stroke: '#383941' }}
               tickFormatter={(value: number) => formatElapsed(value)}
             />
-            <Tooltip
-              cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-              content={({ active, payload }) => {
-                if (!active || !payload || payload.length === 0) return null;
-                const row = payload[0].payload as HistogramRow;
-                return (
-                  <div className="bg-[#2F3037] border border-[#383941] p-2.5 rounded-xl shadow-2xl text-xs">
-                    <div className="flex items-center gap-2 font-bold text-white">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: row.color }}
-                      />
-                      {t(row.label)}
-                    </div>
-                    <div className="text-[10px] text-slate-400 font-mono mt-0.5">{row.range}</div>
-                    <div className="mt-1 font-black text-white text-sm">
-                      {formatDuration(Math.round(row.seconds))}{' '}
-                      <span className="text-[11px] font-semibold text-slate-300">
-                        ({row.percent.toFixed(1)}%)
-                      </span>
-                    </div>
-                  </div>
-                );
-              }}
-            />
+            {/* Zone values are listed below the chart, so no floating card. */}
+            <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={() => null} isAnimationActive={false} />
             <Bar dataKey="seconds" radius={[6, 6, 0, 0]} isAnimationActive={false}>
               {rows.map((row) => (
                 <Cell key={row.zone} fill={row.color} />

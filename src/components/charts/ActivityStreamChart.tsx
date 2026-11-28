@@ -185,6 +185,25 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isExpanded]);
 
+  // Value under the pointer, shown in the header instead of a floating card.
+  const [hoverRow, setHoverRow] = useState<StreamChartRow | null>(null);
+  const hoverReadout =
+    hoverRow && hoverRow.v !== null && hoverRow.v !== undefined ? (
+      <span className="font-mono text-[11px] tabular-nums text-[#989dab] whitespace-nowrap">
+        {formatElapsed(hoverRow.t)}
+        <span className="mx-1.5 text-white/20">·</span>
+        <strong className="font-bold" style={{ color }}>
+          {formatValue(hoverRow.v)} {unit}
+        </strong>
+        {hasAltitudeBackground && hoverRow.alt !== null && hoverRow.alt !== undefined && (
+          <>
+            <span className="mx-1.5 text-white/20">·</span>
+            {Math.round(hoverRow.alt)} m
+          </>
+        )}
+      </span>
+    ) : null;
+
   const renderAreaChart = (expanded: boolean) => {
     const activeGradientId = expanded ? `${gradientId}-expanded` : gradientId;
     const selMin = dragStart !== null && dragEnd !== null ? Math.min(dragStart, dragEnd) : null;
@@ -204,6 +223,8 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             }
           }}
           onMouseMove={(state) => {
+            const hovered = (state?.activePayload?.[0]?.payload as StreamChartRow | undefined) ?? null;
+            setHoverRow((prev) => (prev === hovered ? prev : hovered));
             if (dragRef.current.start !== null) {
               const t = extractTimeFromState(state);
               if (t !== null) {
@@ -228,6 +249,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             }
           }}
           onMouseLeave={() => {
+            setHoverRow(null);
             if (onHoverPoint) {
               onHoverPoint(null);
             }
@@ -293,30 +315,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             />
           )}
 
-          <Tooltip
-            content={({ active, payload }) => {
-              if (!active || !payload || payload.length === 0) return null;
-              const row = payload[0].payload as StreamChartRow;
-              if (row.v === null || row.v === undefined) return null;
-              return (
-                <div className="bg-[#2F3037] border border-[#383941] p-2.5 rounded-xl shadow-2xl text-xs space-y-1">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    {formatElapsed(row.t)}
-                  </div>
-                  <div className="font-black text-white text-sm" style={{ color }}>
-                    {formatValue(row.v)}{' '}
-                    <span className="text-[11px] font-semibold text-slate-300">{unit}</span>
-                  </div>
-                  {hasAltitudeBackground && row.alt !== null && row.alt !== undefined && (
-                    <div className="text-[10px] font-semibold text-slate-300 flex items-center justify-between gap-3 border-t border-white/10 pt-1 mt-1">
-                      <span className="text-slate-400">{t('Elevation:')}</span>
-                      <span className="font-mono font-bold text-slate-200">{Math.round(row.alt)} m</span>
-                    </div>
-                  )}
-                </div>
-              );
-            }}
-          />
+          <Tooltip content={() => null} cursor={{ stroke: 'rgba(255, 255, 255, 0.35)', strokeWidth: 1 }} isAnimationActive={false} />
 
           {/* Subtle background altitude silhouette */}
           {hasAltitudeBackground && (
@@ -401,7 +400,8 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {highlight && (
+            {hoverReadout}
+            {highlight && !hoverReadout && (
               <span className="hidden sm:flex items-center gap-1.5 text-[10px] font-bold text-slate-400">
                 <span
                   className="w-2.5 h-2.5 rounded-full"

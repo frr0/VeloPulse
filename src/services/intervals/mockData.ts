@@ -146,6 +146,16 @@ export function generateMockWellness(): Wellness[] {
       weight: 68.2 + (Math.sin(i / 5) * 0.6),
       readiness: Math.min(98, Math.max(45, Math.round(70 + (hrv - 60) * 0.8 + (tsb * 0.5)))),
       vo2max,
+      steps: Math.round((isWeekend ? 6500 : 9500) + Math.random() * 4500),
+      floorsClimbed: Math.round(4 + Math.random() * 10),
+      sportInfo: [
+        {
+          type: 'Ride',
+          eftp: Math.round(282 + ((30 - i) / 30) * 9 + Math.sin(i / 4) * 2),
+          wPrime: Math.round(19800 + Math.sin(i / 6) * 600),
+          pMax: Math.round(1040 + Math.sin(i / 5) * 25),
+        },
+      ],
     });
   }
 

@@ -24,6 +24,7 @@ import { AnalyticsTab } from './FitnessView';
 import { isAndroid } from '../../utils/platform';
 import { powerAtSecs } from '../../services/intervals/api';
 
+import { LOAD_COLORS } from '../../utils/loadColors';
 import { t, getLang } from '../../i18n';
 interface DashboardViewProps {
   onSelectActivity?: (activity: Activity) => void;
@@ -192,21 +193,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="lg:col-span-7 flex flex-col justify-between gap-7">
           {/* Triplet Editorial Columns with thin left accent bars */}
           <div className="grid grid-cols-3 gap-6 sm:gap-8">
-            <div className="pl-4 border-l-2 border-[#38BDF8]/60">
+            <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.ctl}99` }}>
               <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
                 {t('Fitness')}
               </span>
-              <span className="text-4xl sm:text-5xl font-black font-mono text-[#38BDF8] block tracking-tight leading-none">
+              <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.ctl }}>
                 {ctl !== null ? Math.round(ctl) : '--'}
               </span>
               <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('CTL (42d)')}</span>
             </div>
 
-            <div className="pl-4 border-l-2 border-[#A855F7]/60">
+            <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.atl}99` }}>
               <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
                 {t('Fatigue')}
               </span>
-              <span className="text-4xl sm:text-5xl font-black font-mono text-[#A855F7] block tracking-tight leading-none">
+              <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.atl }}>
                 {atl !== null ? Math.round(atl) : '--'}
               </span>
               <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('ATL (7d)')}</span>

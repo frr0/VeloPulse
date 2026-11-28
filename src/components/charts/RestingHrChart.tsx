@@ -16,6 +16,7 @@ import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
 import { t, getLang } from '../../i18n';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 interface RestingHrChartProps {
   data: Wellness[];
   defaultRHR?: number | null;
@@ -102,6 +103,8 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       rhrAlert: alert,
     };
   }, [chartData, defaultRHR, getLang()]);
+  const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(chartData[chartData.length - 1] ?? null);
+
 
   const isAndroidApp = isAndroid();
 
@@ -202,6 +205,16 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
         </div>
       )}
 
+      {chartData.length > 0 && readout.point && (
+        <ChartReadout
+          className="mb-2"
+          label={formatDateShort(readout.point.id)}
+          items={[
+            { label: t('Resting HR'), value: `${readout.point.restingHR} ${t('bpm')}`, color: '#00B4D8' },
+            { label: t('7-Day Avg'), value: `${readout.point.rhr7d} ${t('bpm')}`, color: '#94A3B8' },
+          ]}
+        />
+      )}
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {chartData.length > 0 ? (
@@ -209,7 +222,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
             <AreaChart
               data={chartData}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-            >
+             {...readout.chartProps}>
               <defs>
                 <linearGradient id="rhrCyan" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#00B4D8" stopOpacity={0.35} />
@@ -247,31 +260,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 axisLine={{ stroke: '#383941' }}
               />
 
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (active && payload && payload.length) {
-                    const d = payload[0].payload as { id: string; restingHR: number; rhr7d: number };
-                    return (
-                      <div className="bg-[#2F3037] border border-[#383941] p-3 rounded-xl shadow-2xl text-xs">
-                        <div className="font-bold text-white border-b border-white/10 pb-1.5 mb-1.5">
-                          {d.id}
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex justify-between gap-4 text-[#00B4D8]">
-                            <span>{t('Resting HR:')}</span>
-                            <strong className="text-white">{d.restingHR} {t('bpm')}</strong>
-                          </div>
-                          <div className="flex justify-between gap-4 text-slate-300">
-                            <span>{t('7-Day Average:')}</span>
-                            <strong className="text-white">{d.rhr7d} {t('bpm')}</strong>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
+              <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
               <Area
                 type="monotone"
