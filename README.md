@@ -163,9 +163,15 @@ Pre-built binaries can be downloaded directly from the [GitHub Releases](https:/
 3. Grant Bluetooth and Location permissions when prompted.
 
 ### iOS
-1. Download `VeloPulse-iOS.zip` and unzip it on a Mac.
-2. Open `ios/App/App.xcodeproj` in Xcode, choose your team under Signing & Capabilities, and run it on
-   the iPhone. The web app is already built inside the project.
+Each release has an unsigned `VeloPulse.ipa`, built on GitHub's macOS runners:
+1. Install [Sideloadly](https://sideloadly.io/) (Windows/macOS) or AltStore.
+2. Connect the iPhone, drop `VeloPulse.ipa` into Sideloadly, and sign in with your Apple ID: it signs
+   and installs the app.
+3. On the iPhone, trust your Apple ID under Settings > General > VPN & Device Management.
+
+With a free Apple ID the app expires after 7 days; install it again to renew it.
+To build it yourself instead, `VeloPulse-iOS.zip` holds the Xcode project: open
+`ios/App/App.xcodeproj` on a Mac, choose your team under Signing & Capabilities, and run it.
 
 ---
 
