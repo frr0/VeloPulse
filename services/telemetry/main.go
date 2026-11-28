@@ -36,6 +36,16 @@ type TelemetryEvent struct {
 	Success    bool   `json:"success"`
 }
 
+// maxEventBytes bounds the request body of /v1/events.
+const maxEventBytes = 4 << 10
+
+// Metric labels come from the client: only known values, so that nobody can
+// grow the number of Prometheus series without limit.
+var (
+	knownProviders  = map[string]bool{"intervals": true, "strava": true, "garmin": true, "manual": true, "velopulse": true}
+	knownEventTypes = map[string]bool{"sync": true, "import": true, "upload": true, "ride": true}
+)
+
 type metrics struct {
 	eventsTotal     *prometheus.CounterVec
 	requestDuration *prometheus.HistogramVec
@@ -111,15 +121,18 @@ func newHTTPMux(logger *slog.Logger, m *metrics, reg *prometheus.Registry) *http
 		defer span.End()
 
 		var ev TelemetryEvent
-		if err := json.NewDecoder(r.Body).Decode(&ev); err != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxEventBytes)).Decode(&ev); err != nil {
 			http.Error(w, `{"error":"invalid JSON payload"}`, http.StatusBadRequest)
 			return
 		}
-		if ev.Provider == "" {
-			ev.Provider = "unknown"
-		}
 		if ev.EventType == "" {
 			ev.EventType = "sync"
+		}
+		if !knownProviders[ev.Provider] {
+			ev.Provider = "unknown"
+		}
+		if !knownEventTypes[ev.EventType] {
+			ev.EventType = "other"
 		}
 
 		status := "error"
@@ -186,7 +199,10 @@ func main() {
 	healthSrv := health.NewServer()
 	healthSrv.SetServingStatus("velopulse.telemetry.v1.TelemetryService", grpc_health_v1.HealthCheckResponse_SERVING)
 	grpc_health_v1.RegisterHealthServer(grpcServer, healthSrv)
-	reflection.Register(grpcServer)
+	// Reflection lists the whole API to any client: opt in for local debugging.
+	if os.Getenv("GRPC_REFLECTION") == "1" {
+		reflection.Register(grpcServer)
+	}
 
 	go func() {
 		logger.Info("gRPC server listening", "addr", grpcAddr)

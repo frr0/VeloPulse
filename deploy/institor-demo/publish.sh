@@ -3,11 +3,9 @@
 # Publishes the VeloPulse demo site on the institor cluster.
 #
 # What it does, in order:
-#   1. builds the app with `npm run build`, with VITE_DEMO_ONLY=1 so the
-#      demo opens straight into the demo account: no login screen, no API
-#      key field, no logout button (RF-013). Every other build (Android,
-#      desktop, a site built from the plain source) leaves the variable
-#      unset and keeps the normal login and logout;
+#   1. builds the full web app with `npm run build`: sign-in when Supabase is
+#      configured in .env.local, and the demo account at ?demo=1. For a demo
+#      locked to the demo account, run with VITE_DEMO_ONLY=1 in the environment;
 #   2. puts index.html and the legal pages in the ConfigMap `web-root`;
 #   3. splits the files of `dist/assets` over several ConfigMaps;
 #   4. applies web.yaml (nginx config, Deployment, Service);
