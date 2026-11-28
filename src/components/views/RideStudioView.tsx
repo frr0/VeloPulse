@@ -72,6 +72,7 @@ import {
 } from 'lucide-react';
 
 import { t } from '../../i18n';
+import { scopedStorageKey } from '../../services/localWorkouts';
 /**
  * Why there is no CP estimate, in one short line for the cockpit. The studio
  * writes in English, like the rest of this screen.
@@ -635,7 +636,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
     setSessionSummary(summary);
     try {
-      localStorage.setItem('velopulse_last_summary', JSON.stringify(summary));
+      localStorage.setItem(scopedStorageKey('velopulse_last_summary'), JSON.stringify(summary));
     } catch {
       // ignore
     }
@@ -669,7 +670,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     } else if (sessionSummary) {
       summaryToExport = sessionSummary;
     } else {
-      const saved = localStorage.getItem('velopulse_last_summary');
+      const saved = localStorage.getItem(scopedStorageKey('velopulse_last_summary'));
       if (saved) {
         try {
           const parsed = JSON.parse(saved);

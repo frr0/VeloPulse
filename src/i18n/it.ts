@@ -831,6 +831,7 @@ export const it: Record<string, string> = {
   "Strava authorization was cancelled.": "Autorizzazione Strava annullata.",
   "Strava needs permission to read your activities. Please try again and keep that box ticked.": "Strava deve poter leggere le tue attività. Riprova lasciando la casella selezionata.",
   "The Strava authorization link expired or was opened in another browser. Please try again.": "Il link di autorizzazione Strava è scaduto o è stato aperto in un altro browser. Riprova.",
+  "This Strava account is already connected to another account.": "Questo account Strava è già collegato a un altro account.",
   "Strava connection failed. Please try again.": "Connessione a Strava non riuscita. Riprova.",
   "Disconnect Strava? Access will be revoked and all activities imported from Strava will be permanently deleted from this app.": "Scollegare Strava? L'accesso verrà revocato e tutte le attività importate da Strava saranno cancellate per sempre da questa app.",
   "Failed to disconnect provider.": "Impossibile scollegare la fonte.",

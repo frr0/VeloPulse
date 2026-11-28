@@ -10,6 +10,21 @@ const CACHED_STREAMS_PREFIX = 'velopulse_cached_streams_v1_';
 const MAX_LOCAL_ACTIVITIES = 60;
 const DUPLICATE_TIME_WINDOW_MS = 5 * 60 * 1000; // ±5 minutes
 
+let localDataOwner: string | null = null;
+
+/**
+ * Sets the signed-in account that owns what this browser stores, so that one
+ * account never reads another's rides. `null` is the mode without accounts.
+ */
+export function setLocalDataOwner(userId: string | null): void {
+  localDataOwner = userId;
+}
+
+/** `key` for the current owner. Every key holding personal ride data goes through here. */
+export function scopedStorageKey(key: string): string {
+  return localDataOwner ? `${key}:${localDataOwner}` : key;
+}
+
 /**
  * Checks whether two activities represent the same ride (e.g. recorded in VeloPulse
  * and later synced from Intervals.icu, Strava, or imported via Garmin .FIT).
@@ -56,7 +71,7 @@ export function findDuplicateActivity(
 export function cacheActivityStreamsLocally(activityId: string, streams: ActivityStream[]): void {
   if (!activityId || !streams || streams.length === 0) return;
   try {
-    localStorage.setItem(`${CACHED_STREAMS_PREFIX}${activityId}`, JSON.stringify(streams));
+    localStorage.setItem(scopedStorageKey(`${CACHED_STREAMS_PREFIX}${activityId}`), JSON.stringify(streams));
   } catch {
     // ignore storage quota errors
   }
@@ -65,8 +80,8 @@ export function cacheActivityStreamsLocally(activityId: string, streams: Activit
 export function loadCachedActivityStreams(activityId: string): ActivityStream[] | null {
   try {
     const raw =
-      localStorage.getItem(`${LOCAL_STREAMS_PREFIX}${activityId}`) ||
-      localStorage.getItem(`${CACHED_STREAMS_PREFIX}${activityId}`);
+      localStorage.getItem(scopedStorageKey(`${LOCAL_STREAMS_PREFIX}${activityId}`)) ||
+      localStorage.getItem(scopedStorageKey(`${CACHED_STREAMS_PREFIX}${activityId}`));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as ActivityStream[]) : null;
@@ -88,7 +103,7 @@ export function isLocalVeloPulseActivity(activityId: string | undefined): boolea
 
 export function loadLocalActivities(): Activity[] {
   try {
-    const raw = localStorage.getItem(LOCAL_ACTIVITIES_KEY);
+    const raw = localStorage.getItem(scopedStorageKey(LOCAL_ACTIVITIES_KEY));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as Activity[]) : [];
@@ -99,7 +114,7 @@ export function loadLocalActivities(): Activity[] {
 
 export function loadLocalActivityStreams(activityId: string): ActivityStream[] | null {
   try {
-    const raw = localStorage.getItem(`${LOCAL_STREAMS_PREFIX}${activityId}`);
+    const raw = localStorage.getItem(scopedStorageKey(`${LOCAL_STREAMS_PREFIX}${activityId}`));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as ActivityStream[]) : null;
@@ -330,8 +345,8 @@ export function saveLocalWorkoutSession(
   const nextList = [activity, ...existing.filter((a) => a.id !== id)].slice(0, MAX_LOCAL_ACTIVITIES);
 
   try {
-    localStorage.setItem(LOCAL_ACTIVITIES_KEY, JSON.stringify(nextList));
-    localStorage.setItem(`${LOCAL_STREAMS_PREFIX}${id}`, JSON.stringify(streams));
+    localStorage.setItem(scopedStorageKey(LOCAL_ACTIVITIES_KEY), JSON.stringify(nextList));
+    localStorage.setItem(scopedStorageKey(`${LOCAL_STREAMS_PREFIX}${id}`), JSON.stringify(streams));
   } catch (err) {
     console.warn('Could not save local workout streams to localStorage:', err);
   }

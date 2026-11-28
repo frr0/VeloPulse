@@ -110,6 +110,16 @@ export class SupabaseAdmin {
     return this.decryptConnection(rows[0]);
   }
 
+  /** The user id a Strava athlete is linked to, or null. Does not touch the tokens. */
+  async stravaAthleteOwner(athleteId: string): Promise<string | null> {
+    const res = await this.rest(
+      `provider_connections?external_athlete_id=eq.${encodeURIComponent(athleteId)}&provider=eq.strava` +
+        `&select=user_id&limit=1`
+    );
+    const rows = (await res.json()) as Array<{ user_id: string }>;
+    return rows[0]?.user_id ?? null;
+  }
+
   async upsertStravaConnection(row: Record<string, unknown> & { user_id: string }): Promise<void> {
     const body = await this.encryptTokens(row.user_id, { ...row, provider: 'strava' });
     await this.rest('provider_connections?on_conflict=user_id,provider', {

@@ -235,6 +235,20 @@ npm run ios:open        # open it in Xcode
 ```
 
 ### Releases
+The release APK needs a signing key, kept in the repository's Actions secrets:
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD`. Create the keystore once and keep a backup, since updates
+must be signed with the same key:
+
+```bash
+keytool -genkeypair -v -keystore velopulse-release.jks -alias velopulse \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 velopulse-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS --body velopulse
+gh secret set ANDROID_KEY_PASSWORD
+```
+
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the APK, the unsigned IPA and
 the Xcode project zip and attaches them to a GitHub release.
 

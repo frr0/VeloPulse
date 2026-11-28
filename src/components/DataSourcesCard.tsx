@@ -68,6 +68,7 @@ export const DataSourcesCard: React.FC = () => {
       cancelled: 'Strava authorization was cancelled.',
       missing_scope: 'Strava needs permission to read your activities. Please try again and keep that box ticked.',
       invalid_state: 'The Strava authorization link expired or was opened in another browser. Please try again.',
+      already_linked: 'This Strava account is already connected to another account.',
     };
     const show = (status: string) =>
       setFeedback({
