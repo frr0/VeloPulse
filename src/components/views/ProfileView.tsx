@@ -10,7 +10,6 @@ import {
   Volume2,
 } from 'lucide-react';
 import React from 'react';
-import { DEMO_ONLY } from '../../config/demoOnly';
 import { useApp } from '../../context/AppContext';
 import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
@@ -247,20 +246,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </section>
 
-      {isSupabaseMode && !isDemo && !DEMO_ONLY && <DeleteAccountSection />}
+      {isSupabaseMode && !isDemo && <DeleteAccountSection />}
 
-      {/* Disconnect Account: not in the published demo (DEMO_ONLY), which has
-          no login and no logout. */}
+      {/* Sign out / disconnect */}
       <div className="text-center pt-2">
-        {!DEMO_ONLY && (
-          <button
-            onClick={logout}
-            className="inline-flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider py-2.5 px-6 rounded-full transition-all"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>{isSupabaseMode ? t('Sign Out') : t('Disconnect Intervals.icu Account')}</span>
-          </button>
-        )}
+        <button
+          onClick={logout}
+          className="inline-flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider py-2.5 px-6 rounded-full transition-all"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>{isSupabaseMode ? t('Sign Out') : t('Disconnect Intervals.icu Account')}</span>
+        </button>
         <span className="text-[11px] text-slate-500 block mt-3">
           {t('VeloLab • Unified Smart Cycling & Intervals Platform')}
         </span>
