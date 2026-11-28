@@ -55,7 +55,7 @@ jobs:
           ./gradlew assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../VeloPulse.apk
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-dist
           path: VeloPulse.apk
@@ -97,7 +97,7 @@ jobs:
           sed -i 's/^          //' pkg/VeloPulse-iOS/README.txt
           (cd pkg && zip -qr ../VeloPulse-iOS.zip VeloPulse-iOS)
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-dist
           path: VeloPulse-iOS.zip
@@ -140,7 +140,7 @@ jobs:
           cp -R build/ios/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry VeloPulse.ipa Payload
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-ipa
           path: VeloPulse.ipa
