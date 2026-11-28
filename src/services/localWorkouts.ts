@@ -25,6 +25,14 @@ export function scopedStorageKey(key: string): string {
   return localDataOwner ? `${key}:${localDataOwner}` : key;
 }
 
+/** Removes everything this browser stores under one account. */
+export function purgeLocalData(userId: string): void {
+  const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+  for (const key of keys) {
+    if (key?.endsWith(`:${userId}`)) localStorage.removeItem(key);
+  }
+}
+
 /**
  * Checks whether two activities represent the same ride (e.g. recorded in VeloPulse
  * and later synced from Intervals.icu, Strava, or imported via Garmin .FIT).

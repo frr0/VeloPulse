@@ -28,6 +28,7 @@ import {
   saveVeloPulseActivityToDatabase,
   syncStravaViaBackend,
   disconnectStravaViaBackend,
+  deleteAccountViaBackend,
   getStravaAuthorizeUrl,
   getStravaAppAuthorization,
   finishStravaAppAuthorization,
@@ -38,6 +39,7 @@ import {
   applyLocalLoadToWellness,
   loadLocalActivityStreams,
   mergeWithLocalActivities,
+  purgeLocalData,
   saveLocalWorkoutSession,
   setLocalDataOwner,
 } from '../services/localWorkouts';
@@ -102,6 +104,8 @@ interface AppContextType {
   saveLocalSession: (summary: SessionSummary, workoutTitle?: string, ftp?: number) => Activity | null;
   // Common actions
   logout: () => void;
+  /** Permanently deletes the account and all its data, then signs out. */
+  deleteAccount: () => Promise<void>;
   refreshData: () => Promise<void>;
   toggleUnits: () => void;
   clearError: () => void;
@@ -726,6 +730,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setError(null);
   };
 
+  const deleteAccount = async () => {
+    if (!supabase || !authUser) return;
+    await deleteAccountViaBackend();
+    // The user no longer exists: drop the session here, without asking the server.
+    await supabase.auth.signOut({ scope: 'local' });
+    purgeLocalData(authUser.id);
+    // Settings hold this athlete's FTP, weight and heart rate.
+    localStorage.removeItem('velopulse_settings');
+    localStorage.removeItem('velotrain_settings');
+    localStorage.removeItem(STORAGE_KEYS.SETTINGS);
+    logout();
+    // Reload so nothing of the deleted account stays in memory.
+    window.location.reload();
+  };
+
   const refreshData = async () => {
     if (isSupabaseMode && authUser) {
       setIsRefreshing(true);
@@ -893,6 +912,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         importGarminFit,
         saveLocalSession,
         logout,
+        deleteAccount,
         refreshData,
         toggleUnits,
         clearError,

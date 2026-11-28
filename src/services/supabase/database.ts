@@ -498,8 +498,8 @@ const API_BASE = Capacitor.isNativePlatform()
   ? (import.meta.env.VITE_API_BASE_URL || 'https://velopulse.velopulse-app.workers.dev').replace(/\/+$/, '')
   : '';
 
-async function callStravaBackend<T>(
-  path: 'authorize' | 'exchange' | 'sync' | 'disconnect',
+async function callBackend<T>(
+  path: 'strava/authorize' | 'strava/exchange' | 'strava/sync' | 'strava/disconnect' | 'account/delete',
   body?: Record<string, unknown>
 ): Promise<T> {
   const client = requireSupabase();
@@ -507,7 +507,7 @@ async function callStravaBackend<T>(
   const token = data.session?.access_token;
   if (!token) throw new Error('Session expired. Please sign in again.');
 
-  const res = await fetch(`${API_BASE}/api/strava/${path}`, {
+  const res = await fetch(`${API_BASE}/api/${path}`, {
     method: 'POST',
     // The web flow needs the OAuth nonce cookie; the app never uses cookies.
     credentials: API_BASE ? 'omit' : 'same-origin',
@@ -520,7 +520,7 @@ async function callStravaBackend<T>(
   });
   const payload = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
-    const failure = new Error(payload.error || `Strava error (HTTP ${res.status})`);
+    const failure = new Error(payload.error || `Server error (HTTP ${res.status})`);
     throw Object.assign(failure, { status: (payload as { status?: string }).status });
   }
   return payload;
@@ -528,7 +528,7 @@ async function callStravaBackend<T>(
 
 /** Starts Strava OAuth: the backend returns the Strava consent URL (no token in URLs). */
 export async function getStravaAuthorizeUrl(): Promise<string> {
-  const { url } = await callStravaBackend<{ url: string }>('authorize');
+  const { url } = await callBackend<{ url: string }>('strava/authorize');
   return url;
 }
 
@@ -537,7 +537,7 @@ export async function getStravaAuthorizeUrl(): Promise<string> {
  * back with `finishStravaAppAuthorization` when Strava returns to the app.
  */
 export async function getStravaAppAuthorization(): Promise<{ url: string; nonce: string }> {
-  return callStravaBackend<{ url: string; nonce: string }>('authorize', { app: true });
+  return callBackend<{ url: string; nonce: string }>('strava/authorize', { app: true });
 }
 
 /** Phone app: links Strava with the code Strava handed back through the Worker. */
@@ -547,12 +547,12 @@ export async function finishStravaAppAuthorization(params: {
   scope: string;
   nonce: string;
 }): Promise<void> {
-  await callStravaBackend<{ status: string }>('exchange', params);
+  await callBackend<{ status: string }>('strava/exchange', params);
 }
 
 /** Imports recent Strava activities through the Worker (`/api/strava/sync`). */
 export async function syncStravaViaBackend(): Promise<{ synced: number; removed: number }> {
-  const payload = await callStravaBackend<{ synced?: number; removed?: number }>('sync');
+  const payload = await callBackend<{ synced?: number; removed?: number }>('strava/sync');
   return { synced: Number(payload.synced || 0), removed: Number(payload.removed || 0) };
 }
 
@@ -561,7 +561,7 @@ export async function syncStravaViaBackend(): Promise<{ synced: number; removed:
  * Returns the deletion confirmation to show the user.
  */
 export async function disconnectStravaViaBackend(): Promise<string> {
-  const payload = await callStravaBackend<{ message?: string }>('disconnect');
+  const payload = await callBackend<{ message?: string }>('strava/disconnect');
   return payload.message || 'Strava disconnected and Strava data deleted.';
 }
 
@@ -662,4 +662,9 @@ export async function saveActivityStreamsToDatabase(
       },
     })
     .eq('id', row.id);
+}
+
+/** Permanently deletes the signed-in account and all its data, through the Worker. */
+export async function deleteAccountViaBackend(): Promise<void> {
+  await callBackend<{ deleted: boolean }>('account/delete', { confirm: true });
 }
