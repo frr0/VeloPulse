@@ -92,6 +92,15 @@ export class SupabaseAdmin {
     return user.id || null;
   }
 
+  /** Deletes the Auth user; every table cascades from it. */
+  async deleteUser(userId: string): Promise<void> {
+    const res = await fetch(`${this.env.SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: this.headers(),
+    });
+    if (!res.ok) throw new Error(`Supabase user deletion failed (${res.status})`);
+  }
+
   async getStravaConnection(userId: string): Promise<StravaConnection | null> {
     const res = await this.rest(
       `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava` +

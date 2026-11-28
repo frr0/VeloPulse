@@ -87,6 +87,7 @@ routes `/api/*` to it). Until a custom domain is bought, the app runs on
 | `POST /api/strava/authorize` | Returns the Strava consent URL (signed `state` + browser-bound cookie) |
 | `GET /api/strava/callback` | OAuth redirect target; stores tokens server-side (web), or sends the phone back to the app through `com.velopulse.app://strava` |
 | `POST /api/strava/exchange` | Phone app only: finishes the link with the code, the app session, and the nonce the app kept |
+| `POST /api/account/delete` | Deletes the signed-in account and all its data, revoking Strava first |
 | `POST /api/strava/sync` | Imports the last 60 days; removes activities deleted on Strava |
 | `POST /api/strava/disconnect` | Revokes access on Strava and deletes all Strava data, returns a confirmation |
 | `GET/POST /api/strava/webhook` | Strava push events: new/updated/deleted activities, deauthorization |

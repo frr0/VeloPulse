@@ -14,6 +14,7 @@ import { DEMO_ONLY } from '../../config/demoOnly';
 import { useApp } from '../../context/AppContext';
 import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
+import { DeleteAccountSection } from '../DeleteAccountSection';
 
 import { t } from '../../i18n';
 interface ProfileViewProps {
@@ -245,6 +246,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
         </div>
       </section>
+
+      {isSupabaseMode && !isDemo && !DEMO_ONLY && <DeleteAccountSection />}
 
       {/* Disconnect Account: not in the published demo (DEMO_ONLY), which has
           no login and no logout. */}

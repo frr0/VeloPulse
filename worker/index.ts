@@ -4,6 +4,7 @@
  * `/api/*` is handled here (wrangler.toml sets `run_worker_first = ["/api/*"]`);
  * everything else is the static web app served from the ASSETS binding.
  */
+import { handleDeleteAccount } from './account';
 import type { Env, WorkerContext } from './env';
 import { corsHeaders, json } from './http';
 import {
@@ -19,6 +20,7 @@ import {
 type Handler = (request: Request, env: Env, ctx: WorkerContext) => Response | Promise<Response>;
 
 const routes: Record<string, Handler> = {
+  'POST /api/account/delete': handleDeleteAccount,
   'POST /api/strava/authorize': handleAuthorize,
   'GET /api/strava/callback': handleCallback,
   'POST /api/strava/exchange': handleExchange,
