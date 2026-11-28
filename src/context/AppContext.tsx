@@ -39,6 +39,7 @@ import {
   loadLocalActivityStreams,
   mergeWithLocalActivities,
   saveLocalWorkoutSession,
+  setLocalDataOwner,
 } from '../services/localWorkouts';
 import { SessionSummary } from '../types';
 import {
@@ -274,6 +275,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           new URLSearchParams(window.location.search).get('demo') === '1');
 
       if (wantsDemo) {
+        setLocalDataOwner(null);
         setAuthUser(null);
         setCredentials(createDemoCredentials());
         setAthlete(MOCK_ATHLETE);
@@ -289,9 +291,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!active) return;
         const user = data.session?.user;
         if (user) {
+          setLocalDataOwner(user.id);
           setAuthUser({ id: user.id, email: user.email });
           hydrateSession(user.id, user.email);
         } else {
+          setLocalDataOwner(null);
           setAuthUser(null);
           setCredentials(null);
           setIsLoading(false);
@@ -304,9 +308,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!active) return;
         const user = session?.user;
         if (user) {
+          setLocalDataOwner(user.id);
           setAuthUser({ id: user.id, email: user.email });
           hydrateSession(user.id, user.email);
         } else {
+          setLocalDataOwner(null);
           setAuthUser(null);
           setProviderConnections([]);
           setCredentials(null);
@@ -574,8 +580,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
         status = 'connected';
         if (authUser) applySupabaseBundle(await loadUserBundle(authUser.id, authUser.email), authUser.id);
-      } catch {
-        status = 'error';
+      } catch (err) {
+        status = (err as { status?: string }).status || 'error';
       }
     }
     localStorage.removeItem(STRAVA_APP_NONCE_KEY);
@@ -707,6 +713,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(STORAGE_KEYS.ACTIVITIES);
     localStorage.removeItem(STORAGE_KEYS.EVENTS);
     localStorage.removeItem(STORAGE_KEYS.POWER_CURVE);
+    setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);
     setCredentials(null);

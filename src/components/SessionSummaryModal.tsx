@@ -4,7 +4,7 @@ import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertC
 import { SessionSummary } from '../types';
 import { createFitFileInfo, downloadFitFile } from '../services/fit/fitGenerator';
 import { uploadActivityFitToIntervals } from '../services/intervals/api';
-import { findDuplicateActivity } from '../services/localWorkouts';
+import { findDuplicateActivity, scopedStorageKey } from '../services/localWorkouts';
 import { useApp } from '../context/AppContext';
 import { toWallClockString } from '../utils/activityTime';
 
@@ -33,7 +33,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   const canUploadIntervals = Boolean(credentials && !credentials.isDemo && credentials.apiKey);
 
   const [autoUpload, setAutoUpload] = useState<boolean>(() => {
-    return localStorage.getItem('velopulse_auto_upload_intervals') === 'true';
+    return localStorage.getItem(scopedStorageKey('velopulse_auto_upload_intervals')) === 'true';
   });
   const [uploadState, setUploadState] = useState<'idle' | 'uploading' | 'success' | 'duplicate' | 'error'>('idle');
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   const handleToggleAutoUpload = (checked: boolean) => {
     setAutoUpload(checked);
     try {
-      localStorage.setItem('velopulse_auto_upload_intervals', String(checked));
+      localStorage.setItem(scopedStorageKey('velopulse_auto_upload_intervals'), String(checked));
     } catch {
       // ignore
     }

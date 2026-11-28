@@ -1,5 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { isDuplicateActivity } from '../../services/localWorkouts';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import {
+  cacheActivityStreamsLocally,
+  isDuplicateActivity,
+  loadCachedActivityStreams,
+  loadLocalActivities,
+  setLocalDataOwner,
+} from '../../services/localWorkouts';
 
 describe('isDuplicateActivity', () => {
   it('detects identical activity IDs', () => {
@@ -36,5 +42,30 @@ describe('isDuplicateActivity', () => {
         { id: 'i999', start_date_local: '2026-11-26T10:01:00Z', moving_time: 3600 }
       )
     ).toBe(false);
+  });
+});
+
+describe('local data ownership', () => {
+  afterEach(() => {
+    setLocalDataOwner(null);
+    vi.unstubAllGlobals();
+  });
+
+  it('never shows one account the rides or streams stored by another', () => {
+    const store = new Map<string, string>([['velopulse_local_activities_v1', '[{"id":"legacy"}]']]);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+
+    setLocalDataOwner('alice');
+    cacheActivityStreamsLocally('a1', [{ type: 'watts', data: [1] }]);
+    store.set('velopulse_local_activities_v1:alice', '[{"id":"vp-local-1"}]');
+    expect(loadLocalActivities()).toHaveLength(1);
+    expect(loadCachedActivityStreams('a1')).not.toBeNull();
+
+    setLocalDataOwner('bob');
+    expect(loadLocalActivities()).toEqual([]);
+    expect(loadCachedActivityStreams('a1')).toBeNull();
   });
 });
