@@ -158,11 +158,11 @@ export const LoginView: React.FC = () => {
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00E5A3] mb-5">
             {t('Indoor training & analytics')}
           </p>
-          <h1 className="text-[clamp(2.75rem,5.2vw,4.25rem)] leading-[0.98] font-extrabold tracking-[-0.03em] text-white">
-            {t('Your training, measured.')}
+          <h1 className="text-[clamp(2.25rem,3.8vw,3.25rem)] leading-[1.05] font-extrabold tracking-[-0.02em] text-white">
+            {t('Ride indoors with your trainer, then study every ride.')}
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-[#989dab] max-w-md">
-            {t('Ride indoors with your smart trainer, then read every watt, zone, and route in one place.')}
+            {t('A web app for the computer and an app for Android and iPhone.')}
           </p>
           <ul className="mt-8 divide-y divide-white/10 border-y border-white/10 text-sm text-[#c9ccd4] max-w-md">
             {[

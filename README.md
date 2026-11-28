@@ -8,38 +8,38 @@
 [![Three.js](https://img.shields.io/badge/Three.js-3D_Road-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Garmin FIT SDK](https://img.shields.io/badge/Garmin_FIT_SDK-21.2-00508F)](https://developer.garmin.com/fit/overview/)
 
-**VeloLab** is a modern, unified indoor cycling studio and athletic performance analytics platform. It combines a lightweight **full-screen 3D virtual road engine**, real-time smart trainer ERG control, structured workout execution, and deep ride & recovery analytics—with support for **Strava**, **Intervals.icu**, and **Garmin `.fit`** files across all platforms.
+**VeloLab** is an indoor cycling studio and training analysis app. Ride structured workouts on your
+smart trainer with automatic ERG control and a light 3D road, then study power, zones, maps, fitness and
+recovery from **Intervals.icu**, **Strava** and **Garmin `.fit`** files.
 
-Styled in a refined **Google Material 3 Dark theme** (charcoal scaffold `#131316`, surface containers, pill navigation, Material You accents, and a frameless high-contrast 3D HUD).
+**[Open the web app](https://velopulse.velopulse-app.workers.dev/)** · [Website](https://frr0.github.io/VeloPulse/) · [Download the phone app](https://github.com/frr0/VeloPulse/releases/latest)
 
 <p align="center">
   <img src="docs/screenshots/web-ride.jpg" alt="VeloLab web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
 </p>
 
+## Contents
+
+- [Apps](#apps)
+- [Getting started](#getting-started)
+- [Features](#features)
+- [Install the phone app](#install-the-phone-app)
+- [Development](#development)
+- [Repository structure](#repository-structure)
+- [License](#license)
+
 ---
 
-## Cross-Platform Availability
+## Apps
 
-VeloLab runs in the browser on any computer and as a native app on phones:
-
-| Platform | Format | Description |
+| App | Runs on | What it does |
 | :--- | :--- | :--- |
-| **Web** | Web App | The full studio for computers, in Chrome, Edge, and Chromium (Web Bluetooth): 3D road, analytics, training plan |
-| **Android** | `.apk` | Simpler phone app with native Bluetooth LE, background wake-lock, and direct `.fit` export |
-| **iOS** | Xcode Project | Same phone app for iPhone, with Bluetooth Central background capabilities |
+| **Web app** | Any computer, in Chrome, Edge or Chromium | The full studio: 3D road, workout library, activity analysis, fitness and training plan |
+| **Phone app** | Android (`.apk`) and iPhone (`.ipa`) | A lighter app: today's readiness, fitness, your activities with map and telemetry, and a data-only cockpit to pair the trainer over Bluetooth and ride |
 
-The phone app is deliberately lighter than the web app. It keeps the same look and covers what you
-need on a phone: today's readiness, fitness trends, your activities with map and telemetry, and a
-data-only ride cockpit to pair the trainer and ride straight away (no 3D road). Strava and Google
-sign-in work in both, through the system browser on the phone.
-
-The interface is available in English and Italian: the IT / EN switch in the header (and on the
-sign-in page and the landing page) changes the language with one click, and the choice is saved on the device.
-
-There are no separate desktop builds: on a computer, use the web app. On Linux, Chrome needs
-Web Bluetooth enabled at `chrome://flags/#enable-web-bluetooth` to connect to sensors.
-
-All pre-compiled packages are available in the [GitHub Releases](https://github.com/frr0/Cycling-App/releases) section.
+Both use the same account, so activities and settings are the same everywhere. Strava and Google
+sign-in work in both (through the system browser on the phone). The interface is in English and
+Italian: the IT / EN switch in the header changes the language with one click.
 
 <p align="center">
   <img src="docs/screenshots/mobile-today.jpg" width="23%" alt="Phone app - Today: recovery ring, fitness, fatigue, form and weekly load" />
@@ -51,18 +51,26 @@ All pre-compiled packages are available in the [GitHub Releases](https://github.
   <img src="docs/screenshots/mobile-activity-map.jpg" width="23%" alt="Phone app - activity detail with GPS map and summary metrics" />
 </p>
 
-### Live demo
+## Getting started
 
-The web app is also hosted as a running demo: [DEMO](<https://velopulse-demo.institorai.app/__institor/demo/enter#k=0B2mB02-YBi1_4lHikqBdv7xWkZH9uGAraAuEun4Sxw>)
+1. Open the [web app](https://velopulse.velopulse-app.workers.dev/) and sign up with email or Google.
+2. Under **Profile > Data Sources**, connect Intervals.icu or Strava, or import `.fit` files.
+3. To ride, open **Studio**, pair the trainer with **Sensors**, and pick a workout. Without a trainer,
+   **Simulate** generates power, cadence and heart rate so you can try everything.
 
-The demo is private. It opens with the share link from the project owner; without that link
-the address shows a "Private demo" page instead of the app.
+On Linux, Chrome needs Web Bluetooth enabled at `chrome://flags/#enable-web-bluetooth` to reach sensors.
 
 ---
 
-## Key Features
+## Features
 
-### 1. Lightweight 3D Road Studio & Smart Trainer Control
+### Ride studio and smart trainer control
+
+Full-screen 3D road with a frameless HUD, automatic FTMS ERG control, 12 built-in workouts plus any
+Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
+
+<details>
+<summary>All studio features</summary>
 
 * **Lightweight Procedural 3D Graphics (Three.js)**:
   * **4 Stylized Low-Poly Worlds**: ride through **Valley** (scenic mountain loop), **New York** (Manhattan avenues, Empire State Building, Statue of Liberty, One WTC), **Rome** (sampietrini roads, umbrella pines, Colosseum, Arch of Constantine, St. Peter's Dome), and **Paris** (Haussmann boulevards, Eiffel Tower, Arc de Triomphe, Louvre Pyramid).
@@ -83,14 +91,20 @@ the address shows a "Private demo" page instead of the app.
   * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) so Strava, Garmin Connect, and Intervals.icu display a full route map.
   * Real trainer sessions are saved **permanently inside VeloLab** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
 
----
+</details>
 
-### 2. Dedicated Activity Page, Interactive GPS Map & Telemetry Visuals
+### Activity page, GPS map and telemetry
 
 <p align="center">
   <img src="docs/screenshots/web-activity-map.jpg" alt="Activity Detail - interactive GPS route map with altitude, heart rate and power telemetry charts" width="49%" />
   <img src="docs/screenshots/web-activity-analytics.jpg" alt="Activity Analytics - heart rate and power zone histograms, cadence and speed with elevation backdrop" width="49%" />
 </p>
+
+Every activity opens with its route map, synchronized power, heart rate, speed, cadence and altitude
+charts, zone histograms, W'bal and aerobic decoupling.
+
+<details>
+<summary>All activity features</summary>
 
 * **Dedicated Two-Column Activity View**:
   * Opening any activity from the Dashboard or Activities list opens a clean dark-mode analytics canvas (`ActivityDetailView`) with persistent local & database stream caching so charts and maps remain available offline.
@@ -104,17 +118,24 @@ the address shows a "Private demo" page instead of the app.
   * **Power Zones & Heart Rate Zones**: color-coded distribution histograms and exact time-in-zone breakdowns.
   * **W'bal Reserve**: real-time and post-ride anaerobic reserve tracking computed from your estimated Critical Power (CP) and W'.
 
----
+</details>
 
-### 3. Athletic Performance & Recovery Analytics
+### Fitness, recovery and planning
 
 <p align="center">
   <img src="docs/screenshots/web-today.jpg" alt="Today page - recovery ring, fitness, fatigue and form, weekly load, wellness, power bests and recent activities" width="49%" />
   <img src="docs/screenshots/web-fitness.jpg" alt="Fitness and Form - 180-day CTL, ATL and TSB chart" width="49%" />
 </p>
 
-* **Multi-Source Sync & Demo Mode**:
-  * Connect **Intervals.icu**, link **Strava** via OAuth, or import **Garmin `.fit`** files directly—or explore immediately in demo mode.
+Daily readiness from HRV, resting heart rate and sleep; fitness, fatigue and form (CTL / ATL / TSB);
+the power curve with critical power; and the Intervals.icu calendar, with any planned workout one
+click away from the studio.
+
+<details>
+<summary>All analytics features</summary>
+
+* **Multi-Source Sync**:
+  * Connect **Intervals.icu**, link **Strava** via OAuth, or import **Garmin `.fit`** files directly.
 * **Customizable Heart Rate & Power Zones**:
   * Configure custom HR zones (min/max BPM, names, colors) and FTP in Settings.
 * **Daily Readiness & Recovery Ring**:
@@ -131,40 +152,30 @@ the address shows a "Private demo" page instead of the app.
   * View scheduled workouts with planned TSS and targets.
   * **"Ride in Studio"** button: instantly converts any scheduled workout into ERG intervals and loads it directly into the Smart Trainer HUD.
 
----
-
-### 4. Google Material 3 Dark Theme
-* **Color Palette**:
-  * Background Scaffold: `#131316` (deep charcoal)
-  * Surface Container: `#1F2025`
-  * Surface Container High: `#26272D`
-  * Surface Container Highest: `#2F3037`
-  * Outline Variant / Borders: `#383941`
-  * Primary Accent: `#A8C7FA` (Material You Blue)
-  * Secondary / Mint Accent: `#6DD58C` / `#00E5A3`
-  * Warning Accent: `#FDD663`
-  * Error / Coral Accent: `#F28B82`
-* **Pill Navigation & Cards**:
-  * Floating pill navigation bar on desktop and mobile.
-  * High-contrast typography and subtle rounded elevation cards.
+</details>
 
 ---
 
-## Downloads & Installation
+## Install the phone app
 
-Pre-built binaries can be downloaded directly from the [GitHub Releases](https://github.com/frr0/Cycling-App/releases) page:
+Both files are attached to every [release](https://github.com/frr0/VeloPulse/releases/latest).
 
-### Android
-1. Download `VeloPulse.apk`.
-2. Sideload onto your device:
-   ```bash
-   adb install -r VeloPulse.apk
-   ```
-3. Grant Bluetooth and Location permissions when prompted.
+<details>
+<summary><b>Android</b>: VeloPulse.apk</summary>
 
-### iOS
-Each release has an unsigned `VeloPulse.ipa`, built on GitHub's macOS runners:
-1. Install [Sideloadly](https://sideloadly.io/) (Windows/macOS) or AltStore.
+1. Download `VeloPulse.apk` on the phone and open it, allowing installs from that source when asked.
+   From a computer you can also use `adb install -r VeloPulse.apk`.
+2. Grant Bluetooth and Location permissions when prompted.
+
+</details>
+
+<details>
+<summary><b>iPhone</b>: VeloPulse.ipa</summary>
+
+The iPhone app is not on the App Store. The release has an unsigned `VeloPulse.ipa`, built on
+GitHub's macOS runners:
+
+1. Install [Sideloadly](https://sideloadly.io/) (Windows/macOS) or AltStore on a computer.
 2. Connect the iPhone, drop `VeloPulse.ipa` into Sideloadly, and sign in with your Apple ID: it signs
    and installs the app.
 3. On the iPhone, trust your Apple ID under Settings > General > VPN & Device Management.
@@ -173,28 +184,30 @@ With a free Apple ID the app expires after 7 days; install it again to renew it.
 To build it yourself instead, `VeloPulse-iOS.zip` holds the Xcode project: open
 `ios/App/App.xcodeproj` on a Mac, choose your team under Signing & Capabilities, and run it.
 
+</details>
+
 ---
 
-## Development & Building from Source
+## Development
+
+<details>
+<summary>Prerequisites, local server, Docker and native builds</summary>
 
 ### Prerequisites
-* **Node.js**: v18+ or v20+
-* **npm**: v9+
-* **JDK 21**: Required for compiling the Android APK (`JAVA_HOME=~/.local/jdk21`)
-* **Xcode 16+**: Required for compiling the iOS app (macOS only)
+* **Node.js** 22+ (required by the Capacitor 8 CLI) and npm
+* **JDK 21** for the Android APK (`JAVA_HOME=~/.local/jdk21`)
+* **Xcode 16+** for the iOS app (macOS only)
 
-### Installation
+### Install and run
 ```bash
-git clone https://github.com/frr0/Cycling-App.git
-cd Cycling-App
+git clone https://github.com/frr0/VeloPulse.git
+cd VeloPulse
 npm install
-```
-
-### Run Web Development Server
-```bash
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173) in Chrome, Edge, or Chromium.
+Open [http://localhost:5173](http://localhost:5173) in Chrome, Edge, or Chromium. Without
+`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` the app runs locally with an Intervals.icu API key or demo data.
+Backend setup (Supabase, Cloudflare Worker, Strava): [docs/SUPABASE_CLOUDFLARE_SETUP.md](docs/SUPABASE_CLOUDFLARE_SETUP.md).
 
 ### Run with Docker (Recommended for Local Dev)
 Copy `.env.example` to `.env.local` (add your `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`), then:
@@ -212,56 +225,57 @@ make prod      # or: docker compose --profile prod up --build
 make down      # or: docker compose --profile prod down
 ```
 
-### Build Production Web Assets
+### Build
 ```bash
-npm run build
+npm run build           # production web assets
+npm test                # unit tests
+npm run android:build   # VeloPulse.apk
+npm run ios:sync        # copy the web app into the Xcode project
+npm run ios:open        # open it in Xcode
 ```
 
-### Build Android APK
-```bash
-npm run android:build
-```
-Outputs the ready-to-install `VeloPulse.apk`.
+### Releases
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the APK, the unsigned IPA and
+the Xcode project zip and attaches them to a GitHub release.
 
-### Build iOS Native Project
-```bash
-npm run ios:sync
-npm run ios:open
-```
-Opens the project in Xcode for signing and deployment to physical iPhones or iPads.
+</details>
 
 ---
 
-## Repository Structure
+## Repository structure
+
+<details>
+<summary>Folders and main files</summary>
 
 ```
-Cycling/
-├── android/                     # Capacitor native Android project (Gradle, BLE permissions, FIT export)
-├── ios/                         # Capacitor native iOS project (Xcode project, Info.plist BLE capabilities)
+VeloPulse/
+├── android/                     # Capacitor Android project (Gradle, BLE permissions)
+├── ios/                         # Capacitor iOS project (Xcode, BLE background capability)
+├── docs/                        # Landing page (GitHub Pages), screenshots, setup guides
 ├── src/
 │   ├── components/
-│   │   ├── charts/              # Recharts components (Power Curve, HRV, Sleep, VO2 Max, Resting HR)
-│   │   ├── views/               # App views (Dashboard, RideStudio, Fitness, Activities, ActivityDetail, Calendar, Profile)
-│   │   ├── ActivityMap.tsx      # Leaflet interactive GPS map with Dark Matter & OSM tiles
-│   │   ├── Navbar.tsx           # Google Material 3 pill navigation bar
-│   │   ├── MetricCard.tsx       # Studio HUD telemetry cards
-│   │   └── ...                  # Modals (Bluetooth, Settings, SessionSummary)
+│   │   ├── charts/              # Recharts components (power curve, HRV, sleep, VO2 max, resting HR)
+│   │   ├── views/               # App views (Today, Studio, Fitness, Activities, Activity detail, Plan, Profile)
+│   │   ├── ActivityMap.tsx      # Leaflet GPS map
+│   │   ├── Navbar.tsx           # Header and navigation
+│   │   └── ...                  # Modals (Bluetooth, Settings, Session summary)
 │   ├── context/                 # AppContext (authentication, multi-provider sync, app state)
+│   ├── i18n/                    # English / Italian switch and the Italian dictionary
 │   ├── services/
-│   │   ├── bluetooth/           # FTMS, Cycling Power, Cadence, HR BLE client & simulator
-│   │   ├── physics/             # Real-time cycling physics engine (aero drag, rolling resistance, slope)
-│   │   ├── workout/             # Zwift .zwo XML parser & real-time ERG workout runner
-│   │   ├── fit/                 # Garmin .FIT binary encoder & parser (@garmin/fitsdk)
-│   │   └── intervals/           # Intervals.icu integration & demo datasets
-│   └── utils/                   # HR & Coggan power zones, critical power, polyline decoder, formatters
-├── VeloPulse.apk                # Pre-compiled Android APK
-├── Dockerfile                   # Multi-stage Docker image (dev Vite HMR + prod nginx)
-├── docker-compose.yml           # Local dev and production preview services
-├── Makefile                     # Shortcuts: make up, make build, make prod, make down
-├── package.json                 # Project dependencies and build scripts
-├── tailwind.config.js           # Material 3 Dark color theme definitions
-└── README.md                    # Project documentation
+│   │   ├── bluetooth/           # FTMS, Cycling Power, Cadence, HR BLE clients and simulator
+│   │   ├── physics/             # Cycling physics (aero drag, rolling resistance, slope)
+│   │   ├── workout/             # Zwift .zwo parser and ERG workout runner
+│   │   ├── fit/                 # Garmin .FIT encoder and parser (@garmin/fitsdk)
+│   │   └── intervals/           # Intervals.icu integration and demo data
+│   └── utils/                   # Zones, critical power, polyline decoder, formatters
+├── worker/                      # Cloudflare Worker: serves the app and the Strava backend (/api/*)
+├── supabase/                    # Database migrations
+├── Dockerfile                   # Dev (Vite HMR) and prod (nginx) images
+├── docker-compose.yml           # Local dev and production preview
+└── Makefile                     # make up, make build, make prod, make down
 ```
+
+</details>
 
 ---
 
