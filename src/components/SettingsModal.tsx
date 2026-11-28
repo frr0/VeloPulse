@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { getAthleteSportSettings, sportSettingsToHrZones } from '../services/intervals/api';
 import { getDefaultHrZones } from '../utils/zones';
 
+import { t } from '../i18n';
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -50,7 +51,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (!credentials || credentials.isDemo) {
         const freshZones = getDefaultHrZones(formData.maxHeartRate, formData.restingHeartRate);
         setFormData((prev) => ({ ...prev, hrZones: freshZones }));
-        setImportStatus({ message: 'Loaded 5 physiological zones based on Max HR (Demo Mode).' });
+        setImportStatus({ message: t('Loaded 5 physiological zones based on Max HR (Demo Mode).') });
         return;
       }
 
@@ -67,7 +68,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           maxHeartRate: sport.max_hr || prev.maxHeartRate,
         }));
         setImportStatus({
-          message: `Successfully imported ${importedZones.length} HR zones from Intervals.icu!`,
+          message: t('Imported {n} HR zones from Intervals.icu.', { n: importedZones.length }),
         });
       } else {
         const fallbackZones = getDefaultHrZones(
@@ -75,11 +76,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           athlete?.restingHR || formData.restingHeartRate
         );
         setFormData((prev) => ({ ...prev, hrZones: fallbackZones }));
-        setImportStatus({ message: 'Calculated HR zones from athlete profile.' });
+        setImportStatus({ message: t('Calculated HR zones from athlete profile.') });
       }
     } catch (err: any) {
       setImportStatus({
-        message: err.message || 'Could not fetch HR zones from Intervals.icu',
+        message: err.message || t('Could not fetch HR zones from Intervals.icu'),
         isError: true,
       });
     } finally {
@@ -115,9 +116,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Settings className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Rider & Training Settings</h2>
+              <h2 className="text-xl font-bold text-white">{t('Rider & Training Settings')}</h2>
               <p className="text-xs text-[#9E9EA7]">
-                FTP, custom HR zones, aerodynamics, and sensor telemetry
+                {t('FTP, custom HR zones, aerodynamics, and sensor telemetry')}
               </p>
             </div>
           </div>
@@ -134,7 +135,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* FTP */}
           <div className="p-4 rounded-2xl bg-[#26272D] border border-[#383941]">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
-              Functional Threshold Power (FTP)
+              {t('Functional Threshold Power (FTP)')}
             </label>
             <div className="flex items-center gap-3">
               <input
@@ -145,10 +146,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, ftp: Math.max(50, parseInt(e.target.value) || 200) })}
                 className="w-full bg-[#131316] border border-[#383941] rounded-2xl px-4 py-2.5 text-white font-mono text-lg font-bold focus:outline-none focus:border-[#A8C7FA]"
               />
-              <span className="text-[#9E9EA7] font-bold text-sm">Watts</span>
+              <span className="text-[#9E9EA7] font-bold text-sm">{t('Watts')}</span>
             </div>
             <p className="text-[11px] text-[#9E9EA7] mt-1.5">
-              Target wattages in .zwo workouts scale automatically based on your FTP.
+              {t('Target wattages in .zwo workouts scale automatically based on your FTP.')}
             </p>
           </div>
 
@@ -158,7 +159,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center gap-2">
                 <Heart className="w-4 h-4 text-red-400" />
                 <span className="text-xs font-bold uppercase tracking-wider text-white">
-                  Heart Rate Zones (BPM)
+                  {t('Heart Rate Zones (BPM)')}
                 </span>
               </div>
               <button
@@ -172,7 +173,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ) : (
                   <Download className="w-3.5 h-3.5" />
                 )}
-                Import from Intervals.icu
+                {t('Import from Intervals.icu')}
               </button>
             </div>
 
@@ -208,12 +209,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={z.name}
                     onChange={(e) => handleUpdateZone(idx, 'name', e.target.value)}
                     className="bg-[#131316] border border-[#383941] rounded-xl px-2.5 py-1 text-xs text-slate-200 flex-1 min-w-0 font-medium focus:outline-none focus:border-[#A8C7FA]"
-                    placeholder="Zone name"
+                    placeholder={t('Zone name')}
                   />
 
                   <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
                     <div className="flex items-center gap-1 bg-[#131316] px-2 py-0.5 rounded-xl border border-[#383941]">
-                      <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">Min</span>
+                      <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">{t('Min')}</span>
                       <input
                         type="number"
                         min="30"
@@ -225,7 +226,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                     <span className="text-[#9E9EA7] text-xs font-bold">-</span>
                     <div className="flex items-center gap-1 bg-[#131316] px-2 py-0.5 rounded-xl border border-[#383941]">
-                      <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">Max</span>
+                      <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">{t('Max')}</span>
                       <input
                         type="number"
                         min="30"
@@ -235,13 +236,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         className="w-11 bg-transparent text-xs text-center text-white font-mono font-bold focus:outline-none"
                       />
                     </div>
-                    <span className="text-[#9E9EA7] text-[10px] font-bold">bpm</span>
+                    <span className="text-[#9E9EA7] text-[10px] font-bold">{t('bpm')}</span>
                   </div>
                 </div>
               ))}
             </div>
             <p className="text-[11px] text-[#9E9EA7] mt-2">
-              Customize each heart rate zone boundary manually, or sync the exact thresholds configured in your Intervals.icu account.
+              {t('Customize each heart rate zone boundary manually, or sync the exact thresholds configured in your Intervals.icu account.')}
             </p>
           </div>
 
@@ -249,7 +250,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
               <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
-                Rider Weight
+                {t('Rider Weight')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -260,13 +261,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) => setFormData({ ...formData, riderWeightKg: parseFloat(e.target.value) || 75 })}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">kg</span>
+                <span className="text-[#9E9EA7] font-bold text-xs">{t('kg')}</span>
               </div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
               <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
-                Bike + Gear
+                {t('Bike + Gear')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -277,7 +278,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) => setFormData({ ...formData, bikeWeightKg: parseFloat(e.target.value) || 9 })}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">kg</span>
+                <span className="text-[#9E9EA7] font-bold text-xs">{t('kg')}</span>
               </div>
             </div>
           </div>
@@ -286,7 +287,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
               <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
-                Max Heart Rate
+                {t('Max Heart Rate')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -297,13 +298,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) => setFormData({ ...formData, maxHeartRate: parseInt(e.target.value) || 190 })}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">BPM</span>
+                <span className="text-[#9E9EA7] font-bold text-xs">{t('BPM')}</span>
               </div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
               <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
-                Resting Heart Rate
+                {t('Resting Heart Rate')}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -314,7 +315,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) => setFormData({ ...formData, restingHeartRate: parseInt(e.target.value) || 55 })}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">BPM</span>
+                <span className="text-[#9E9EA7] font-bold text-xs">{t('BPM')}</span>
               </div>
             </div>
           </div>
@@ -322,7 +323,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Speed Source Selection */}
           <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-2">
-              Velocity / Speed Engine
+              {t('Velocity / Speed Engine')}
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -334,8 +335,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : 'border-[#383941] bg-[#1F2025] text-[#9E9EA7] hover:border-[#44474F]'
                 }`}
               >
-                <div className="text-xs font-bold">Physics Model</div>
-                <div className="text-[10px] opacity-75 mt-0.5">Calculated from Power & Aerodynamics</div>
+                <div className="text-xs font-bold">{t('Physics Model')}</div>
+                <div className="text-[10px] opacity-75 mt-0.5">{t('Calculated from Power & Aerodynamics')}</div>
               </button>
 
               <button
@@ -347,8 +348,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : 'border-[#383941] bg-[#1F2025] text-[#9E9EA7] hover:border-[#44474F]'
                 }`}
               >
-                <div className="text-xs font-bold">Trainer Hardware</div>
-                <div className="text-[10px] opacity-75 mt-0.5">Reported by Flywheel Sensor</div>
+                <div className="text-xs font-bold">{t('Trainer Hardware')}</div>
+                <div className="text-[10px] opacity-75 mt-0.5">{t('Reported by Flywheel Sensor')}</div>
               </button>
             </div>
           </div>
@@ -358,18 +359,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center gap-2 mb-1">
               <Compass className="w-4 h-4 text-[#A8C7FA]" />
               <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7]">
-                CARTO API Key
+                {t('CARTO API Key')}
               </label>
             </div>
             <input
               type="text"
-              placeholder="Inserisci la tua Carto API Key"
+              placeholder={t('Enter your Carto API key')}
               value={formData.cartoApiKey || ''}
               onChange={(e) => setFormData({ ...formData, cartoApiKey: e.target.value.trim() })}
               className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-[#A8C7FA]"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              Opzionale per le mappe CARTO Basemap. Puoi anche impostarla nel file <code className="text-[#A8C7FA]">.env</code> come <code className="text-[#A8C7FA]">VITE_CARTO_KEY</code>.
+              {t('Optional, for CARTO basemaps. You can also set it in the file')} <code className="text-[#A8C7FA]">{t('.env')}</code> {t('as')} <code className="text-[#A8C7FA]">{t('VITE_CARTO_KEY')}</code>.
             </p>
           </div>
 
@@ -378,8 +379,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center gap-3">
               <Volume2 className="w-5 h-5 text-[#9E9EA7]" />
               <div>
-                <span className="text-sm font-semibold text-white">Audio Countdown Cues</span>
-                <p className="text-xs text-[#9E9EA7]">Beeps at 3, 2, 1s interval transitions</p>
+                <span className="text-sm font-semibold text-white">{t('Audio Countdown Cues')}</span>
+                <p className="text-xs text-[#9E9EA7]">{t('Beeps at 3, 2, 1s interval transitions')}</p>
               </div>
             </div>
             <input
@@ -397,7 +398,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="w-full py-3.5 rounded-full bg-[#A8C7FA] hover:bg-[#96B8EE] text-[#04315C] font-bold text-sm shadow-lg shadow-[#A8C7FA]/20 transition-all flex items-center justify-center gap-2"
             >
               <Save className="w-4 h-4" />
-              Save Configuration
+              {t('Save Configuration')}
             </button>
           </div>
         </form>

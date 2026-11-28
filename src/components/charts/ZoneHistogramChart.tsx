@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { ZoneBucket, ZoneHistogram, formatElapsed } from '../../utils/activityAnalysis';
 import { formatDuration } from '../../utils/formatters';
 
+import { t } from '../../i18n';
 interface ZoneHistogramChartProps {
   title: string;
   histogram: ZoneHistogram;
@@ -40,7 +41,7 @@ export const ZoneHistogramChart: React.FC<ZoneHistogramChartProps> = ({
           </h3>
         </div>
         <span className="text-[10px] font-bold text-slate-400 shrink-0">
-          Recorded {formatDuration(Math.round(histogram.totalSeconds))}
+          {t('Recorded')} {formatDuration(Math.round(histogram.totalSeconds))}
         </span>
       </div>
 
@@ -75,7 +76,7 @@ export const ZoneHistogramChart: React.FC<ZoneHistogramChartProps> = ({
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: row.color }}
                       />
-                      {row.label}
+                      {t(row.label)}
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono mt-0.5">{row.range}</div>
                     <div className="mt-1 font-black text-white text-sm">
@@ -108,7 +109,7 @@ export const ZoneHistogramChart: React.FC<ZoneHistogramChartProps> = ({
                 className="w-3 h-3 rounded-full shrink-0 shadow-sm"
                 style={{ backgroundColor: row.color }}
               />
-              <span className="text-slate-200 font-semibold truncate">{row.label}</span>
+              <span className="text-slate-200 font-semibold truncate">{t(row.label)}</span>
               <span className="text-[10px] text-slate-400 font-mono shrink-0 hidden sm:inline">
                 ({row.range})
               </span>

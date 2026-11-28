@@ -25,6 +25,7 @@ import { getDefaultHrZones } from './utils/zones';
 import { sportSettingsToHrZones } from './services/intervals/api';
 import { isAndroid } from './utils/platform';
 
+import { t, useLang } from './i18n';
 const DEFAULT_SETTINGS: UserSettings = {
   ftp: 250,
   riderWeightKg: 75,
@@ -41,6 +42,8 @@ const DEFAULT_SETTINGS: UserSettings = {
 };
 
 function MainApp() {
+  // Re-render the whole tree when the language changes.
+  useLang();
   const { credentials, athlete, isLoading, useImperial } = useApp();
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [returnTab, setReturnTab] = useState<NavTab>('activities');
@@ -152,7 +155,7 @@ function MainApp() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#090a0e] gap-3">
         <div className="w-9 h-9 border-3 border-[#00E5A3] border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-bold text-slate-400">Loading VeloLab...</span>
+        <span className="text-xs font-bold text-slate-400">{t('Loading VeloLab...')}</span>
       </div>
     );
   }
@@ -192,7 +195,7 @@ function MainApp() {
           <ActivityDetailView
             activity={selectedActivity}
             onBack={handleBackFromActivity}
-            returnTabName={returnTab === 'dashboard' ? 'Dashboard' : 'Activities'}
+            returnTabName={returnTab === 'dashboard' ? t('Dashboard') : t('Activities')}
             useImperial={useImperial}
             settings={settings}
           />

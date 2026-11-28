@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { formatElapsed } from '../../utils/activityAnalysis';
 
+import { t } from '../../i18n';
 /** One drawn sample. `low` carries the value only where the chart must mark it. */
 export interface StreamChartRow {
   /** Elapsed seconds. */
@@ -308,7 +309,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
                   </div>
                   {hasAltitudeBackground && row.alt !== null && row.alt !== undefined && (
                     <div className="text-[10px] font-semibold text-slate-300 flex items-center justify-between gap-3 border-t border-white/10 pt-1 mt-1">
-                      <span className="text-slate-400">Elevation:</span>
+                      <span className="text-slate-400">{t('Elevation:')}</span>
                       <span className="font-mono font-bold text-slate-200">{Math.round(row.alt)} m</span>
                     </div>
                   )}
@@ -394,7 +395,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             <span className="text-[10px] font-bold text-slate-400 shrink-0">({unit})</span>
             {hasAltitudeBackground && (
               <span className="hidden sm:inline-block text-[10px] font-semibold text-slate-400/80 px-2 py-0.5 rounded-full bg-white/[0.04]">
-                Elevation Bg
+                {t('Elevation Bg')}
               </span>
             )}
           </div>
@@ -412,12 +413,12 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             <button
               type="button"
               onClick={() => setIsExpanded(true)}
-              title="Expand chart"
+              title={t('Expand chart')}
               aria-label={`Expand ${title} chart`}
               className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.1] text-[10px] font-bold text-slate-300 hover:text-white transition-colors"
             >
               <Maximize2 className="w-3 h-3 text-[#00E5A3]" />
-              <span className="hidden sm:inline">Expand</span>
+              <span className="hidden sm:inline">{t('Expand')}</span>
             </button>
           </div>
         </div>
@@ -470,11 +471,11 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
               <button
                 type="button"
                 onClick={() => setIsExpanded(false)}
-                aria-label="Close expanded chart"
+                aria-label={t('Close expanded chart')}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-slate-300 hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
-                <span>Close</span>
+                <span>{t('Close')}</span>
               </button>
             </div>
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { Bluetooth, Zap, Activity, Heart, Settings, Dumbbell, ShieldCheck, Download } from 'lucide-react';
 import { BluetoothDevicesState, ParsedWorkout } from '../types';
 
+import { t } from '../i18n';
 interface HeaderProps {
   devicesState: BluetoothDevicesState;
   currentWorkout: ParsedWorkout | null;
@@ -45,10 +46,10 @@ export const Header: React.FC<HeaderProps> = ({
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-base md:text-lg font-black tracking-tight text-white">
-                Velo<span className="text-[#A8C7FA]">Pulse</span>
+                {t('Velo')}<span className="text-[#A8C7FA]">{t('Pulse')}</span>
               </span>
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#A8C7FA] bg-[#2F3037] px-2 py-0.5 rounded-full border border-[#A8C7FA]/20">
-                STUDIO
+                {t('STUDIO')}
               </span>
             </div>
           </div>
@@ -66,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Zap className={`w-3.5 h-3.5 ${devicesState.trainer.connected ? 'fill-current' : ''}`} />
-            <span>Trainer</span>
+            <span>{t('Trainer')}</span>
             {devicesState.trainer.connected && <span className="w-1.5 h-1.5 rounded-full bg-[#6DD58C] animate-pulse" />}
           </button>
 
@@ -80,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
-            <span>Cadence</span>
+            <span>{t('Cadence')}</span>
             {devicesState.cadence.connected && <span className="w-1.5 h-1.5 rounded-full bg-[#6DD58C] animate-pulse" />}
           </button>
 
@@ -94,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Heart className={`w-3.5 h-3.5 ${devicesState.heartRate.connected ? 'fill-current' : ''}`} />
-            <span>Heart Rate</span>
+            <span>{t('Heart Rate')}</span>
             {devicesState.heartRate.connected && <span className="w-1.5 h-1.5 rounded-full bg-[#6DD58C] animate-pulse" />}
           </button>
         </div>
@@ -116,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 transition-colors"
           >
             <Bluetooth className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Sensors ({connectedCount}/3)</span>
+            <span>{t('Sensors (')}{connectedCount}/3)</span>
           </button>
 
           {/* Workout Selector Button */}
@@ -130,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Dumbbell className="w-3.5 h-3.5 text-cyan-400" />
             <span className="max-w-[120px] md:max-w-[160px] truncate">
-              {currentWorkout ? currentWorkout.title : 'Workout (.zwo)'}
+              {currentWorkout ? t(currentWorkout.title) : t('Workout (.zwo)')}
             </span>
           </button>
 
@@ -139,17 +140,17 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onExportFit}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 shadow-sm shadow-emerald-500/15 transition-all"
-              title="Download or generate a .FIT file compatible with Garmin and Strava"
+              title={t('Download or generate a .FIT file compatible with Garmin and Strava')}
             >
               <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span className="hidden xs:inline sm:inline">Esporta .FIT</span>
+              <span className="hidden xs:inline sm:inline">{t('Export .FIT')}</span>
             </button>
           )}
 
           {/* Settings Button */}
           <button
             onClick={onOpenSettings}
-            title="Settings"
+            title={t('Settings')}
             className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors"
           >
             <Settings className="w-4 h-4" />

@@ -22,6 +22,7 @@ import { SleepChart } from '../charts/SleepChart';
 import { Vo2MaxChart } from '../charts/Vo2MaxChart';
 import { isAndroid } from '../../utils/platform';
 
+import { t } from '../../i18n';
 export type AnalyticsTab =
   | 'all'
   | 'fitness'
@@ -68,13 +69,13 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
   const vo2max = latest?.vo2max ?? athlete?.vo2max ?? null;
 
   const tabOptions = [
-    { id: 'fitness' as const, label: 'Fitness & Form', icon: TrendingUp, color: '#38BDF8' },
-    { id: 'power' as const, label: 'Power Curve', icon: Zap, color: '#FC5200' },
-    { id: 'hrv' as const, label: 'HRV Recovery', icon: Heart, color: '#00E5A3' },
-    { id: 'resting_hr' as const, label: 'Resting HR', icon: Activity, color: '#00B4D8' },
-    { id: 'sleep' as const, label: 'Sleep & Debt', icon: Moon, color: '#818CF8' },
-    { id: 'vo2max' as const, label: 'VO2 Max', icon: Award, color: '#A855F7' },
-    { id: 'all' as const, label: 'All Graphs', icon: Layers, color: '#FFFFFF' },
+    { id: 'fitness' as const, label: t('Fitness & Form'), icon: TrendingUp, color: '#38BDF8' },
+    { id: 'power' as const, label: t('Power Curve'), icon: Zap, color: '#FC5200' },
+    { id: 'hrv' as const, label: t('HRV Recovery'), icon: Heart, color: '#00E5A3' },
+    { id: 'resting_hr' as const, label: t('Resting HR'), icon: Activity, color: '#00B4D8' },
+    { id: 'sleep' as const, label: t('Sleep & Debt'), icon: Moon, color: '#818CF8' },
+    { id: 'vo2max' as const, label: t('VO2 Max'), icon: Award, color: '#A855F7' },
+    { id: 'all' as const, label: t('All Graphs'), icon: Layers, color: '#FFFFFF' },
   ];
 
   const isAndroidApp = isAndroid();
@@ -146,7 +147,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
           {/* Fitness Modeling Metrics (Card-Free Left-Accent Strip) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
             <MetricCard
-              label="Fitness (CTL)"
+              label={t('Fitness (CTL)')}
               value={ctl !== null ? Math.round(ctl) : '--'}
               subValue="42-day rolling base"
               icon={<TrendingUp className="w-4 h-4" />}
@@ -154,7 +155,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             />
 
             <MetricCard
-              label="Fatigue (ATL)"
+              label={t('Fatigue (ATL)')}
               value={atl !== null ? Math.round(atl) : '--'}
               subValue="7-day acute stress"
               icon={<Flame className="w-4 h-4" />}
@@ -162,15 +163,15 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             />
 
             <MetricCard
-              label="Form (TSB)"
+              label={t('Form (TSB)')}
               value={tsb === null ? '--' : tsb > 0 ? `+${tsb.toFixed(1)}` : tsb.toFixed(1)}
-              subValue={formStatus?.label ?? 'No data'}
+              subValue={formStatus?.label ?? t('No data')}
               icon={<Zap className="w-4 h-4" />}
               accentColor={formStatus?.color ?? '#94A3B8'}
             />
 
             <MetricCard
-              label="eFTP"
+              label={t('eFTP')}
               value={athlete?.ftp ? `${athlete.ftp} W` : '--'}
               subValue="Profile Threshold"
               icon={<Activity className="w-4 h-4" />}
@@ -189,11 +190,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#00B4D8]" />
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-                  Form Zones Reference (TSB = CTL − ATL)
+                  {t('Form Zones Reference (TSB = CTL − ATL)')}
                 </h4>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#00B4D8] transition-colors">
-                <span className="hidden sm:inline">{isFormZonesOpen ? 'Collapse' : 'Expand'}</span>
+                <span className="hidden sm:inline">{isFormZonesOpen ? t('Collapse') : t('Expand')}</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${
                     isFormZonesOpen ? 'rotate-180 text-[#00B4D8]' : 'text-slate-400'
@@ -205,47 +206,47 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             {isFormZonesOpen && (
               <div className="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
                 <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-                  Form measures the balance between chronic fitness and acute fatigue. It guides training volume and peaking for races:
+                  {t('Form measures the balance between chronic fitness and acute fatigue. It guides training volume and peaking for races:')}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
                   <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
                     <span className="inline-block text-[10px] font-black text-[#00E5A3] uppercase tracking-wider mb-1">
-                      +5 to +25 TSB
+                      {t('+5 to +25 TSB')}
                     </span>
-                    <strong className="text-white block font-bold">Fresh &amp; Race Ready</strong>
+                    <strong className="text-white block font-bold">{t('Fresh & Race Ready')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Supercompensation peak. Ideal for target events and races.
+                      {t('Supercompensation peak. Ideal for target events and races.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
                     <span className="inline-block text-[10px] font-black text-[#38BDF8] uppercase tracking-wider mb-1">
-                      -10 to -30 TSB
+                      {t('-10 to -30 TSB')}
                     </span>
-                    <strong className="text-white block font-bold">Optimal Training</strong>
+                    <strong className="text-white block font-bold">{t('Optimal Training')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Productive training stimulus building durable fitness base.
+                      {t('Productive training stimulus building durable fitness base.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#F59E0B]/70">
                     <span className="inline-block text-[10px] font-black text-[#F59E0B] uppercase tracking-wider mb-1">
-                      -30 to -40 TSB
+                      {t('-30 to -40 TSB')}
                     </span>
-                    <strong className="text-white block font-bold">High Fatigue</strong>
+                    <strong className="text-white block font-bold">{t('High Fatigue')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Heavy stress on capacity. Plan recovery days and nutrition.
+                      {t('Heavy stress on capacity. Plan recovery days and nutrition.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#EF4444]/70">
                     <span className="inline-block text-[10px] font-black text-[#EF4444] uppercase tracking-wider mb-1">
-                      &lt; -40 TSB
+                      {t('< -40 TSB')}
                     </span>
-                    <strong className="text-white block font-bold">Overreaching Risk</strong>
+                    <strong className="text-white block font-bold">{t('Overreaching Risk')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Danger of illness or burnout. Rest days strongly advised.
+                      {t('Danger of illness or burnout. Rest days strongly advised.')}
                     </span>
                   </div>
                 </div>
@@ -270,11 +271,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#FC5200]" />
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-                  Power Profiling &amp; Energy Systems Guide
+                  {t('Power Profiling & Energy Systems Guide')}
                 </h4>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#FC5200] transition-colors">
-                <span className="hidden sm:inline">{isPowerGuideOpen ? 'Collapse' : 'Expand'}</span>
+                <span className="hidden sm:inline">{isPowerGuideOpen ? t('Collapse') : t('Expand')}</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${
                     isPowerGuideOpen ? 'rotate-180 text-[#FC5200]' : 'text-slate-400'
@@ -286,35 +287,35 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             {isPowerGuideOpen && (
               <div className="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
                 <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-                  Your Mean Maximal Power (MMP) curve reveals physiological strengths and opportunities across metabolic systems:
+                  {t('Your Mean Maximal Power (MMP) curve reveals physiological strengths and opportunities across metabolic systems:')}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
                   <div className="pl-3.5 border-l-2 border-[#FC5200]/70">
-                    <strong className="text-[#FC5200] block font-bold">5s - 15s Neuromuscular</strong>
+                    <strong className="text-[#FC5200] block font-bold">{t('5s - 15s Neuromuscular')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Phosphocreatine system for maximum sprinting, attacks, and town-sign sprints.
+                      {t('Phosphocreatine system for maximum sprinting, attacks, and town-sign sprints.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-                    <strong className="text-[#38BDF8] block font-bold">30s - 2m Anaerobic Capacity</strong>
+                    <strong className="text-[#38BDF8] block font-bold">{t('30s - 2m Anaerobic Capacity')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Glycolytic capacity for punching up short steep bergs and closing race gaps.
+                      {t('Glycolytic capacity for punching up short steep bergs and closing race gaps.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
-                    <strong className="text-[#A855F7] block font-bold">3m - 8m Maximal Aerobic (VO2)</strong>
+                    <strong className="text-[#A855F7] block font-bold">{t('3m - 8m Maximal Aerobic (VO2)')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Cardiac stroke volume and oxygen uptake limit. Prime benchmark of pure aerobic engine.
+                      {t('Cardiac stroke volume and oxygen uptake limit. Prime benchmark of pure aerobic engine.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-                    <strong className="text-[#00E5A3] block font-bold">20m - 60m Functional Threshold</strong>
+                    <strong className="text-[#00E5A3] block font-bold">{t('20m - 60m Functional Threshold')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Maximal lactate steady state (MLSS). The critical benchmark for TT and long climbs.
+                      {t('Maximal lactate steady state (MLSS). The critical benchmark for TT and long climbs.')}
                     </span>
                   </div>
                 </div>
@@ -339,11 +340,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#00E5A3]" />
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-                  Interpreting Heart Rate Variability (rMSSD)
+                  {t('Interpreting Heart Rate Variability (rMSSD)')}
                 </h4>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#00E5A3] transition-colors">
-                <span className="hidden sm:inline">{isHrvGuideOpen ? 'Collapse' : 'Expand'}</span>
+                <span className="hidden sm:inline">{isHrvGuideOpen ? t('Collapse') : t('Expand')}</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${
                     isHrvGuideOpen ? 'rotate-180 text-[#00E5A3]' : 'text-slate-400'
@@ -355,28 +356,28 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             {isHrvGuideOpen && (
               <div className="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
                 <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-                  HRV measures time micro-variations between heartbeats. Higher variability reflects healthy parasympathetic (rest &amp; digest) dominance, while lower values reflect sympathetic (fight or flight) stress:
+                  {t('HRV measures time micro-variations between heartbeats. Higher variability reflects healthy parasympathetic (rest & digest) dominance, while lower values reflect sympathetic (fight or flight) stress:')}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
                   <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-                    <strong className="text-[#00E5A3] block font-bold">Balanced Inside Baseline</strong>
+                    <strong className="text-[#00E5A3] block font-bold">{t('Balanced Inside Baseline')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Nervous system is responsive and recovered. Full capacity for hard intervals or heavy volume.
+                      {t('Nervous system is responsive and recovered. Full capacity for hard intervals or heavy volume.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#F59E0B]/70">
-                    <strong className="text-[#F59E0B] block font-bold">Suppressed Below Baseline</strong>
+                    <strong className="text-[#F59E0B] block font-bold">{t('Suppressed Below Baseline')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Accumulated fatigue, poor sleep, travel, or immune defense. Scale back intensity to Zone 1/2.
+                      {t('Accumulated fatigue, poor sleep, travel, or immune defense. Scale back intensity to Zone 1/2.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-                    <strong className="text-[#38BDF8] block font-bold">Atypically Elevated</strong>
+                    <strong className="text-[#38BDF8] block font-bold">{t('Atypically Elevated')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Hyper-recovery response often following extreme strain or taper. Pair with subjective feel.
+                      {t('Hyper-recovery response often following extreme strain or taper. Pair with subjective feel.')}
                     </span>
                   </div>
                 </div>
@@ -401,11 +402,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#00B4D8]" />
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-                  Resting Pulse as a Biomarker
+                  {t('Resting Pulse as a Biomarker')}
                 </h4>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#00B4D8] transition-colors">
-                <span className="hidden sm:inline">{isRestingHrGuideOpen ? 'Collapse' : 'Expand'}</span>
+                <span className="hidden sm:inline">{isRestingHrGuideOpen ? t('Collapse') : t('Expand')}</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${
                     isRestingHrGuideOpen ? 'rotate-180 text-[#00B4D8]' : 'text-slate-400'
@@ -417,7 +418,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             {isRestingHrGuideOpen && (
               <div className="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
                 <p className="text-xs text-slate-400 leading-relaxed pl-3.5 border-l-2 border-[#00B4D8]/60 max-w-3xl">
-                  Your resting heart rate reflects cardiac chamber volume and stroke efficiency. A steady or downward trend confirms positive cardiovascular adaptations from training volume, whereas an acute spike of +4 bpm or more is the earliest indicator of systemic fatigue or impending illness.
+                  {t('Your resting heart rate reflects cardiac chamber volume and stroke efficiency. A steady or downward trend confirms positive cardiovascular adaptations from training volume, whereas an acute spike of +4 bpm or more is the earliest indicator of systemic fatigue or impending illness.')}
                 </p>
               </div>
             )}
@@ -440,11 +441,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#818CF8]" />
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-                  Sleep Debt &amp; Athletic Restoration
+                  {t('Sleep Debt & Athletic Restoration')}
                 </h4>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#818CF8] transition-colors">
-                <span className="hidden sm:inline">{isSleepGuideOpen ? 'Collapse' : 'Expand'}</span>
+                <span className="hidden sm:inline">{isSleepGuideOpen ? t('Collapse') : t('Expand')}</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${
                     isSleepGuideOpen ? 'rotate-180 text-[#818CF8]' : 'text-slate-400'
@@ -456,28 +457,28 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             {isSleepGuideOpen && (
               <div className="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
                 <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-                  During deep slow-wave sleep, human growth hormone (HGH) releases to rebuild muscle fibers and clear neural metabolic waste:
+                  {t('During deep slow-wave sleep, human growth hormone (HGH) releases to rebuild muscle fibers and clear neural metabolic waste:')}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
                   <div className="pl-3.5 border-l-2 border-[#818CF8]/70">
                     <strong className="text-white block font-bold">7h 30m - 9h 00m</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Target duration for endurance athletes maintaining high training loads.
+                      {t('Target duration for endurance athletes maintaining high training loads.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-                    <strong className="text-white block font-bold">Consistent Bedtimes</strong>
+                    <strong className="text-white block font-bold">{t('Consistent Bedtimes')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Regular circadian rhythm improves sleep efficiency by up to 18%.
+                      {t('Regular circadian rhythm improves sleep efficiency by up to 18%.')}
                     </span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-                    <strong className="text-white block font-bold">Sleep Debt Elimination</strong>
+                    <strong className="text-white block font-bold">{t('Sleep Debt Elimination')}</strong>
                     <span className="text-slate-400 text-[11px] block mt-1">
-                      Keep weekly deficit under 60 minutes to maintain peak cognitive and physical reaction time.
+                      {t('Keep weekly deficit under 60 minutes to maintain peak cognitive and physical reaction time.')}
                     </span>
                   </div>
                 </div>
@@ -502,11 +503,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#A855F7]" />
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-                  Aerobic Capacity Classification (ml/kg/min)
+                  {t('Aerobic Capacity Classification (ml/kg/min)')}
                 </h4>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#A855F7] transition-colors">
-                <span className="hidden sm:inline">{isVo2MaxGuideOpen ? 'Collapse' : 'Expand'}</span>
+                <span className="hidden sm:inline">{isVo2MaxGuideOpen ? t('Collapse') : t('Expand')}</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${
                     isVo2MaxGuideOpen ? 'rotate-180 text-[#A855F7]' : 'text-slate-400'
@@ -518,32 +519,32 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             {isVo2MaxGuideOpen && (
               <div className="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
                 <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-                  VO2 Max measures the maximum milliliters of oxygen your body can utilize per kilogram of body weight per minute:
+                  {t('VO2 Max measures the maximum milliliters of oxygen your body can utilize per kilogram of body weight per minute:')}
                 </p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
                   <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
-                    <span className="text-[#A855F7] font-black block">56+ ml/kg/min</span>
-                    <strong className="text-white block font-bold mt-1">Superior</strong>
-                    <span className="text-slate-400 text-[10px] block mt-0.5">Top 5% competitive tier</span>
+                    <span className="text-[#A855F7] font-black block">{t('56+ ml/kg/min')}</span>
+                    <strong className="text-white block font-bold mt-1">{t('Superior')}</strong>
+                    <span className="text-slate-400 text-[10px] block mt-0.5">{t('Top 5% competitive tier')}</span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-                    <span className="text-[#00E5A3] font-black block">50 - 55 ml/kg/min</span>
-                    <strong className="text-white block font-bold mt-1">Excellent</strong>
-                    <span className="text-slate-400 text-[10px] block mt-0.5">High amateur endurance</span>
+                    <span className="text-[#00E5A3] font-black block">{t('50 - 55 ml/kg/min')}</span>
+                    <strong className="text-white block font-bold mt-1">{t('Excellent')}</strong>
+                    <span className="text-slate-400 text-[10px] block mt-0.5">{t('High amateur endurance')}</span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-                    <span className="text-[#38BDF8] font-black block">44 - 49 ml/kg/min</span>
-                    <strong className="text-white block font-bold mt-1">Good</strong>
-                    <span className="text-slate-400 text-[10px] block mt-0.5">Above average athlete</span>
+                    <span className="text-[#38BDF8] font-black block">{t('44 - 49 ml/kg/min')}</span>
+                    <strong className="text-white block font-bold mt-1">{t('Good')}</strong>
+                    <span className="text-slate-400 text-[10px] block mt-0.5">{t('Above average athlete')}</span>
                   </div>
 
                   <div className="pl-3.5 border-l-2 border-[#F59E0B]/70">
-                    <span className="text-[#F59E0B] font-black block">&lt; 44 ml/kg/min</span>
-                    <strong className="text-white block font-bold mt-1">Fair</strong>
-                    <span className="text-slate-400 text-[10px] block mt-0.5">Baseline aerobic fitness</span>
+                    <span className="text-[#F59E0B] font-black block">{t('< 44 ml/kg/min')}</span>
+                    <strong className="text-white block font-bold mt-1">{t('Fair')}</strong>
+                    <span className="text-slate-400 text-[10px] block mt-0.5">{t('Baseline aerobic fitness')}</span>
                   </div>
                 </div>
               </div>
@@ -561,10 +562,10 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
           aria-expanded={isWellnessHistoryOpen}
         >
           <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-            Daily Wellness &amp; Biometrics Log History ({sortedWellness.length} records)
+            {t('Daily Wellness & Biometrics Log History (')}{sortedWellness.length} {t('records)')}
           </h4>
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#00E5A3] transition-colors">
-            <span className="hidden sm:inline">{isWellnessHistoryOpen ? 'Collapse' : 'Expand'}</span>
+            <span className="hidden sm:inline">{isWellnessHistoryOpen ? t('Collapse') : t('Expand')}</span>
             <ChevronDown
               className={`w-4 h-4 transition-transform duration-200 ${
                 isWellnessHistoryOpen ? 'rotate-180 text-[#00E5A3]' : 'text-slate-400'
@@ -578,15 +579,15 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
             <table className="w-full text-xs text-left">
               <thead className="text-slate-400 uppercase text-[10px] font-bold border-b border-white/10">
                 <tr>
-                  <th className="py-2.5 px-3">Date</th>
-                  <th className="py-2.5 px-3">Fitness (CTL)</th>
-                  <th className="py-2.5 px-3">Fatigue (ATL)</th>
-                  <th className="py-2.5 px-3">Form (TSB)</th>
-                  <th className="py-2.5 px-3">HRV</th>
-                  <th className="py-2.5 px-3">Sleep</th>
-                  <th className="py-2.5 px-3">Sleep Score</th>
-                  <th className="py-2.5 px-3">Rest HR</th>
-                  <th className="py-2.5 px-3">VO2 Max</th>
+                  <th className="py-2.5 px-3">{t('Date')}</th>
+                  <th className="py-2.5 px-3">{t('Fitness (CTL)')}</th>
+                  <th className="py-2.5 px-3">{t('Fatigue (ATL)')}</th>
+                  <th className="py-2.5 px-3">{t('Form (TSB)')}</th>
+                  <th className="py-2.5 px-3">{t('HRV')}</th>
+                  <th className="py-2.5 px-3">{t('Sleep')}</th>
+                  <th className="py-2.5 px-3">{t('Sleep Score')}</th>
+                  <th className="py-2.5 px-3">{t('Rest HR')}</th>
+                  <th className="py-2.5 px-3">{t('VO2 Max')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">

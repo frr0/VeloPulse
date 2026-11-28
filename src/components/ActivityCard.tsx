@@ -11,6 +11,7 @@ import {
   formatWatts,
 } from '../utils/formatters';
 
+import { t } from '../i18n';
 interface ActivityCardProps {
   activity: Activity;
   useImperial?: boolean;
@@ -30,24 +31,24 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
 
   let SportIcon = ActivityIcon;
   let sportColor = '#FC5200';
-  let sportLabel = 'Workout';
+  let sportLabel = t('Workout');
 
   if (isRide) {
     SportIcon = Bike;
     sportColor = '#FC5200';
-    sportLabel = 'Cycling';
+    sportLabel = t('Cycling');
   } else if (isRun) {
     SportIcon = Footprints;
     sportColor = '#00E5A3';
-    sportLabel = 'Running';
+    sportLabel = t('Running');
   } else if (isSwim) {
     SportIcon = Waves;
     sportColor = '#00B4D8';
-    sportLabel = 'Swimming';
+    sportLabel = t('Swimming');
   } else if (isGym) {
     SportIcon = Dumbbell;
     sportColor = '#8B5CF6';
-    sportLabel = 'Strength';
+    sportLabel = t('Strength');
   }
 
   return (
@@ -69,7 +70,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
             {activity.name}
           </h4>
           <span className="text-xs text-[#989dab] font-mono shrink-0 hidden sm:inline">
-            &middot; {formatDateRelative(activity.start_date_local)}
+            {t('·')} {formatDateRelative(activity.start_date_local)}
           </span>
         </div>
 
@@ -80,7 +81,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
               <span className="text-sm font-black text-[#FC5200]">
                 {Math.round(activity.icu_training_load)}
               </span>
-              <span className="text-[10px] font-bold text-[#989dab] uppercase">TSS</span>
+              <span className="text-[10px] font-bold text-[#989dab] uppercase">{t('TSS')}</span>
             </div>
           )}
           <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#00E5A3] group-hover:translate-x-0.5 transition-all" />
@@ -92,13 +93,13 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
         <span className="sm:hidden text-[11px]">{formatDateRelative(activity.start_date_local)}</span>
         {activity.distance ? (
           <span>
-            <span className="text-[10px] uppercase mr-1.5">Dist</span>
+            <span className="text-[10px] uppercase mr-1.5">{t('Dist')}</span>
             <strong className="text-white font-bold">{formatDistance(activity.distance, useImperial)}</strong>
           </span>
         ) : null}
 
         <span>
-          <span className="text-[10px] uppercase mr-1.5">Time</span>
+          <span className="text-[10px] uppercase mr-1.5">{t('Time')}</span>
           <strong className="text-white font-bold">
             {formatDuration(activity.moving_time || activity.elapsed_time)}
           </strong>
@@ -106,24 +107,24 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
 
         {activity.average_watts ? (
           <span>
-            <span className="text-[10px] uppercase mr-1.5">Avg</span>
+            <span className="text-[10px] uppercase mr-1.5">{t('Avg')}</span>
             <strong className="text-white font-bold">{formatWatts(activity.average_watts)}</strong>
           </span>
         ) : isRun && activity.average_speed ? (
           <span>
-            <span className="text-[10px] uppercase mr-1.5">Pace</span>
+            <span className="text-[10px] uppercase mr-1.5">{t('Pace')}</span>
             <strong className="text-white font-bold">{formatPace(activity.average_speed, useImperial)}</strong>
           </span>
         ) : activity.average_speed ? (
           <span>
-            <span className="text-[10px] uppercase mr-1.5">Speed</span>
+            <span className="text-[10px] uppercase mr-1.5">{t('Speed')}</span>
             <strong className="text-white font-bold">{formatSpeed(activity.average_speed, useImperial)}</strong>
           </span>
         ) : null}
 
         {activity.average_heartrate ? (
           <span>
-            <span className="text-[10px] uppercase mr-1.5">HR</span>
+            <span className="text-[10px] uppercase mr-1.5">{t('HR')}</span>
             <strong className="text-white font-bold">{formatHeartRate(activity.average_heartrate)}</strong>
           </span>
         ) : null}
@@ -136,7 +137,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
 
         {activity.icu_intensity ? (
           <span className="hidden md:inline text-amber-400/90 font-semibold">
-            IF {(activity.icu_intensity > 2 ? activity.icu_intensity / 100 : activity.icu_intensity).toFixed(2)}
+            {t('IF')} {(activity.icu_intensity > 2 ? activity.icu_intensity / 100 : activity.icu_intensity).toFixed(2)}
           </span>
         ) : null}
       </div>

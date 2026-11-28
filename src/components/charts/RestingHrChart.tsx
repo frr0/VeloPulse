@@ -15,6 +15,7 @@ import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
+import { t, getLang } from '../../i18n';
 interface RestingHrChartProps {
   data: Wellness[];
   defaultRHR?: number | null;
@@ -81,14 +82,14 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
     let alert = null;
     if (latestVal > latest7d + 3) {
       alert = {
-        title: 'Elevated Resting HR',
-        message: 'Elevated by +3 bpm or more above 7-day average.',
+        title: t('Elevated Resting HR'),
+        message: t('Elevated by +3 bpm or more above 7-day average.'),
         color: '#F59E0B',
       };
     } else if (latestVal <= min + 1) {
       alert = {
-        title: 'Deep Recovery',
-        message: 'Near period low. Cardiovascular efficiency is primed.',
+        title: t('Deep Recovery'),
+        message: t('Near period low. Cardiovascular efficiency is primed.'),
         color: '#00E5A3',
       };
     }
@@ -100,7 +101,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       overallAvg: mean,
       rhrAlert: alert,
     };
-  }, [chartData, defaultRHR]);
+  }, [chartData, defaultRHR, getLang()]);
 
   const isAndroidApp = isAndroid();
 
@@ -111,14 +112,14 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold tracking-[0.14em] text-[#00B4D8] uppercase">
-              Cardiovascular Efficiency
+              {t('Cardiovascular Efficiency')}
             </span>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#00B4D8]/15 text-[#00B4D8]">
-              Resting Heart Rate
+              {t('Resting Heart Rate')}
             </span>
           </div>
           <h3 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
-            Daily Resting Pulse &amp; 7-Day Baseline Trend
+            {t('Daily Resting Pulse & 7-Day Baseline Trend')}
           </h3>
         </div>
 
@@ -147,56 +148,56 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mb-6">
           <div className="pl-3.5 border-l-2 border-[#00B4D8]/70">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              Latest Pulse
+              {t('Latest Pulse')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-white tabular-nums">
                 {latestRhr !== null ? latestRhr : '--'}
               </span>
-              {latestRhr !== null && <span className="text-xs text-slate-400 font-bold">bpm</span>}
+              {latestRhr !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
             </div>
             <span className="text-[11px] text-[#00B4D8] font-semibold">
-              {chartData.length > 0 ? 'Morning waking pulse' : latestRhr !== null ? 'Profile value' : 'No data'}
+              {chartData.length > 0 ? t('Morning waking pulse') : latestRhr !== null ? t('Profile value') : t('No data')}
             </span>
           </div>
 
           <div className="pl-3.5 border-l-2 border-[#38BDF8]/60">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              7-Day Rolling Avg
+              {t('7-Day Rolling Avg')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-[#00B4D8] tabular-nums">
                 {avg7d !== null ? avg7d : '--'}
               </span>
-              {avg7d !== null && <span className="text-xs text-slate-400 font-bold">bpm</span>}
+              {avg7d !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
             </div>
-            <span className="text-[11px] text-slate-400 font-medium">Smoothed baseline</span>
+            <span className="text-[11px] text-slate-400 font-medium">{t('Smoothed baseline')}</span>
           </div>
 
           <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              Lowest Recorded
+              {t('Lowest Recorded')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-[#00E5A3] tabular-nums">
                 {lowestRhr !== null ? lowestRhr : '--'}
               </span>
-              {lowestRhr !== null && <span className="text-xs text-slate-400 font-bold">bpm</span>}
+              {lowestRhr !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
             </div>
-            <span className="text-[11px] text-slate-400 font-medium">Period minimum</span>
+            <span className="text-[11px] text-slate-400 font-medium">{t('Period minimum')}</span>
           </div>
 
           <div className="pl-3.5 border-l-2 border-white/25">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              Period Average
+              {t('Period Average')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-white tabular-nums">
                 {overallAvg !== null ? overallAvg : '--'}
               </span>
-              {overallAvg !== null && <span className="text-xs text-slate-400 font-bold">bpm</span>}
+              {overallAvg !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
             </div>
-            <span className="text-[11px] text-slate-400 font-medium">{range}-day mean</span>
+            <span className="text-[11px] text-slate-400 font-medium">{range}{t('-day mean')}</span>
           </div>
         </div>
       )}
@@ -257,12 +258,12 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                         </div>
                         <div className="space-y-1">
                           <div className="flex justify-between gap-4 text-[#00B4D8]">
-                            <span>Resting HR:</span>
-                            <strong className="text-white">{d.restingHR} bpm</strong>
+                            <span>{t('Resting HR:')}</span>
+                            <strong className="text-white">{d.restingHR} {t('bpm')}</strong>
                           </div>
                           <div className="flex justify-between gap-4 text-slate-300">
-                            <span>7-Day Average:</span>
-                            <strong className="text-white">{d.rhr7d} bpm</strong>
+                            <span>{t('7-Day Average:')}</span>
+                            <strong className="text-white">{d.rhr7d} {t('bpm')}</strong>
                           </div>
                         </div>
                       </div>
@@ -295,9 +296,9 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <Activity className="w-5 h-5 text-slate-500" />
-            <span className="text-sm font-bold text-white">No Resting HR data available</span>
+            <span className="text-sm font-bold text-white">{t('No Resting HR data available')}</span>
             <span className="text-xs text-slate-400 max-w-md">
-              No daily Resting HR values were found in your synced wellness history.
+              {t('No daily Resting HR values were found in your synced wellness history.')}
             </span>
           </div>
         )}
@@ -308,7 +309,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
         <div className="mt-3 pt-3 border-t border-white/5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Range:
+              {t('Range:')}
             </span>
             <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
               {(['14', '30', '90'] as RangeOption[]).map((r) => (
@@ -330,54 +331,54 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                Latest Pulse
+                {t('Latest Pulse')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-lg font-black text-white">
                   {latestRhr !== null ? latestRhr : '--'}
                 </span>
-                {latestRhr !== null && <span className="text-[10px] text-slate-400 font-bold">bpm</span>}
+                {latestRhr !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
               </div>
-              <span className="text-[10px] text-[#00B4D8] font-semibold">Morning</span>
+              <span className="text-[10px] text-[#00B4D8] font-semibold">{t('Morning')}</span>
             </div>
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                7-Day Avg
+                {t('7-Day Avg')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-lg font-black text-[#00B4D8]">
                   {avg7d !== null ? avg7d : '--'}
                 </span>
-                {avg7d !== null && <span className="text-[10px] text-slate-400 font-bold">bpm</span>}
+                {avg7d !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
               </div>
-              <span className="text-[10px] text-slate-400 font-medium">Smoothed</span>
+              <span className="text-[10px] text-slate-400 font-medium">{t('Smoothed')}</span>
             </div>
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                Lowest
+                {t('Lowest')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-lg font-black text-[#00E5A3]">
                   {lowestRhr !== null ? lowestRhr : '--'}
                 </span>
-                {lowestRhr !== null && <span className="text-[10px] text-slate-400 font-bold">bpm</span>}
+                {lowestRhr !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
               </div>
-              <span className="text-[10px] text-slate-400">Minimum</span>
+              <span className="text-[10px] text-slate-400">{t('Minimum')}</span>
             </div>
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                Period Mean
+                {t('Period Mean')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-lg font-black text-white">
                   {overallAvg !== null ? overallAvg : '--'}
                 </span>
-                {overallAvg !== null && <span className="text-[10px] text-slate-400 font-bold">bpm</span>}
+                {overallAvg !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
               </div>
-              <span className="text-[10px] text-slate-400">{range}d Avg</span>
+              <span className="text-[10px] text-slate-400">{range}{t('d Avg')}</span>
             </div>
           </div>
         </div>
@@ -392,15 +393,15 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 </strong>
               ) : lowestRhr !== null ? (
                 <span>
-                  Resting pulse is steady within range ({lowestRhr}–{lowestRhr + 6} bpm)
+                  {t('Resting pulse is steady within range (')}{lowestRhr}–{lowestRhr + 6} {t('bpm)')}
                 </span>
               ) : (
-                <span>No daily Resting HR data recorded</span>
+                <span>{t('No daily Resting HR data recorded')}</span>
               )}
             </span>
           </div>
           <span className="text-slate-500 text-[11px]">
-            Recorded Resting HR values from your wellness log
+            {t('Recorded Resting HR values from your wellness log')}
           </span>
         </div>
       )}

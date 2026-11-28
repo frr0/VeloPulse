@@ -16,6 +16,7 @@ import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
+import { t } from '../../i18n';
 interface SleepChartProps {
   data: Wellness[];
 }
@@ -209,22 +210,22 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold tracking-[0.14em] text-[#818CF8] uppercase">
-              Sleep &amp; Recovery
+              {t('Sleep & Recovery')}
             </span>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#818CF8]/15 text-[#818CF8]">
               {effectiveTab === 'duration'
-                ? 'Duration & Sleep Debt'
+                ? t('Duration & Sleep Debt')
                 : effectiveTab === 'score'
-                ? 'Sleep Quality Score'
-                : 'Sleep Stages'}
+                ? t('Sleep Quality Score')
+                : t('Sleep Stages')}
             </span>
           </div>
           <h3 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
             {effectiveTab === 'duration'
-              ? 'Nightly Sleep Duration vs 8-Hour Target'
+              ? t('Nightly Sleep Duration vs 8-Hour Target')
               : effectiveTab === 'score'
-              ? 'Restoration & Physiological Sleep Quality %'
-              : 'Recorded Sleep Stages Breakdown'}
+              ? t('Restoration & Physiological Sleep Quality %')
+              : t('Recorded Sleep Stages Breakdown')}
           </h3>
         </div>
 
@@ -240,7 +241,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Duration
+                {t('Duration')}
               </button>
               <button
                 onClick={() => setActiveTab('score')}
@@ -250,7 +251,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Score %
+                {t('Score %')}
               </button>
               {hasRealStagesData && (
                 <button
@@ -261,7 +262,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Stages
+                  {t('Stages')}
                 </button>
               )}
             </div>
@@ -292,7 +293,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mb-6">
           <div className="pl-3.5 border-l-2 border-[#818CF8]/70">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              Latest Night
+              {t('Latest Night')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-white tabular-nums">
@@ -305,26 +306,26 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </div>
             <span className="text-[11px] text-[#818CF8] font-semibold">
               {effectiveTab === 'score'
-                ? latestHours ?? 'No duration'
+                ? latestHours ?? t('No duration')
                 : latestScore !== null
                 ? `${latestScore}% Quality`
-                : 'No score recorded'}
+                : t('No score recorded')}
             </span>
           </div>
 
           <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              7-Day Avg Duration
+              {t('7-Day Avg Duration')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-[#00E5A3] tabular-nums">{avgHours ?? '--'}</span>
             </div>
-            <span className="text-[11px] text-slate-400 font-medium">Optimal 7h–9h target</span>
+            <span className="text-[11px] text-slate-400 font-medium">{t('Optimal 7h–9h target')}</span>
           </div>
 
           <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              7-Day Avg Score
+              {t('7-Day Avg Score')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-2xl font-black text-[#38BDF8] tabular-nums">
@@ -332,13 +333,13 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               </span>
             </div>
             <span className="text-[11px] text-slate-400 font-medium">
-              {avgScore === null ? 'No score data' : avgScore >= 80 ? 'Optimal recovery' : 'Recorded average'}
+              {avgScore === null ? t('No score data') : avgScore >= 80 ? t('Optimal recovery') : t('Recorded average')}
             </span>
           </div>
 
           <div className="pl-3.5 border-l-2 border-white/25">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              7-Day Sleep Debt
+              {t('7-Day Sleep Debt')}
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span
@@ -361,10 +362,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </div>
             <span className="text-[11px] text-slate-400 font-medium">
               {sleepDebtMinutes === null
-                ? 'vs 8h target'
+                ? t('vs 8h target')
                 : sleepDebtMinutes >= 0
-                ? 'Surplus ahead of target'
-                : 'Deficit vs 8h target'}
+                ? t('Surplus ahead of target')
+                : t('Deficit vs 8h target')}
             </span>
           </div>
         </div>
@@ -378,7 +379,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             <div>
               <div className="flex items-center justify-between mb-1.5 px-0.5">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Select night:
+                  {t('Select night:')}
                 </span>
                 <span className="text-[10px] text-[#818CF8] font-semibold">
                   {currentNight.id}
@@ -411,21 +412,21 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Night of {currentNight.id}
+                    {t('Night of')} {currentNight.id}
                   </span>
                   <div className="flex items-baseline gap-2 mt-0.5">
                     <span className="text-xl font-black text-white">
                       {currentNight.hoursFormatted ?? '--'}
                     </span>
                     <span className="text-xs text-slate-400 font-medium">
-                      in bed: {currentNight.stages.totalBedFormatted}
+                      {t('in bed:')} {currentNight.stages.totalBedFormatted}
                     </span>
                   </div>
                 </div>
 
                 {currentNight.score !== null && (
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-400">Score:</span>
+                    <span className="text-xs font-bold text-slate-400">{t('Score:')}</span>
                     <span
                       className="px-2.5 py-0.5 rounded-full text-xs font-black"
                       style={{
@@ -467,16 +468,16 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
 
                 <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1.5 px-0.5">
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#3B82F6]" /> Deep
+                    <span className="w-2 h-2 rounded-full bg-[#3B82F6]" /> {t('Deep')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#A855F7]" /> REM
+                    <span className="w-2 h-2 rounded-full bg-[#A855F7]" /> {t('REM')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#38BDF8]" /> Light
+                    <span className="w-2 h-2 rounded-full bg-[#38BDF8]" /> {t('Light')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#F59E0B]" /> Awake
+                    <span className="w-2 h-2 rounded-full bg-[#F59E0B]" /> {t('Awake')}
                   </span>
                 </div>
               </div>
@@ -485,7 +486,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#A855F7]/25">
                   <span className="text-[9px] font-extrabold text-[#A855F7] uppercase tracking-wider block">
-                    REM Sleep
+                    {t('REM Sleep')}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-base font-black text-white">
@@ -499,7 +500,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
 
                 <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#3B82F6]/25">
                   <span className="text-[9px] font-extrabold text-[#3B82F6] uppercase tracking-wider block">
-                    Deep Sleep
+                    {t('Deep Sleep')}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-base font-black text-white">
@@ -513,7 +514,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
 
                 <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#38BDF8]/25">
                   <span className="text-[9px] font-extrabold text-[#38BDF8] uppercase tracking-wider block">
-                    Light Sleep
+                    {t('Light Sleep')}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-base font-black text-white">
@@ -527,7 +528,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
 
                 <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#F59E0B]/25">
                   <span className="text-[9px] font-extrabold text-[#F59E0B] uppercase tracking-wider block">
-                    Awake Time
+                    {t('Awake Time')}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-base font-black text-white">
@@ -587,10 +588,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                             <div className="font-bold text-white border-b border-white/10 pb-1 mb-1">
                               {d.id}
                             </div>
-                            <div className="text-[#3B82F6]">Deep: {d.deep}h</div>
-                            <div className="text-[#A855F7]">REM: {d.rem}h</div>
-                            <div className="text-[#38BDF8]">Light: {d.light}h</div>
-                            <div className="text-[#F59E0B]">Awake: {d.awake}h</div>
+                            <div className="text-[#3B82F6]">{t('Deep:')} {d.deep}h</div>
+                            <div className="text-[#A855F7]">{t('REM:')} {d.rem}h</div>
+                            <div className="text-[#38BDF8]">{t('Light:')} {d.light}h</div>
+                            <div className="text-[#F59E0B]">{t('Awake:')} {d.awake}h</div>
                           </div>
                         );
                       }
@@ -608,9 +609,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         ) : (
           <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'} flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6`}>
             <Moon className="w-5 h-5 text-slate-500" />
-            <span className="text-sm font-bold text-white">Sleep stages not available</span>
+            <span className="text-sm font-bold text-white">{t('Sleep stages not available')}</span>
             <span className="text-xs text-slate-400 max-w-md">
-              Synced wellness data does not include recorded sleep stages (Deep, REM, Light, Awake).
+              {t('Synced wellness data does not include recorded sleep stages (Deep, REM, Light, Awake).')}
             </span>
           </div>
         )
@@ -679,17 +680,17 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                             </div>
                             <div className="space-y-1">
                               <div className="flex justify-between gap-4 text-[#818CF8]">
-                                <span>Sleep Duration:</span>
+                                <span>{t('Sleep Duration:')}</span>
                                 <strong className="text-white">{d.hoursFormatted}</strong>
                               </div>
                               {d.score !== null && (
                                 <div className="flex justify-between gap-4 text-[#00E5A3]">
-                                  <span>Sleep Score:</span>
+                                  <span>{t('Sleep Score:')}</span>
                                   <strong className="text-white">{d.score}%</strong>
                                 </div>
                               )}
                               <div className="flex justify-between gap-4 text-slate-400">
-                                <span>vs 8h Target:</span>
+                                <span>{t('vs 8h Target:')}</span>
                                 <span
                                   style={{
                                     color: d.hours >= 8 ? '#00E5A3' : '#F59E0B',
@@ -718,9 +719,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
                 <Moon className="w-5 h-5 text-slate-500" />
-                <span className="text-sm font-bold text-white">No sleep duration data</span>
+                <span className="text-sm font-bold text-white">{t('No sleep duration data')}</span>
                 <span className="text-xs text-slate-400 max-w-md">
-                  No recorded sleep duration values were found in your synced wellness history.
+                  {t('No recorded sleep duration values were found in your synced wellness history.')}
                 </span>
               </div>
             )
@@ -785,12 +786,12 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                           </div>
                           <div className="space-y-1">
                             <div className="flex justify-between gap-4 text-[#00E5A3]">
-                              <span>Sleep Score:</span>
+                              <span>{t('Sleep Score:')}</span>
                               <strong className="text-white">{d.score}%</strong>
                             </div>
                             {d.hoursFormatted && (
                               <div className="flex justify-between gap-4 text-slate-300">
-                                <span>Duration:</span>
+                                <span>{t('Duration:')}</span>
                                 <strong className="text-white">{d.hoursFormatted}</strong>
                               </div>
                             )}
@@ -812,9 +813,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
               <Moon className="w-5 h-5 text-slate-500" />
-              <span className="text-sm font-bold text-white">No sleep score data</span>
+              <span className="text-sm font-bold text-white">{t('No sleep score data')}</span>
               <span className="text-xs text-slate-400 max-w-md">
-                No recorded sleep quality scores were found in your synced wellness history.
+                {t('No recorded sleep quality scores were found in your synced wellness history.')}
               </span>
             </div>
           )}
@@ -834,7 +835,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Duration
+                {t('Duration')}
               </button>
               <button
                 onClick={() => setActiveTab('score')}
@@ -844,7 +845,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Score
+                {t('Score')}
               </button>
               {hasRealStagesData && (
                 <button
@@ -855,7 +856,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Stages
+                  {t('Stages')}
                 </button>
               )}
             </div>
@@ -880,7 +881,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
           <div className="grid grid-cols-2 gap-2">
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                Latest Night
+                {t('Latest Night')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-lg font-black text-white">
@@ -902,17 +903,17 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                7-Day Avg Duration
+                {t('7-Day Avg Duration')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-lg font-black text-[#00E5A3]">{avgHours ?? '--'}</span>
               </div>
-              <span className="text-[10px] text-slate-400">Target 7–9h</span>
+              <span className="text-[10px] text-slate-400">{t('Target 7–9h')}</span>
             </div>
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                7-Day Avg Score
+                {t('7-Day Avg Score')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-lg font-black text-[#38BDF8]">
@@ -920,13 +921,13 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 </span>
               </div>
               <span className="text-[10px] text-slate-400 font-medium">
-                {avgScore === null ? '--' : avgScore >= 80 ? 'Optimal' : 'Average'}
+                {avgScore === null ? '--' : avgScore >= 80 ? t('Optimal') : t('Average')}
               </span>
             </div>
 
             <div className="pl-3 border-l-2 border-white/15">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                7-Day Sleep Debt
+                {t('7-Day Sleep Debt')}
               </span>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span
@@ -949,10 +950,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               </div>
               <span className="text-[10px] text-slate-400 truncate block">
                 {sleepDebtMinutes === null
-                  ? 'No data'
+                  ? t('No data')
                   : sleepDebtMinutes >= 0
-                  ? 'Surplus'
-                  : 'Deficit'}
+                  ? t('Surplus')
+                  : t('Deficit')}
               </span>
             </div>
           </div>
@@ -962,20 +963,20 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#00E5A3]" />
-              <span>Optimal (85%+)</span>
+              <span>{t('Optimal (85%+)')}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
-              <span>Good (70–84%)</span>
+              <span>{t('Good (70–84%)')}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
-              <span>Fair (&lt;70%)</span>
+              <span>{t('Fair (<70%)')}</span>
             </div>
           </div>
           <div className="flex items-center gap-1 text-slate-500 text-[11px]">
             <Moon className="w-3.5 h-3.5 text-[#818CF8]" />
-            <span>Recorded sleep data from your wellness log</span>
+            <span>{t('Recorded sleep data from your wellness log')}</span>
           </div>
         </div>
       )}

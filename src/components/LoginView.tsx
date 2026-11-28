@@ -1,18 +1,41 @@
-import {
-  Activity,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Key,
-  Lock,
-  Mail,
-  ShieldCheck,
-  Sparkles,
-  User,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { t } from '../i18n';
+import { LanguageToggle } from './LanguageToggle';
 
+const INPUT =
+  'w-full bg-transparent border-0 border-b border-white/15 focus:border-[#00E5A3] focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-[#5d6270] transition-colors';
+const LABEL = 'block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7d8291]';
+
+const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
+  <label className="block">
+    <span className="flex items-baseline justify-between gap-3">
+      <span className={LABEL}>{label}</span>
+      {hint && <span className="text-[11px] text-[#5d6270]">{hint}</span>}
+    </span>
+    {children}
+  </label>
+);
+
+const Logo: React.FC = () => (
+  <span className="inline-flex items-center gap-2">
+    <svg
+      viewBox="0 0 24 24"
+      className="w-7 h-7"
+      fill="none"
+      stroke="#F1F5F9"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 6.5L12 18.5L19.5 6.5" />
+      <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
+    </svg>
+    <span className="text-lg font-extrabold tracking-tight text-white">VeloLab</span>
+  </span>
+);
 export const LoginView: React.FC = () => {
   const {
     isSupabaseMode,
@@ -54,11 +77,11 @@ export const LoginView: React.FC = () => {
     clearError();
 
     if (!email.trim() || !password) {
-      setLocalError('Please enter your email and password.');
+      setLocalError(t('Please enter your email and password.'));
       return;
     }
     if (authTab === 'signup' && password.length < 6) {
-      setLocalError('Password must be at least 6 characters.');
+      setLocalError(t('Password must be at least 6 characters.'));
       return;
     }
 
@@ -70,13 +93,13 @@ export const LoginView: React.FC = () => {
         const res = await signUpWithEmail(email, password, fullName);
         if (res.needsEmailConfirmation) {
           setSuccessMessage(
-            'Account creato! Controlla la tua email per confermare la registrazione prima di accedere.'
+            t('Account created. Check your email to confirm your sign-up before signing in.')
           );
           setAuthTab('signin');
         }
       }
     } catch (err: any) {
-      setLocalError(err?.message || 'Autenticazione fallita. Riprova.');
+      setLocalError(err?.message || t('Authentication failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -89,7 +112,7 @@ export const LoginView: React.FC = () => {
     try {
       await signInWithGoogle();
     } catch (err: any) {
-      setLocalError(err?.message || 'Impossibile accedere con Google.');
+      setLocalError(err?.message || t('Could not sign in with Google.'));
       setLoading(false);
     }
   };
@@ -97,7 +120,7 @@ export const LoginView: React.FC = () => {
   const handleLegacySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!apiKey.trim()) {
-      setLocalError('Please enter your Intervals.icu API Key.');
+      setLocalError(t('Please enter your Intervals.icu API Key.'));
       return;
     }
     setLocalError(null);
@@ -107,335 +130,279 @@ export const LoginView: React.FC = () => {
     try {
       await login(apiKey.trim(), athleteId.trim() || '0');
     } catch (err: any) {
-      setLocalError(err.message || 'Connection failed. Please check your API key.');
+      setLocalError(err.message || t('Connection failed. Please check your API key.'));
     } finally {
       setLoading(false);
     }
   };
 
+  const switchTab = (tab: 'signin' | 'signup') => {
+    setAuthTab(tab);
+    setLocalError(null);
+    setSuccessMessage(null);
+  };
+
+  const shownError = localError || error;
+  const spinner = (
+    <span className="inline-block animate-spin w-4 h-4 border-2 border-[#090a0e] border-t-transparent rounded-full" />
+  );
+  const primaryButton =
+    'group w-full flex items-center justify-between bg-[#00E5A3] hover:bg-[#2cf0b8] text-[#090a0e] font-bold text-sm py-3.5 px-5 rounded-full transition-colors disabled:opacity-50';
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#090a0e] text-[#f3f4f8] selection:bg-[#00E5A3]/20 relative overflow-hidden">
-      {/* Subtle ambient glow matching landing page */}
-      <div
-        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full opacity-60 blur-3xl"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, rgba(0, 229, 163, 0.14) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 75%)',
-        }}
-      />
-      <div className="w-full max-w-md bg-[#11131b]/95 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-md">
-        {/* Hero Brand Header (matches landing page V VeloLab lockup) */}
-        <div className="flex flex-col items-center text-center mb-6 relative">
-          <div className="flex items-center gap-2.5 mb-2">
-            <svg
-              viewBox="0 0 24 24"
-              className="w-9 h-9"
-              fill="none"
-              stroke="#F1F5F9"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4.5 6.5L12 18.5L19.5 6.5" />
-              <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
-            </svg>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              VeloLab
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-[#989dab] mt-1 max-w-xs leading-relaxed">
-            {isSupabaseMode
-              ? 'Sign in to sync Intervals.icu, Strava, and Garmin .FIT files'
-              : '3D Indoor Cycling Studio & Performance Analytics'}
+    <div className="min-h-screen bg-[#090a0e] text-[#f3f4f8] selection:bg-[#00E5A3]/20 lg:grid lg:grid-cols-[1.15fr_1fr]">
+      {/* Left: editorial panel with the product (wide screens only) */}
+      <section className="hidden lg:flex flex-col h-screen sticky top-0 border-r border-white/10 pl-14 pt-10 overflow-hidden">
+        <Logo />
+        <div className="max-w-xl pr-14 mt-[clamp(2rem,7vh,5rem)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00E5A3] mb-5">
+            {t('Indoor training & analytics')}
           </p>
+          <h1 className="text-[clamp(2.75rem,5.2vw,4.25rem)] leading-[0.98] font-extrabold tracking-[-0.03em] text-white">
+            {t('Your training, measured.')}
+          </h1>
+          <p className="mt-6 text-lg leading-relaxed text-[#989dab] max-w-md">
+            {t('Ride indoors with your smart trainer, then read every watt, zone, and route in one place.')}
+          </p>
+          <ul className="mt-8 divide-y divide-white/10 border-y border-white/10 text-sm text-[#c9ccd4] max-w-md">
+            {[
+              t('Intervals.icu, Strava and Garmin .FIT in one place'),
+              t('Structured workouts with automatic ERG control'),
+              t('Fitness, recovery and power curve without spreadsheets'),
+            ].map((line) => (
+              <li key={line} className="py-3 flex items-center gap-3">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#00E5A3]" />
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="relative flex-1 min-h-[120px] mt-10 overflow-hidden">
+          <img
+            src="/login-preview.jpg"
+            alt=""
+            loading="lazy"
+            className="absolute left-0 top-0 w-[115%] max-w-none rounded-tl-xl border-l border-t border-white/10"
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#090a0e] to-transparent" />
+        </div>
+      </section>
+
+      {/* Right: the form, without cards */}
+      <section className="min-h-screen flex flex-col px-6 sm:px-10 lg:px-16 py-8">
+        <div className="flex items-center justify-between">
+          <span className="lg:invisible">
+            <Logo />
+          </span>
+          <LanguageToggle />
         </div>
 
-        {/* Success notification */}
-        {successMessage && (
-          <div className="bg-[#00E5A3]/10 border border-[#00E5A3]/30 text-[#00E5A3] p-3.5 rounded-xl text-xs font-semibold mb-4 flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{successMessage}</span>
-          </div>
-        )}
+        <div className="flex-1 flex items-center">
+          <div className="w-full max-w-sm mx-auto py-10">
+            {isSupabaseMode ? (
+              <>
+                <h2 className="text-3xl font-extrabold tracking-tight text-white">
+                  {authTab === 'signin' ? t('Welcome back') : t('Create your account')}
+                </h2>
+                <p className="mt-2 text-sm text-[#989dab]">
+                  {authTab === 'signin' ? t('Sign in to continue.') : t('Free. Your data stays in your account.')}
+                </p>
 
-        {/* Error notification */}
-        {(localError || error) && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded-xl text-xs font-semibold mb-4">
-            {localError || error}
-          </div>
-        )}
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                  className="mt-8 w-full flex items-center justify-center gap-3 border border-white/15 hover:border-white/40 text-white font-semibold text-sm py-3 rounded-full transition-colors disabled:opacity-50"
+                >
+                  <svg viewBox="0 0 48 48" className="w-4 h-4" aria-hidden="true">
+                    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                    <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+                  </svg>
+                  {t('Continue with Google')}
+                </button>
 
-        {isSupabaseMode ? (
-          <>
-            {/* Sign In / Sign Up Tabs */}
-            <div className="grid grid-cols-2 gap-1 p-1 bg-[#26272D] border border-[#383941] rounded-2xl mb-5">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab('signin');
-                  setLocalError(null);
-                  setSuccessMessage(null);
-                }}
-                className={`py-2 text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all ${
-                  authTab === 'signin'
-                    ? 'bg-[#00E5A3] text-[#131316]'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab('signup');
-                  setLocalError(null);
-                  setSuccessMessage(null);
-                }}
-                className={`py-2 text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all ${
-                  authTab === 'signup'
-                    ? 'bg-[#00E5A3] text-[#131316]'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
+                <div className="my-7 flex items-center gap-4 text-[11px] uppercase tracking-[0.14em] text-[#5d6270]">
+                  <span className="h-px flex-1 bg-white/10" />
+                  {t('or with email')}
+                  <span className="h-px flex-1 bg-white/10" />
+                </div>
 
-            <form onSubmit={handleSupabaseSubmit} className="space-y-4">
-              {authTab === 'signup' && (
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Full Name
-                  </label>
-                  <div className="relative flex items-center">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+                <form onSubmit={handleSupabaseSubmit} className="space-y-6">
+                  {authTab === 'signup' && (
+                    <Field label={t('Name')}>
+                      <input
+                        type="text"
+                        autoComplete="name"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className={INPUT}
+                      />
+                    </Field>
+                  )}
+                  <Field label={t('Email')}>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (localError) setLocalError(null);
+                      }}
+                      placeholder="you@example.com"
+                      className={INPUT}
+                    />
+                  </Field>
+                  <Field label={t('Password')} hint={authTab === 'signup' ? t('Minimum 6 characters') : undefined}>
+                    <span className="relative block">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={authTab === 'signin' ? 'current-password' : 'new-password'}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (localError) setLocalError(null);
+                        }}
+                        className={`${INPUT} pr-8`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? t('Hide password') : t('Show password')}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 text-[#7d8291] hover:text-white"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </span>
+                  </Field>
+
+                  <Messages error={shownError} success={successMessage} />
+
+                  <button type="submit" disabled={loading} className={primaryButton}>
+                    <span>{authTab === 'signin' ? t('Sign In') : t('Create Account')}</span>
+                    {loading ? spinner : <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
+                  </button>
+                </form>
+
+                <p className="mt-8 text-sm text-[#989dab]">
+                  {authTab === 'signin' ? t('No account?') : t('Already have an account?')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchTab(authTab === 'signin' ? 'signup' : 'signin')}
+                    className="font-semibold text-white underline decoration-[#00E5A3] decoration-2 underline-offset-4 hover:text-[#00E5A3]"
+                  >
+                    {authTab === 'signin' ? t('Sign Up') : t('Sign In')}
+                  </button>
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-3xl font-extrabold tracking-tight text-white">
+                  {t('Connect Intervals.icu')}
+                </h2>
+                <p className="mt-2 text-sm text-[#989dab]">
+                  {t('Sign in to sync Intervals.icu, Strava, and Garmin .FIT files')}
+                </p>
+
+                <form onSubmit={handleLegacySubmit} className="mt-8 space-y-6">
+                  <Field label={t('Intervals.icu API Key')}>
+                    <span className="relative block">
+                      <input
+                        type={showKey ? 'text' : 'password'}
+                        value={apiKey}
+                        onChange={(e) => {
+                          setApiKey(e.target.value);
+                          if (localError) setLocalError(null);
+                        }}
+                        placeholder={t('Paste API key here...')}
+                        className={`${INPUT} pr-8`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowKey(!showKey)}
+                        aria-label={showKey ? t('Hide password') : t('Show password')}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 text-[#7d8291] hover:text-white"
+                      >
+                        {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </span>
+                  </Field>
+                  <Field label={t('Athlete ID')} hint={t('Optional (Default: 0)')}>
                     <input
                       type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Alex Rider"
-                      className="w-full bg-[#2F3037] border border-[#383941] focus:border-[#00E5A3] focus:outline-none rounded-xl pl-10 pr-3.5 py-3 text-sm text-white placeholder-slate-500 transition-colors"
+                      value={athleteId}
+                      onChange={(e) => setAthleteId(e.target.value)}
+                      placeholder="0"
+                      className={INPUT}
                     />
-                  </div>
-                </div>
-              )}
+                  </Field>
 
-              <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Email
-                </label>
-                <div className="relative flex items-center">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (localError) setLocalError(null);
-                    }}
-                    placeholder="you@example.com"
-                    className="w-full bg-[#2F3037] border border-[#383941] focus:border-[#00E5A3] focus:outline-none rounded-xl pl-10 pr-3.5 py-3 text-sm text-white placeholder-slate-500 transition-colors"
-                  />
-                </div>
-              </div>
+                  <ol className="list-decimal list-inside space-y-1 text-xs text-[#7d8291] leading-relaxed">
+                    <li>
+                      {t('Log in to')} <span className="text-[#c9ccd4]">intervals.icu</span>
+                    </li>
+                    <li>
+                      {t('Click')} <span className="text-[#c9ccd4]">{t('Settings')}</span> {t('(gear icon)')}
+                    </li>
+                    <li>
+                      {t('Scroll to')} <span className="text-[#c9ccd4]">{t('Developer Settings')}</span> {t('at bottom')}
+                    </li>
+                    <li>
+                      {t('Copy your personal')} <span className="text-[#c9ccd4]">{t('API Key')}</span>
+                    </li>
+                  </ol>
 
-              <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Password
-                </label>
-                <div className="relative flex items-center">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={authTab === 'signin' ? 'current-password' : 'new-password'}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (localError) setLocalError(null);
-                    }}
-                    placeholder={authTab === 'signup' ? 'Minimum 6 characters' : '••••••••'}
-                    className="w-full bg-[#2F3037] border border-[#383941] focus:border-[#00E5A3] focus:outline-none rounded-xl pl-10 pr-10 py-3 text-sm text-white placeholder-slate-500 transition-colors"
-                  />
+                  <Messages error={shownError} success={successMessage} />
+
+                  <button type="submit" disabled={loading} className={primaryButton}>
+                    <span>{t('Connect Intervals.icu')}</span>
+                    {loading ? spinner : <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
+                  </button>
+                </form>
+
+                <div className="mt-10 border-t border-white/10 pt-6">
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 text-slate-400 hover:text-white"
+                    onClick={loginDemo}
+                    disabled={loading}
+                    className="group w-full text-left"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    <span className="flex items-center justify-between text-sm font-semibold text-white">
+                      {t('Try the demo')}
+                      <ArrowRight className="w-4 h-4 text-[#7d8291] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
+                    </span>
+                    <span className="mt-1 block text-xs text-[#7d8291]">
+                      {t('Explore with simulated data, no account needed.')}
+                    </span>
                   </button>
                 </div>
-              </div>
+              </>
+            )}
+          </div>
+        </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-[#00E5A3] hover:bg-[#00c98f] text-[#131316] font-black text-xs uppercase tracking-wider py-3.5 px-4 rounded-xl shadow-lg shadow-[#00E5A3]/20 transition-all disabled:opacity-50 mt-2"
-              >
-                {loading ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-black border-t-transparent rounded-full" />
-                ) : (
-                  <>
-                    <ShieldCheck className="w-4 h-4" />
-                    {authTab === 'signin' ? 'Sign In to VeloLab' : 'Create Account'}
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Divider */}
-            <div className="relative my-5 text-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[#383941]" />
-              </div>
-              <span className="relative bg-[#1F2025] px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                Or
-              </span>
-            </div>
-
-            {/* Google OAuth Button */}
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2.5 bg-[#2F3037] hover:bg-[#383941] border border-[#383941] text-white font-bold text-xs py-3 px-4 rounded-xl transition-all disabled:opacity-50"
-            >
-              <span>Continue with Google</span>
-            </button>
-          </>
-        ) : (
-          <>
-            {/* API Key Guide Card (Legacy local mode without Supabase env vars) */}
-            <div className="bg-[#26272D] border border-[#383941] rounded-2xl p-4 mb-6 text-xs text-slate-300">
-              <div className="flex items-center gap-2 font-bold text-[#00E5A3] mb-2 uppercase tracking-wider text-[11px]">
-                <Key className="w-4 h-4" />
-                Where to get your API Key:
-              </div>
-              <ol className="list-decimal list-inside space-y-1 text-slate-400">
-                <li>
-                  Log in to <span className="text-white font-semibold">intervals.icu</span>
-                </li>
-                <li>
-                  Click <span className="text-white font-semibold">Settings</span> (gear icon)
-                </li>
-                <li>
-                  Scroll to <span className="text-white font-semibold">Developer Settings</span> at
-                  bottom
-                </li>
-                <li>
-                  Copy your personal <span className="text-white font-semibold">API Key</span>
-                </li>
-              </ol>
-            </div>
-
-            <form onSubmit={handleLegacySubmit} className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Intervals.icu API Key
-                </label>
-                <div className="relative flex items-center">
-                  <input
-                    type={showKey ? 'text' : 'password'}
-                    value={apiKey}
-                    onChange={(e) => {
-                      setApiKey(e.target.value);
-                      if (localError) setLocalError(null);
-                    }}
-                    placeholder="Paste API key here..."
-                    className="w-full bg-[#2F3037] border border-[#383941] focus:border-[#00E5A3] focus:outline-none rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowKey(!showKey)}
-                    className="absolute right-3 text-slate-400 hover:text-white"
-                  >
-                    {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                    Athlete ID
-                  </label>
-                  <span className="text-[10px] text-slate-400 uppercase font-semibold">
-                    Optional (Default: 0)
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  value={athleteId}
-                  onChange={(e) => setAthleteId(e.target.value)}
-                  placeholder="0 (your own athlete account)"
-                  className="w-full bg-[#2F3037] border border-[#383941] focus:border-[#00E5A3] focus:outline-none rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 transition-colors"
-                />
-                <span className="text-[10px] text-slate-400 mt-1 block">
-                  Leave blank or '0' to load your personal athlete profile.
-                </span>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-[#00E5A3] hover:bg-[#00c98f] text-[#131316] font-black text-xs uppercase tracking-wider py-3.5 px-4 rounded-xl shadow-lg shadow-[#00E5A3]/20 transition-all disabled:opacity-50 mt-2"
-              >
-                {loading ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-black border-t-transparent rounded-full" />
-                ) : (
-                  <>
-                    <ShieldCheck className="w-4 h-4" />
-                    Connect Intervals.icu
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Divider */}
-            <div className="relative my-6 text-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[#383941]" />
-              </div>
-              <span className="relative bg-[#1F2025] px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                Or test right now
-              </span>
-            </div>
-
-            {/* Demo Mode Button */}
-            <button
-              type="button"
-              onClick={loginDemo}
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2.5 bg-[#2F3037] hover:bg-[#222E46] border border-[#383941] text-white font-bold text-xs py-3.5 px-4 rounded-xl transition-all"
-            >
-              <Sparkles className="w-4 h-4 text-[#FC5200]" />
-              <span>Launch Simulated Demo Mode</span>
-            </button>
-          </>
-        )}
-
-        {/* Legal links */}
-        <div className="flex items-center justify-center gap-4 mt-6 text-[10px] text-slate-500">
-          <a
-            href="/privacy.html"
-            target="_blank"
-            rel="noopener"
-            className="hover:text-slate-300 underline underline-offset-2"
-          >
-            Privacy Policy
+        <div className="w-full max-w-sm mx-auto flex items-center gap-5 text-[11px] text-[#5d6270]">
+          <a href="/privacy.html" target="_blank" rel="noopener" className="hover:text-[#c9ccd4]">
+            {t('Privacy Policy')}
           </a>
-          <span className="text-slate-600">&middot;</span>
-          <a
-            href="/termini.html"
-            target="_blank"
-            rel="noopener"
-            className="hover:text-slate-300 underline underline-offset-2"
-          >
-            Terms of Service
+          <a href="/termini.html" target="_blank" rel="noopener" className="hover:text-[#c9ccd4]">
+            {t('Terms of Service')}
           </a>
         </div>
-      </div>
+      </section>
     </div>
   );
 };
+
+const Messages: React.FC<{ error: string | null | undefined; success: string | null }> = ({ error, success }) => (
+  <>
+    {success && (
+      <p className="flex items-start gap-2 text-xs text-[#00E5A3] border-l-2 border-[#00E5A3] pl-3">
+        <CheckCircle2 className="w-4 h-4 shrink-0" />
+        {success}
+      </p>
+    )}
+    {error && <p className="text-xs text-red-400 border-l-2 border-red-400 pl-3">{error}</p>}
+  </>
+);

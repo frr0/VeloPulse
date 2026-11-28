@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { X, Bluetooth, Zap, Activity, Heart, RefreshCw, CheckCircle2, AlertTriangle, PlayCircle } from 'lucide-react';
 import { BluetoothDevicesState } from '../types';
 
+import { t } from '../i18n';
 interface BluetoothModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -45,7 +46,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
       if (type === 'heartRate') await onConnectHeartRate();
     } catch (err: any) {
       if (err.name !== 'NotFoundError') {
-        setErrorMessage(err.message || 'Bluetooth connection failed');
+        setErrorMessage(err.message || t('Bluetooth connection failed'));
       }
     } finally {
       setLoadingDevice(null);
@@ -62,9 +63,9 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
               <Bluetooth className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Bluetooth Sensors</h2>
+              <h2 className="text-xl font-bold text-white">{t('Bluetooth Sensors')}</h2>
               <p className="text-xs text-[#9E9EA7]">
-                Pair your Smart Trainer (FTMS), Cadence, and Heart Rate monitor
+                {t('Pair your Smart Trainer (FTMS), Cadence, and Heart Rate monitor')}
               </p>
             </div>
           </div>
@@ -81,9 +82,9 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
           <div className="my-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
-              <strong>Web Bluetooth not supported in this browser.</strong>
+              <strong>{t('Web Bluetooth not supported in this browser.')}</strong>
               <p className="mt-0.5 text-amber-200/80">
-                Please open this webapp in Google Chrome, Microsoft Edge, Brave, or Chromium. You can also use the built-in <strong>Simulation Mode</strong> below for instant testing!
+                {t('Please open this webapp in Google Chrome, Microsoft Edge, Brave, or Chromium. You can also use the built-in')} <strong>{t('Simulation Mode')}</strong> {t('below for instant testing!')}
               </p>
             </div>
           </div>
@@ -105,15 +106,15 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-white">Smart Trainer</span>
+                  <span className="font-semibold text-white">{t('Smart Trainer')}</span>
                   {devicesState.trainer.connected && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6DD58C] bg-[#6DD58C]/15 px-2.5 py-0.5 rounded-full border border-[#6DD58C]/30">
-                      <CheckCircle2 className="w-3 h-3" /> Connected
+                      <CheckCircle2 className="w-3 h-3" /> {t('Connected')}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#9E9EA7] mt-0.5">
-                  {devicesState.trainer.name || 'FTMS / Cycling Power (Power + ERG Mode)'}
+                  {devicesState.trainer.name || t('FTMS / Cycling Power (Power + ERG Mode)')}
                 </p>
               </div>
             </div>
@@ -124,7 +125,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
                   onClick={onDisconnectTrainer}
                   className="px-4 py-2 rounded-full text-xs font-bold text-[#9E9EA7] hover:text-rose-400 hover:bg-rose-500/10 border border-[#383941] transition-all"
                 >
-                  Disconnect
+                  {t('Disconnect')}
                 </button>
               ) : (
                 <button
@@ -133,7 +134,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
                   className="px-5 py-2.5 rounded-full text-xs font-bold bg-[#A8C7FA] hover:bg-[#96B8EE] text-[#04315C] shadow-md shadow-[#A8C7FA]/20 disabled:opacity-50 transition-all flex items-center gap-2"
                 >
                   {loadingDevice === 'trainer' && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  Connect
+                  {t('Connect')}
                 </button>
               )}
             </div>
@@ -147,15 +148,15 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-white">Cadence Sensor</span>
+                  <span className="font-semibold text-white">{t('Cadence Sensor')}</span>
                   {devicesState.cadence.connected && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6DD58C] bg-[#6DD58C]/15 px-2.5 py-0.5 rounded-full border border-[#6DD58C]/30">
-                      <CheckCircle2 className="w-3 h-3" /> Connected
+                      <CheckCircle2 className="w-3 h-3" /> {t('Connected')}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#9E9EA7] mt-0.5">
-                  {devicesState.cadence.name || 'Bluetooth CSC Crank Sensor'}
+                  {devicesState.cadence.name || t('Bluetooth CSC Crank Sensor')}
                 </p>
               </div>
             </div>
@@ -166,7 +167,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
                   onClick={onDisconnectCadence}
                   className="px-4 py-2 rounded-full text-xs font-bold text-[#9E9EA7] hover:text-rose-400 hover:bg-rose-500/10 border border-[#383941] transition-all"
                 >
-                  Disconnect
+                  {t('Disconnect')}
                 </button>
               ) : (
                 <button
@@ -175,7 +176,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
                   className="px-5 py-2.5 rounded-full text-xs font-bold bg-[#A8C7FA] hover:bg-[#96B8EE] text-[#04315C] shadow-md shadow-[#A8C7FA]/20 disabled:opacity-50 transition-all flex items-center gap-2"
                 >
                   {loadingDevice === 'cadence' && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  Connect
+                  {t('Connect')}
                 </button>
               )}
             </div>
@@ -189,15 +190,15 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-white">Heart Rate Sensor</span>
+                  <span className="font-semibold text-white">{t('Heart Rate Sensor')}</span>
                   {devicesState.heartRate.connected && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6DD58C] bg-[#6DD58C]/15 px-2.5 py-0.5 rounded-full border border-[#6DD58C]/30">
-                      <CheckCircle2 className="w-3 h-3" /> Connected
+                      <CheckCircle2 className="w-3 h-3" /> {t('Connected')}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[#9E9EA7] mt-0.5">
-                  {devicesState.heartRate.name || 'Bluetooth Chest Strap / Armband'}
+                  {devicesState.heartRate.name || t('Bluetooth Chest Strap / Armband')}
                 </p>
               </div>
             </div>
@@ -208,7 +209,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
                   onClick={onDisconnectHeartRate}
                   className="px-4 py-2 rounded-full text-xs font-bold text-[#9E9EA7] hover:text-rose-400 hover:bg-rose-500/10 border border-[#383941] transition-all"
                 >
-                  Disconnect
+                  {t('Disconnect')}
                 </button>
               ) : (
                 <button
@@ -217,7 +218,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
                   className="px-5 py-2.5 rounded-full text-xs font-bold bg-[#A8C7FA] hover:bg-[#96B8EE] text-[#04315C] shadow-md shadow-[#A8C7FA]/20 disabled:opacity-50 transition-all flex items-center gap-2"
                 >
                   {loadingDevice === 'heartRate' && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  Connect
+                  {t('Connect')}
                 </button>
               )}
             </div>
@@ -229,16 +230,16 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-white">
-                Demo & Simulation Mode
+                {t('Demo & Simulation Mode')}
               </span>
               {devicesState.isSimulated && (
                 <span className="text-[10px] font-bold bg-[#A8C7FA]/20 text-[#A8C7FA] px-2.5 py-0.5 rounded-full border border-[#A8C7FA]/30">
-                  ACTIVE
+                  {t('ACTIVE')}
                 </span>
               )}
             </div>
             <p className="text-xs text-[#9E9EA7] mt-0.5">
-              Simulates realistic trainer power, cadence, and heart rate for testing
+              {t('Simulates realistic trainer power, cadence, and heart rate for testing')}
             </p>
           </div>
 
@@ -251,7 +252,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
             }`}
           >
             <PlayCircle className="w-4 h-4" />
-            {devicesState.isSimulated ? 'Stop Simulator' : 'Start Simulator'}
+            {devicesState.isSimulated ? t('Stop Simulator') : t('Start Simulator')}
           </button>
         </div>
       </div>

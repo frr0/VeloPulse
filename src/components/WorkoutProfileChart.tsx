@@ -3,6 +3,7 @@ import { ParsedWorkout, WorkoutInterval } from '../types';
 import { POWER_ZONES_CONFIG } from '../utils/zones';
 import { Dumbbell } from 'lucide-react';
 
+import { t } from '../i18n';
 interface WorkoutProfileChartProps {
   workout: ParsedWorkout | null;
   currentSecond: number;
@@ -130,7 +131,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
             fontFamily="monospace"
             fontWeight="bold"
           >
-            FTP (100%)
+            {t('FTP (100%)')}
           </text>
         </g>
       )}
@@ -278,10 +279,10 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
         >
           <div className="flex items-center gap-1.5 text-sm font-black text-white group-hover:text-[#00E5A3] transition-colors">
             <Dumbbell className="w-4 h-4 text-[#00E5A3]" />
-            <span>Scegli Workout (.zwo)</span>
+            <span>{t('Choose workout (.zwo)')}</span>
           </div>
           <div className="text-[11px] font-bold text-white/80 mt-0.5">
-            Free Ride attivo • Clicca per caricare un allenamento
+            {t('Free Ride on • Click to load a workout')}
           </div>
         </button>
       );
@@ -295,10 +296,10 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
       >
         <div className="flex items-center gap-2 text-sm md:text-base text-[#00E5A3] font-bold">
           <Dumbbell className="w-4 h-4" />
-          <span>Tap to Select Workout (.zwo)</span>
+          <span>{t('Tap to Select Workout (.zwo)')}</span>
         </div>
         <p className="text-xs text-slate-400 mt-1">
-          Free Ride Mode Active • Tap to load interval profile & auto-control ERG resistance
+          {t('Free Ride Mode Active • Tap to load interval profile & auto-control ERG resistance')}
         </p>
       </div>
     );
@@ -331,16 +332,16 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
             type="button"
             onClick={onOpenWorkoutModal}
             className="flex items-center gap-1.5 min-w-0 truncate text-left hover:text-[#00E5A3] transition-colors"
-            title="Cambia workout"
+            title={t('Change workout')}
           >
             <Dumbbell className="w-3.5 h-3.5 text-[#00E5A3] shrink-0" />
-            <span className="font-black text-white truncate">{workout.title}</span>
+            <span className="font-black text-white truncate">{t(workout.title)}</span>
             <span className="text-white/80 font-mono text-[11px] shrink-0">
               • {Math.floor(workout.totalDurationSeconds / 60)}m
             </span>
           </button>
           <span className="font-mono font-extrabold text-yellow-300 text-[11px] shrink-0">
-            FTP {ftp}W
+            {t('FTP')} {ftp}W
           </span>
         </div>
 
@@ -387,20 +388,20 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
         <div
           onClick={onOpenWorkoutModal}
           className="flex items-center gap-1.5 cursor-pointer hover:text-[#00E5A3] transition-colors min-w-0 truncate"
-          title="Tap to change workout"
+          title={t('Tap to change workout')}
         >
           <Dumbbell className="w-3.5 h-3.5 text-[#00E5A3] shrink-0" />
           <span className="font-black text-slate-100 truncate">
-            {workout.title}
+            {t(workout.title)}
           </span>
           <span className="text-slate-400 text-xs shrink-0">
             • {Math.floor(workout.totalDurationSeconds / 60)}m
           </span>
           <span className="text-[#00E5A3] font-semibold text-xs shrink-0 hidden xs:inline sm:inline">
-            • TSS {workout.estimatedTss}
+            {t('• TSS')} {workout.estimatedTss}
           </span>
           <span className="text-amber-400 font-semibold text-xs shrink-0 hidden sm:inline">
-            • IF {workout.intensityFactor}
+            {t('• IF')} {workout.intensityFactor}
           </span>
         </div>
 
