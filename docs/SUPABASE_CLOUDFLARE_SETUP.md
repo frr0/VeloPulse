@@ -104,9 +104,9 @@ within the CPU limit of the Workers Free plan. Apps without `CompressionStream`
 | `GET /api/streams/{provider}/{externalId}` | Returns them, or 404 |
 | `DELETE /api/streams?provider=x` | Deletes all of the user's streams for one source |
 
-Disconnecting Intervals.icu deletes the activities imported from it and their
-streams (Strava does the same through its own endpoint). Wellness, calendar and
-power curve rows stay.
+Disconnecting Intervals.icu or Garmin deletes what was imported from it:
+activities, streams, wellness, calendar and power curve (Strava deletes its data
+through its own endpoint). Profile values copied from Intervals.icu stay.
 
 ### 4.1 Move the streams already in the database (once)
 

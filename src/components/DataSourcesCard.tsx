@@ -93,7 +93,7 @@ export const DataSourcesCard: React.FC = () => {
   const handleDisconnect = async (provider: 'intervals' | 'strava' | 'garmin') => {
     const warnings = {
       strava: 'Disconnect Strava? Access will be revoked and all activities imported from Strava will be permanently deleted from this app.',
-      intervals: 'Disconnect Intervals.icu? All activities imported from Intervals.icu and their recordings will be permanently deleted from this app. Nothing is deleted on Intervals.icu.',
+      intervals: 'Disconnect Intervals.icu? The activities, recordings, wellness, calendar and power curve imported from Intervals.icu will be permanently deleted from this app. Nothing is deleted on Intervals.icu.',
       garmin: 'Disconnect Garmin? All activities imported from .FIT files and their recordings will be permanently deleted from this app.',
     };
     if (!window.confirm(t(warnings[provider]))) return;
@@ -379,6 +379,17 @@ export const DataSourcesCard: React.FC = () => {
                 )}
                 <span>{t('Import .FIT')}</span>
               </button>
+              {garminConn && (
+                <button
+                  type="button"
+                  disabled={busyProvider === 'garmin'}
+                  onClick={() => handleDisconnect('garmin')}
+                  className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20"
+                  title={t('Disconnect Garmin')}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>

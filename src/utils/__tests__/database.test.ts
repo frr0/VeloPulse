@@ -22,6 +22,11 @@ vi.mock('../../services/supabase/client', () => {
           return (...args: any[]) => {
             if (name === 'select') db.selects.push([table, args[0]]);
             if (name === 'upsert') db.writes.push([table, args[0]]);
+            if (name === 'update') {
+              deleting = true;
+              db.writes.push([table, args[0]]);
+              db.log.push(`update ${table}`);
+            }
             if (name === 'delete') {
               deleting = true;
               db.log.push(`delete ${table}`);
@@ -187,7 +192,7 @@ describe('stream upload and disconnection', () => {
     expect(JSON.parse(await (fetchMock.mock.calls[0][1].body as Blob).text())).toEqual(streams);
   });
 
-  it('deletes the streams and activities of that source only, connection last', async () => {
+  it('deletes what was imported from that source only, connection last', async () => {
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       db.log.push(`${init.method} ${url}`);
       return new Response('{}');
@@ -198,10 +203,26 @@ describe('stream upload and disconnection', () => {
       'delete activities',
       'activities.user_id=u1',
       'activities.provider=intervals',
+      'delete wellness',
+      'wellness.user_id=u1',
+      'wellness.provider=intervals',
+      'delete calendar_events',
+      'calendar_events.user_id=u1',
+      'calendar_events.provider=intervals',
+      'delete power_curves',
+      'power_curves.user_id=u1',
+      'power_curves.provider=intervals',
+      'update wellness',
+      'wellness.user_id=u1',
+      'wellness.provider=manual',
       'delete provider_connections',
       'provider_connections.user_id=u1',
       'provider_connections.provider=intervals',
     ]);
+    // Health data goes, the fitness values computed for the app's rides stay.
+    const scrubbed = db.writes.find(([table]) => table === 'wellness')![1];
+    expect(scrubbed).toMatchObject({ hrv: null, resting_hr: null, weight_kg: null, raw_data: {} });
+    expect(Object.keys(scrubbed)).not.toEqual(expect.arrayContaining(['ctl']));
   });
 
   it('deletes no rows when the streams cannot be deleted', async () => {

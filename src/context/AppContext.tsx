@@ -504,9 +504,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       message = await disconnectStravaViaBackend();
     } else {
       const deleted = await disconnectProviderConnection(authUser.id, provider);
-      if (provider === 'intervals') {
-        message = t('Intervals.icu disconnected. Activities deleted: {n}.', { n: deleted });
-      }
+      const name = provider === 'intervals' ? 'Intervals.icu' : 'Garmin';
+      message = t('{name} disconnected. Activities deleted: {n}.', { name, n: deleted });
     }
     const bundle = await loadUserBundle(authUser.id, authUser.email);
     applySupabaseBundle(bundle, authUser.id);
