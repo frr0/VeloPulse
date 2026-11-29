@@ -3,6 +3,7 @@ import { X, Upload, CheckCircle2, Dumbbell, Clock, Flame, Zap } from 'lucide-rea
 import { ParsedWorkout, WorkoutInterval } from '../types';
 import { parseZwoWorkout, SAMPLE_WORKOUTS, WorkoutCategory } from '../services/workout/zwoParser';
 import { POWER_ZONES_CONFIG } from '../utils/zones';
+import { fileAccept } from '../utils/platform';
 
 import { t } from '../i18n';
 interface WorkoutModalProps {
@@ -228,7 +229,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
             <span>{t('Upload .zwo')}</span>
             <input
               type="file"
-              accept=".zwo,.xml"
+              accept={fileAccept('.zwo,.xml')}
               className="hidden"
               onChange={(e) => {
                 if (e.target.files && e.target.files[0]) {

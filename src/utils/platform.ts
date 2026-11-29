@@ -31,3 +31,12 @@ export const supportsServerIntegrations = (): boolean => {
   if (Capacitor.isNativePlatform()) return true;
   return window.location.protocol === 'https:' || window.location.protocol === 'http:';
 };
+
+/**
+ * `accept` for a file input. The Android app turns extensions into MIME types
+ * and drops the ones Android does not know (.fit, .zwo): the picker then lets
+ * no file be chosen. There every file is offered, and the parser rejects
+ * the wrong ones.
+ */
+export const fileAccept = (extensions: string): string | undefined =>
+  Capacitor.isNativePlatform() ? undefined : extensions;

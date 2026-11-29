@@ -7,6 +7,11 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  plugins: {
+    // Light icons in the status and navigation bars: the app is always dark,
+    // whatever the phone's theme.
+    SystemBars: { style: 'DARK' },
+  },
 };
 
 export default config;

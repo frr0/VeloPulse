@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { STRAVA_STATUS_EVENT, useApp } from '../context/AppContext';
-import { supportsServerIntegrations } from '../utils/platform';
+import { fileAccept, supportsServerIntegrations } from '../utils/platform';
 
 import { t } from '../i18n';
 export const DataSourcesCard: React.FC = () => {
@@ -362,7 +362,7 @@ export const DataSourcesCard: React.FC = () => {
               <input
                 ref={fitInputRef}
                 type="file"
-                accept=".fit,.FIT"
+                accept={fileAccept('.fit,.FIT')}
                 onChange={handleFitUpload}
                 className="hidden"
               />
