@@ -176,6 +176,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
 
   const unitLabel = activeMetric === 'watts' ? 'W' : 'W/kg';
   const readout = useChartReadout<ChartRow>(
+    chartRows,
     chartRows.find((row) => row.secs === 1200) ?? chartRows[chartRows.length - 1] ?? null
   );
   const isAndroidApp = isAndroid();

@@ -53,7 +53,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
   }, [data, range]);
 
   const latest = rows[rows.length - 1] ?? null;
-  const { point, chartProps } = useChartReadout<Row>(latest);
+  const { point, chartProps } = useChartReadout<Row>(rows, latest);
   const formStatus = latest?.tsb != null ? getFormStatus(latest.tsb) : null;
   const pointStatus = point?.tsb != null ? getFormStatus(point.tsb) : null;
 

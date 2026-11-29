@@ -44,7 +44,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       vo2max: d.vo2max as number,
     }));
   }, [data, range]);
-  const readout = useChartReadout<{ id: string; vo2max: number }>(chartData[chartData.length - 1] ?? null);
+  const readout = useChartReadout<{ id: string; vo2max: number }>(chartData, chartData[chartData.length - 1] ?? null);
 
 
   const latest =

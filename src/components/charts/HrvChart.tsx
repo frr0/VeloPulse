@@ -104,7 +104,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       hrvStatus: status,
     };
   }, [chartData, getLang()]);
-  const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(chartData[chartData.length - 1] ?? null);
+  const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(chartData, chartData[chartData.length - 1] ?? null);
 
 
   const isAndroidApp = isAndroid();

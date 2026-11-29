@@ -103,7 +103,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       rhrAlert: alert,
     };
   }, [chartData, defaultRHR, getLang()]);
-  const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(chartData[chartData.length - 1] ?? null);
+  const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(chartData, chartData[chartData.length - 1] ?? null);
 
 
   const isAndroidApp = isAndroid();

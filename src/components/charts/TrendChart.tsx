@@ -82,7 +82,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const values = plotRows.map((r) => r.value).filter((v): v is number => v !== null);
   const latestRow = [...plotRows].reverse().find((r) => r.value !== null) ?? null;
   const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-  const { point, chartProps } = useChartReadout<PlotRow>(latestRow);
+  const { point, chartProps } = useChartReadout<PlotRow>(plotRows, latestRow);
 
   const barColor = (v: number | null) =>
     signColors && v !== null ? (v >= 0 ? signColors.positive : signColors.negative) : color;

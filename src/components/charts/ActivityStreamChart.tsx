@@ -4,6 +4,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  type MouseHandlerDataParam,
   ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
@@ -12,6 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatElapsed } from '../../utils/activityAnalysis';
+import { activeRow } from './ChartReadout';
 
 import { t } from '../../i18n';
 /** One drawn sample. `low` carries the value only where the chart must mark it. */
@@ -161,18 +163,6 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     return () => window.removeEventListener('mouseup', handleWindowMouseUp);
   }, [dragStart, dragBox, commitDragSelection]);
 
-  const extractTimeFromState = (state: { activeLabel?: unknown; activePayload?: Array<{ payload?: StreamChartRow }> } | null | undefined): number | null => {
-    if (!state) return null;
-    if (state.activePayload && state.activePayload.length > 0) {
-      const t = state.activePayload[0]?.payload?.t;
-      if (typeof t === 'number' && Number.isFinite(t)) return t;
-    }
-    if (typeof state.activeLabel === 'number' && Number.isFinite(state.activeLabel)) {
-      return state.activeLabel;
-    }
-    return null;
-  };
-
   useEffect(() => {
     if (!isExpanded) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -204,6 +194,38 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
       </span>
     ) : null;
 
+  const startDrag = (state: MouseHandlerDataParam) => {
+    const time = activeRow(state, rows)?.t;
+    if (time === undefined) return;
+    dragRef.current = { start: time, end: time };
+    setDragStart(time);
+    setDragEnd(time);
+  };
+
+  const handlePointerMove = (state: MouseHandlerDataParam) => {
+    const row = activeRow(state, rows);
+    setHoverRow((prev) => (prev === row ? prev : row));
+    if (row && dragRef.current.start !== null) {
+      dragRef.current.end = row.t;
+      setDragEnd(row.t);
+    }
+    if (!onHoverPoint) return;
+    if (row?.latlng && row.latlng[0] && row.latlng[1]) {
+      onHoverPoint(row.latlng);
+    } else if (!state.isTooltipActive) {
+      onHoverPoint(null);
+    }
+  };
+
+  const endDrag = () => {
+    if (dragRef.current.start !== null) commitDragSelection();
+  };
+
+  const clearHover = () => {
+    setHoverRow(null);
+    onHoverPoint?.(null);
+  };
+
   const renderAreaChart = (expanded: boolean) => {
     const activeGradientId = expanded ? `${gradientId}-expanded` : gradientId;
     const selMin = dragStart !== null && dragEnd !== null ? Math.min(dragStart, dragEnd) : null;
@@ -214,46 +236,16 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
         <AreaChart
           data={rows}
           margin={{ top: 6, right: 8, left: -22, bottom: 0 }}
-          onMouseDown={(state) => {
-            const t = extractTimeFromState(state);
-            if (t !== null) {
-              dragRef.current = { start: t, end: t };
-              setDragStart(t);
-              setDragEnd(t);
-            }
+          onMouseDown={startDrag}
+          onMouseMove={handlePointerMove}
+          onMouseUp={endDrag}
+          onMouseLeave={clearHover}
+          // A finger has no active point yet when it lands, so the drag starts on its first move.
+          onTouchMove={(state) => {
+            if (dragRef.current.start === null) startDrag(state);
+            handlePointerMove(state);
           }}
-          onMouseMove={(state) => {
-            const hovered = (state?.activePayload?.[0]?.payload as StreamChartRow | undefined) ?? null;
-            setHoverRow((prev) => (prev === hovered ? prev : hovered));
-            if (dragRef.current.start !== null) {
-              const t = extractTimeFromState(state);
-              if (t !== null) {
-                dragRef.current.end = t;
-                setDragEnd(t);
-              }
-            }
-            if (onHoverPoint && state && state.activePayload && state.activePayload.length > 0) {
-              const row = state.activePayload[0].payload as StreamChartRow;
-              if (row.latlng && row.latlng[0] && row.latlng[1]) {
-                onHoverPoint(row.latlng);
-                return;
-              }
-            }
-            if (onHoverPoint && (!state || !state.isTooltipActive)) {
-              onHoverPoint(null);
-            }
-          }}
-          onMouseUp={() => {
-            if (dragRef.current.start !== null) {
-              commitDragSelection();
-            }
-          }}
-          onMouseLeave={() => {
-            setHoverRow(null);
-            if (onHoverPoint) {
-              onHoverPoint(null);
-            }
-          }}
+          onTouchEnd={endDrag}
         >
           <defs>
             <linearGradient id={activeGradientId} x1="0" y1="0" x2="0" y2="1">

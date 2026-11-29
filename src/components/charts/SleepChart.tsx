@@ -155,9 +155,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       })),
     [stagesData]
   );
-  const durationReadout = useChartReadout<(typeof durationData)[number]>(durationData[durationData.length - 1] ?? null);
-  const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreData[scoreData.length - 1] ?? null);
-  const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows[stageRows.length - 1] ?? null);
+  const durationReadout = useChartReadout<(typeof durationData)[number]>(durationData, durationData[durationData.length - 1] ?? null);
+  const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreData, scoreData[scoreData.length - 1] ?? null);
+  const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows, stageRows[stageRows.length - 1] ?? null);
 
   const hasRealStagesData = stagesData.length > 0;
   const effectiveTab: SleepTab = activeTab === 'stages' && !hasRealStagesData ? 'duration' : activeTab;
