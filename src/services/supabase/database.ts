@@ -415,7 +415,7 @@ export async function importFitFileToDatabase(userId: string, file: File): Promi
   const client = requireSupabase();
   const parsed = await parseFitFileToActivity(file);
 
-  // Check for existing duplicate activity across all providers (VeloPulse, Intervals, Strava, Garmin)
+  // Check for existing duplicate activity across all providers (Veloberg, Intervals, Strava, Garmin)
   const { data: existingRows } = await client
     .from('activities')
     .select('external_id, start_date_local, moving_time_s, name')
@@ -436,7 +436,7 @@ export async function importFitFileToDatabase(userId: string, file: File): Promi
     );
     if (dup) {
       throw new Error(
-        `Questa attività è già presente in VeloPulse ("${dup.name || 'Attività esistente'}") — nessun duplicato importato.`
+        `Questa attività è già presente in Veloberg ("${dup.name || 'Attività esistente'}") — nessun duplicato importato.`
       );
     }
   }
@@ -566,10 +566,10 @@ export async function disconnectStravaViaBackend(): Promise<string> {
 }
 
 /**
- * Permanently saves a VeloPulse-recorded activity + its full telemetry/GPS streams
+ * Permanently saves a Veloberg-recorded activity + its full telemetry/GPS streams
  * and updated daily wellness (CTL/ATL/TSB) into Supabase so it remains accessible forever.
  */
-export async function saveVeloPulseActivityToDatabase(
+export async function saveVelobergActivityToDatabase(
   userId: string,
   activity: Activity,
   streams: ActivityStream[] | null,
@@ -587,7 +587,7 @@ export async function saveVeloPulseActivityToDatabase(
       user_id: userId,
       provider: 'manual',
       external_id: String(activity.id),
-      name: activity.name || 'VeloPulse Ride',
+      name: activity.name || 'Veloberg Ride',
       type: activity.type || 'VirtualRide',
       start_date_local: activity.start_date_local,
       distance_m: activity.distance ?? null,
@@ -614,7 +614,7 @@ export async function saveVeloPulseActivityToDatabase(
     },
     { onConflict: 'user_id,provider,external_id' }
   );
-  if (actErr) console.warn('Failed saving VeloPulse activity to Supabase:', actErr.message);
+  if (actErr) console.warn('Failed saving Veloberg activity to Supabase:', actErr.message);
 
   if (updatedWellnessDay) {
     const { error: wellErr } = await client.from('wellness').upsert(

@@ -2,7 +2,7 @@ import { CalendarEvent, ParsedWorkout, WorkoutInterval } from '../types';
 
 /**
  * Converts a scheduled Intervals.icu calendar workout event into a structured
- * workout ready for execution in the VeloPulse Smart Trainer Ride Studio.
+ * workout ready for execution in the Veloberg Smart Trainer Ride Studio.
  */
 export function convertCalendarEventToWorkout(
   event: CalendarEvent,

@@ -37,7 +37,7 @@ import {
 import { getDemoActivityStreams } from '../../services/intervals/mockStreams';
 import {
   cacheActivityStreamsLocally,
-  isLocalVeloPulseActivity,
+  isLocalVelobergActivity,
   loadCachedActivityStreams,
 } from '../../services/localWorkouts';
 import { saveActivityStreamsToDatabase } from '../../services/supabase/database';
@@ -153,7 +153,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
       if (track.length > 1) {
         setDetailedActivity((prev) => ({ ...prev, icu_latlng: track }));
       }
-      if (isLocalVeloPulseActivity(activity.id)) {
+      if (isLocalVelobergActivity(activity.id)) {
         return;
       }
     }
@@ -472,7 +472,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   }, [settings]);
 
   // Histograms computed by the app on the recorded series: an indoor session of
-  // the VeloPulse studio, which Intervals.icu did not split, still gets them.
+  // the Veloberg studio, which Intervals.icu did not split, still gets them.
   const powerHistogram = useMemo(
     () => computePowerZoneHistogram(series, settings?.ftp ?? null),
     [series, settings?.ftp]

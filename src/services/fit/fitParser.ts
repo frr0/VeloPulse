@@ -61,7 +61,7 @@ function mapSportToType(sport: unknown, subSport: unknown): string {
 
 /**
  * Parses a Garmin / cycling computer `.fit` file in the browser using
- * `@garmin/fitsdk` and converts it into VeloPulse's normalized `Activity`.
+ * `@garmin/fitsdk` and converts it into Veloberg's normalized `Activity`.
  */
 export async function parseFitFileToActivity(file: File): Promise<Activity> {
   const buffer = await file.arrayBuffer();

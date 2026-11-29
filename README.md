@@ -1,4 +1,4 @@
-# VeloLab | Smart Cycling Studio & Athletic Analytics
+# Veloberg | Smart Cycling Studio & Athletic Analytics
 
 [![React 19](https://img.shields.io/badge/React-19.0-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -8,14 +8,14 @@
 [![Three.js](https://img.shields.io/badge/Three.js-3D_Road-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Garmin FIT SDK](https://img.shields.io/badge/Garmin_FIT_SDK-21.2-00508F)](https://developer.garmin.com/fit/overview/)
 
-**VeloLab** is an indoor cycling studio and training analysis app. Ride structured workouts on your
+**Veloberg** is an indoor cycling studio and training analysis app. Ride structured workouts on your
 smart trainer with automatic ERG control and a light 3D road, then study power, zones, maps, fitness and
 recovery from **Intervals.icu**, **Strava** and **Garmin `.fit`** files.
 
-**[Open the web app](https://velopulse.velopulse-app.workers.dev/)** · [Website](https://frr0.github.io/VeloPulse/) · [Download the phone app](https://github.com/frr0/VeloPulse/releases/latest)
+**[Open the web app](https://velopulse.velopulse-app.workers.dev/)** · [Website](https://frr0.github.io/Veloberg/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
 
 <p align="center">
-  <img src="docs/screenshots/web-ride.jpg" alt="VeloLab web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
+  <img src="docs/screenshots/web-ride.jpg" alt="Veloberg web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
 </p>
 
 ## Contents
@@ -89,7 +89,7 @@ Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
   * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
 * **Virtual GPS `.FIT` Export, Permanent Storage & Intervals.icu Upload**:
   * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) so Strava, Garmin Connect, and Intervals.icu display a full route map.
-  * Real trainer sessions are saved **permanently inside VeloLab** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
+  * Real trainer sessions are saved **permanently inside Veloberg** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
 
 </details>
 
@@ -111,7 +111,7 @@ charts, zone histograms, W'bal and aerobic decoupling.
   * **Left column**: interactive Leaflet GPS route map (Street, Satellite, and OSM tiles with fullscreen expand), compact summary cards, and **Coggan 7-zone Power & Heart Rate histograms**.
   * **Right column**: crisp synchronized telemetry charts over time (**Altitude**, **Power**, **Speed** with elevation backdrop & hover tooltips, **Heart Rate**, **Cadence**, and **W'bal anaerobic reserve**), each expandable to fullscreen, plus aerobic decoupling (`Pw:Hr`).
 * **Interactive Leaflet Route Map**:
-  * Decodes GPS tracks from `.fit` files (including VeloLab virtual routes), Strava polylines, and Intervals.icu streams.
+  * Decodes GPS tracks from `.fit` files (including Veloberg virtual routes), Strava polylines, and Intervals.icu streams.
   * Custom **START** and **FINISH** markers plus a live cursor synced with every telemetry chart.
 * **Comprehensive Metrics**:
   * Distance, duration, elevation gain, TSS, average/normalized power (NP), Intensity Factor (IF), work (kJ), speed, cadence, and heart rate.
@@ -158,30 +158,30 @@ click away from the studio.
 
 ## Install the phone app
 
-Both files are attached to every [release](https://github.com/frr0/VeloPulse/releases/latest).
+Both files are attached to every [release](https://github.com/frr0/Veloberg/releases/latest).
 
 <details>
-<summary><b>Android</b>: VeloPulse.apk</summary>
+<summary><b>Android</b>: Veloberg.apk</summary>
 
-1. Download `VeloPulse.apk` on the phone and open it, allowing installs from that source when asked.
-   From a computer you can also use `adb install -r VeloPulse.apk`.
+1. Download `Veloberg.apk` on the phone and open it, allowing installs from that source when asked.
+   From a computer you can also use `adb install -r Veloberg.apk`.
 2. Grant Bluetooth and Location permissions when prompted.
 
 </details>
 
 <details>
-<summary><b>iPhone</b>: VeloPulse.ipa</summary>
+<summary><b>iPhone</b>: Veloberg.ipa</summary>
 
-The iPhone app is not on the App Store. The release has an unsigned `VeloPulse.ipa`, built on
+The iPhone app is not on the App Store. The release has an unsigned `Veloberg.ipa`, built on
 GitHub's macOS runners:
 
 1. Install [Sideloadly](https://sideloadly.io/) (Windows/macOS) or AltStore on a computer.
-2. Connect the iPhone, drop `VeloPulse.ipa` into Sideloadly, and sign in with your Apple ID: it signs
+2. Connect the iPhone, drop `Veloberg.ipa` into Sideloadly, and sign in with your Apple ID: it signs
    and installs the app.
 3. On the iPhone, trust your Apple ID under Settings > General > VPN & Device Management.
 
 With a free Apple ID the app expires after 7 days; install it again to renew it.
-To build it yourself instead, `VeloPulse-iOS.zip` holds the Xcode project: open
+To build it yourself instead, `Veloberg-iOS.zip` holds the Xcode project: open
 `ios/App/App.xcodeproj` on a Mac, choose your team under Signing & Capabilities, and run it.
 
 </details>
@@ -200,8 +200,8 @@ To build it yourself instead, `VeloPulse-iOS.zip` holds the Xcode project: open
 
 ### Install and run
 ```bash
-git clone https://github.com/frr0/VeloPulse.git
-cd VeloPulse
+git clone https://github.com/frr0/Veloberg.git
+cd Veloberg
 npm install
 npm run dev
 ```
@@ -229,7 +229,7 @@ make down      # or: docker compose --profile prod down
 ```bash
 npm run build           # production web assets
 npm test                # unit tests
-npm run android:build   # VeloPulse.apk
+npm run android:build   # Veloberg.apk
 npm run ios:sync        # copy the web app into the Xcode project
 npm run ios:open        # open it in Xcode
 ```
@@ -262,7 +262,7 @@ the Xcode project zip and attaches them to a GitHub release.
 <summary>Folders and main files</summary>
 
 ```
-VeloPulse/
+Veloberg/
 ├── android/                     # Capacitor Android project (Gradle, BLE permissions)
 ├── ios/                         # Capacitor iOS project (Xcode, BLE background capability)
 ├── docs/                        # Landing page (GitHub Pages), screenshots, setup guides

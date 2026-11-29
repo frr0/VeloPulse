@@ -53,12 +53,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../VeloPulse.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Veloberg.apk
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-dist
-          path: VeloPulse.apk
+          path: Veloberg.apk
 
   build-ios:
     name: Package iOS (Xcode project)
@@ -78,13 +78,13 @@ jobs:
       # (../../../node_modules/...), so the zip carries those folders next to ios/.
       - name: Zip the Xcode project
         run: |
-          mkdir -p pkg/VeloPulse-iOS/node_modules/@capacitor pkg/VeloPulse-iOS/node_modules/@capacitor-community
-          cp -R ios pkg/VeloPulse-iOS/ios
-          rm -rf pkg/VeloPulse-iOS/ios/App/build pkg/VeloPulse-iOS/ios/App/DerivedData
-          cp -R node_modules/@capacitor/app node_modules/@capacitor/browser pkg/VeloPulse-iOS/node_modules/@capacitor/
-          cp -R node_modules/@capacitor-community/bluetooth-le pkg/VeloPulse-iOS/node_modules/@capacitor-community/
-          cat > pkg/VeloPulse-iOS/README.txt <<'TXT'
-          VeloPulse for iOS - Xcode project
+          mkdir -p pkg/Veloberg-iOS/node_modules/@capacitor pkg/Veloberg-iOS/node_modules/@capacitor-community
+          cp -R ios pkg/Veloberg-iOS/ios
+          rm -rf pkg/Veloberg-iOS/ios/App/build pkg/Veloberg-iOS/ios/App/DerivedData
+          cp -R node_modules/@capacitor/app node_modules/@capacitor/browser pkg/Veloberg-iOS/node_modules/@capacitor/
+          cp -R node_modules/@capacitor-community/bluetooth-le pkg/Veloberg-iOS/node_modules/@capacitor-community/
+          cat > pkg/Veloberg-iOS/README.txt <<'TXT'
+          Veloberg for iOS - Xcode project
 
           1. Open ios/App/App.xcodeproj in Xcode 16 or later (macOS).
           2. Wait for Xcode to resolve the Swift packages.
@@ -94,13 +94,13 @@ jobs:
           The web app is already built inside ios/App/App/public.
           A free Apple ID installs the app for 7 days; a paid developer account for a year.
           TXT
-          sed -i 's/^          //' pkg/VeloPulse-iOS/README.txt
-          (cd pkg && zip -qr ../VeloPulse-iOS.zip VeloPulse-iOS)
+          sed -i 's/^          //' pkg/Veloberg-iOS/README.txt
+          (cd pkg && zip -qr ../Veloberg-iOS.zip Veloberg-iOS)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-dist
-          path: VeloPulse-iOS.zip
+          path: Veloberg-iOS.zip
 
   build-ios-ipa:
     name: Build iOS (unsigned IPA)
@@ -138,12 +138,12 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/ios/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry VeloPulse.ipa Payload
+          zip -qry Veloberg.ipa Payload
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-ipa
-          path: VeloPulse.ipa
+          path: Veloberg.ipa
 
   release:
     name: Publish GitHub Release

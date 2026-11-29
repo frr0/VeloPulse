@@ -18,7 +18,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>VeloPulse</string>
+        <string>Veloberg</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -78,9 +78,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>VeloPulse requires Bluetooth to connect to your smart trainer, power meter, heart rate monitor, and cadence sensors.</string>
+	<string>Veloberg requires Bluetooth to connect to your smart trainer, power meter, heart rate monitor, and cadence sensors.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>VeloPulse requires Bluetooth to connect to smart trainers and cycling telemetry sensors.</string>
+	<string>Veloberg requires Bluetooth to connect to smart trainers and cycling telemetry sensors.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

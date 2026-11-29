@@ -245,7 +245,7 @@ export function createFitFileInfo(summary: SessionSummary, customFilename?: stri
   const pad = (n: number) => String(n).padStart(2, '0');
   const d = summary.startTime instanceof Date ? summary.startTime : new Date(summary.startTime || Date.now());
   const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
-  const filename = customFilename || `VeloPulse_${dateStr}.fit`;
+  const filename = customFilename || `Veloberg_${dateStr}.fit`;
 
   let binary = '';
   const len = fitData.byteLength;

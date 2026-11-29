@@ -15,7 +15,7 @@ export const it: Record<string, string> = {
   "Plan": "Piano",
   "Dashboard": "Oggi",
   "Language": "Lingua",
-  "Loading VeloLab...": "Caricamento di VeloLab...",
+  "Loading Veloberg...": "Caricamento di Veloberg...",
   "Demo Mode": "Modalità demo",
   "Live API": "API live",
   "Sync Data from Intervals.icu": "Sincronizza i dati da Intervals.icu",
@@ -106,7 +106,7 @@ export const it: Record<string, string> = {
   // --- Login ---
   "Sign In": "Accedi",
   "Sign Up": "Registrati",
-  "Sign In to VeloLab": "Accedi a VeloLab",
+  "Sign In to Veloberg": "Accedi a Veloberg",
   "Create Account": "Crea account",
   "Sign Out": "Esci",
   "Email": "Email",
@@ -167,7 +167,7 @@ export const it: Record<string, string> = {
   "Indoor training & analytics": "Allenamento indoor e analisi",
 
   // --- Dashboard ---
-  "Welcome to VeloLab": "Benvenuto in VeloLab",
+  "Welcome to Veloberg": "Benvenuto in Veloberg",
   "Connect a data source to start syncing your activities": "Collega una fonte dati per iniziare a sincronizzare le attività",
   "Choose Intervals.icu, Strava, or import Garmin .FIT files directly into your database.": "Scegli Intervals.icu, Strava o importa i file .FIT Garmin direttamente nel tuo database.",
   "Connect Data Sources": "Collega le fonti dati",
@@ -849,7 +849,7 @@ export const it: Record<string, string> = {
   "Please sign in before importing a .FIT file.": "Accedi prima di importare un file .FIT.",
   "Sync failed.": "Sincronizzazione non riuscita.",
   "3D Indoor Cycling Studio & Performance Analytics": "Studio indoor 3D e analisi delle prestazioni",
-  "VeloLab • Unified Smart Cycling & Intervals Platform": "VeloLab • Ciclismo indoor e analisi Intervals.icu",
+  "Veloberg • Unified Smart Cycling & Intervals Platform": "Veloberg • Ciclismo indoor e analisi Intervals.icu",
   "Cadence (RPM)": "Cadenza (RPM)",
   "Duration:": "Durata:",
   "Heart Rate (BPM)": "Frequenza cardiaca (BPM)",

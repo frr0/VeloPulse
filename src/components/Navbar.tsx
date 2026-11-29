@@ -61,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
             </svg>
             <span className="text-base font-extrabold tracking-tight text-white leading-none">
-              {t('VeloLab')}
+              {t('Veloberg')}
             </span>
           </div>
 
