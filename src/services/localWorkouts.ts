@@ -2,7 +2,7 @@ import { SessionSummary } from '../types';
 import { Activity, Wellness } from '../types/intervals';
 import { ActivityStream } from './intervals/api';
 import type { StreamProvider } from '../../worker/streamKeys';
-import { buildRouteSampler, VirtualWorldId } from './fit/fitGenerator';
+import { buildRouteSampler, VirtualWorldId } from './fit/virtualRoutes';
 import { toWallClockString, wallClockMs } from '../utils/activityTime';
 
 const LOCAL_ACTIVITIES_KEY = 'velopulse_local_activities_v1';

@@ -1,15 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ActivityDetailView } from './components/views/ActivityDetailView';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { BluetoothModal } from './components/BluetoothModal';
 import { LoginView } from './components/LoginView';
 import { Navbar, NavTab } from './components/Navbar';
 import { SettingsModal } from './components/SettingsModal';
-import { ActivitiesView } from './components/views/ActivitiesView';
-import { CalendarView } from './components/views/CalendarView';
-import { DashboardView } from './components/views/DashboardView';
-import { AnalyticsTab, FitnessView } from './components/views/FitnessView';
-import { ProfileView } from './components/views/ProfileView';
-import { RideStudioView } from './components/views/RideStudioView';
+import type { AnalyticsTab } from './components/views/FitnessView';
 import { AppProvider, useApp } from './context/AppContext';
 import { BluetoothManager } from './services/bluetooth/bluetoothManager';
 import {
@@ -25,6 +19,30 @@ import { sportSettingsToHrZones } from './services/intervals/api';
 import { isAndroid } from './utils/platform';
 
 import { t, useLang } from './i18n';
+
+// Each view is loaded the first time it is shown, so that the sign-in screen
+// and the dashboard do not download the charts, the map, the FIT SDK and three.js.
+const ActivityDetailView = lazy(() =>
+  import('./components/views/ActivityDetailView').then((m) => ({ default: m.ActivityDetailView }))
+);
+const ActivitiesView = lazy(() =>
+  import('./components/views/ActivitiesView').then((m) => ({ default: m.ActivitiesView }))
+);
+const CalendarView = lazy(() => import('./components/views/CalendarView').then((m) => ({ default: m.CalendarView })));
+const DashboardView = lazy(() =>
+  import('./components/views/DashboardView').then((m) => ({ default: m.DashboardView }))
+);
+const FitnessView = lazy(() => import('./components/views/FitnessView').then((m) => ({ default: m.FitnessView })));
+const ProfileView = lazy(() => import('./components/views/ProfileView').then((m) => ({ default: m.ProfileView })));
+const RideStudioView = lazy(() =>
+  import('./components/views/RideStudioView').then((m) => ({ default: m.RideStudioView }))
+);
+
+const ViewLoading = () => (
+  <div className="flex-1 flex items-center justify-center py-16">
+    <div className="w-7 h-7 border-3 border-[#00E5A3] border-t-transparent rounded-full animate-spin" />
+  </div>
+);
 const DEFAULT_SETTINGS: UserSettings = {
   ftp: 250,
   riderWeightKg: 75,
@@ -185,6 +203,7 @@ function MainApp() {
             : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'
         }`}
       >
+        <Suspense fallback={<ViewLoading />}>
         {selectedActivity ? (
           <ActivityDetailView
             activity={selectedActivity}
@@ -242,6 +261,7 @@ function MainApp() {
             )}
           </>
         )}
+        </Suspense>
       </main>
 
       {/* Global Bluetooth Sensors Modal */}
