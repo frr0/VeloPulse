@@ -44,7 +44,7 @@ export function corsHeaders(request: Request): Record<string, string> {
   if (!origin || !NATIVE_APP_ORIGINS.has(origin)) return {};
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',

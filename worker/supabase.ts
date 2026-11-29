@@ -146,6 +146,14 @@ export class SupabaseAdmin {
     );
   }
 
+  async activityExists(userId: string, provider: string, externalId: string): Promise<boolean> {
+    const res = await this.rest(
+      `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.${encodeURIComponent(provider)}` +
+        `&external_id=eq.${encodeURIComponent(externalId)}&select=id&limit=1`
+    );
+    return ((await res.json()) as unknown[]).length > 0;
+  }
+
   async upsertActivities(rows: Record<string, unknown>[]): Promise<void> {
     if (rows.length === 0) return;
     await this.rest('activities?on_conflict=user_id,provider,external_id', {
@@ -165,7 +173,7 @@ export class SupabaseAdmin {
     return rows.map((r) => r.external_id);
   }
 
-  /** Deletes some (or, without ids, all) of the user's Strava activities. Returns how many. */
+  /** Deletes some (or, without ids, all) of the user's Strava activity rows. Returns how many. */
   async deleteStravaActivities(userId: string, externalIds?: string[]): Promise<number> {
     if (externalIds && externalIds.length === 0) return 0;
     let path = `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava`;
