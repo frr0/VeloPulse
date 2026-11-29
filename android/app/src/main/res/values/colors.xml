@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page background of the web app (#090a0e in index.css and theme-color). -->
+    <color name="velobergBackground">#090A0E</color>
+</resources>
