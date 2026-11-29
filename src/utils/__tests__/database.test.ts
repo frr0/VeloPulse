@@ -5,20 +5,28 @@ const db = vi.hoisted(() => ({
   rows: {} as Record<string, any>,
   selects: [] as Array<[string, string]>,
   writes: [] as Array<[string, any]>,
+  /** Deletes and their filters, with the Worker calls, in order. */
+  log: [] as string[],
 }));
 
 vi.mock('../../services/supabase/client', () => {
   const from = (table: string) => {
+    let deleting = false;
     const builder: any = new Proxy(
       {},
       {
         get: (_target, name: string) => {
           if (name === 'then') {
-            return (resolve: (v: unknown) => void) => resolve({ data: db.rows[table] ?? null, error: null });
+            return (resolve: (v: unknown) => void) => resolve({ data: db.rows[table] ?? null, error: null, count: 2 });
           }
           return (...args: any[]) => {
             if (name === 'select') db.selects.push([table, args[0]]);
             if (name === 'upsert') db.writes.push([table, args[0]]);
+            if (name === 'delete') {
+              deleting = true;
+              db.log.push(`delete ${table}`);
+            }
+            if (name === 'eq' && deleting) db.log.push(`${table}.${args[0]}=${args[1]}`);
             return builder;
           };
         },
@@ -30,7 +38,12 @@ vi.mock('../../services/supabase/client', () => {
 });
 vi.mock('../../services/auth', () => ({ getAccessToken: async () => 'jwt' }));
 
-import { loadUserBundle, saveVelobergActivityToDatabase } from '../../services/supabase/database';
+import {
+  disconnectProviderConnection,
+  loadUserBundle,
+  saveActivityStreams,
+  saveVelobergActivityToDatabase,
+} from '../../services/supabase/database';
 import { dedupeActivities, streamRefs } from '../../services/localWorkouts';
 import { decodePolyline, encodePolyline } from '../polyline';
 import { estimateCriticalPower } from '../criticalPower';
@@ -39,6 +52,7 @@ afterEach(() => {
   db.rows = {};
   db.selects = [];
   db.writes = [];
+  db.log = [];
   vi.unstubAllGlobals();
 });
 
@@ -90,9 +104,11 @@ describe('loadUserBundle', () => {
 
 describe('saving a recorded session', () => {
   it('writes the row without series and uploads them to the Worker', async () => {
-    const requests: Array<[string, string, string]> = [];
+    const requests: Array<[string, string]> = [];
+    const bodies: Blob[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-      requests.push([init.method!, String(url), String(init.body)]);
+      requests.push([init.method!, String(url)]);
+      bodies.push(init.body as Blob);
       return Response.json({ saved: true });
     });
     const streams = [{ type: 'watts', data: [1, 2] }];
@@ -118,7 +134,9 @@ describe('saving a recorded session', () => {
       [46.1, 11.1],
       [46.2, 11.2],
     ]);
-    expect(requests).toEqual([['PUT', '/api/streams/manual/vp-local-1', JSON.stringify(streams)]]);
+    expect(requests).toEqual([['PUT', '/api/streams/manual/vp-local-1']]);
+    const unzipped = bodies[0].stream().pipeThrough(new DecompressionStream('gzip'));
+    expect(await new Response(unzipped).json()).toEqual(streams);
   });
 });
 
@@ -145,5 +163,50 @@ describe('encodePolyline', () => {
     ];
     expect(encodePolyline(points)).toBe('_p~iF~ps|U_ulLnnqC_mqNvxq`@');
     expect(decodePolyline(encodePolyline(points))).toEqual(points);
+  });
+});
+
+describe('stream upload and disconnection', () => {
+  const streams = [{ type: 'watts', data: [100, 200, 300] }];
+
+  it('sends the streams already gzipped', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    await saveActivityStreams('manual', 'vp-local-1', streams);
+    const init = fetchMock.mock.calls[0][1];
+    expect(new Headers(init.headers).get('Content-Type')).toBe('application/gzip');
+    const unzipped = (init.body as Blob).stream().pipeThrough(new DecompressionStream('gzip'));
+    expect(await new Response(unzipped).json()).toEqual(streams);
+  });
+
+  it('sends plain JSON where CompressionStream is missing', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('CompressionStream', undefined);
+    await saveActivityStreams('manual', 'vp-local-1', streams);
+    expect(JSON.parse(await (fetchMock.mock.calls[0][1].body as Blob).text())).toEqual(streams);
+  });
+
+  it('deletes the streams and activities of that source only, connection last', async () => {
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      db.log.push(`${init.method} ${url}`);
+      return new Response('{}');
+    });
+    expect(await disconnectProviderConnection('u1', 'intervals')).toBe(2);
+    expect(db.log).toEqual([
+      'DELETE /api/streams?provider=intervals',
+      'delete activities',
+      'activities.user_id=u1',
+      'activities.provider=intervals',
+      'delete provider_connections',
+      'provider_connections.user_id=u1',
+      'provider_connections.provider=intervals',
+    ]);
+  });
+
+  it('deletes no rows when the streams cannot be deleted', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 500 }));
+    await expect(disconnectProviderConnection('u1', 'intervals')).rejects.toThrow();
+    expect(db.log).toEqual([]);
   });
 });

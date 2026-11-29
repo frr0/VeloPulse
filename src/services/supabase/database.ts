@@ -460,16 +460,24 @@ export async function connectAndSyncIntervals(
 export async function disconnectProviderConnection(
   userId: string,
   provider: DataProvider
-): Promise<void> {
+): Promise<number> {
   const client = requireSupabase();
-  // Streams first: if this fails the source stays connected and can be retried.
+  // Streams, then activities, connection last: whatever fails, the source stays
+  // connected and the disconnection can be repeated.
   await apiFetch(`streams?provider=${provider}`, 'DELETE');
+  const { error: actErr, count } = await client
+    .from('activities')
+    .delete({ count: 'exact' })
+    .eq('user_id', userId)
+    .eq('provider', provider);
+  if (actErr) throw new Error(actErr.message);
   const { error } = await client
     .from('provider_connections')
     .delete()
     .eq('user_id', userId)
     .eq('provider', provider);
   if (error) throw new Error(error.message);
+  return count ?? 0;
 }
 
 /**
@@ -600,9 +608,10 @@ async function apiFetch(
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/json',
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      // A Blob is sent as it is, with its own type.
+      ...(body ? { 'Content-Type': body instanceof Blob ? body.type : 'application/json' } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
     const payload = (await res.json().catch(() => ({}))) as { error?: string; status?: string };
@@ -617,6 +626,17 @@ async function callBackend<T>(path: ApiPath, body?: Record<string, unknown>): Pr
   return (await res.json().catch(() => ({}))) as T;
 }
 
+/**
+ * The upload body, gzipped here so that the Worker only has to hand it to R2.
+ * Plain JSON where CompressionStream is missing (iOS older than 16.4).
+ */
+async function encodeStreams(streams: ActivityStream[]): Promise<Blob> {
+  const text = JSON.stringify(streams);
+  if (typeof CompressionStream === 'undefined') return new Blob([text], { type: 'application/json' });
+  const gzipped = new Response(text).body!.pipeThrough(new CompressionStream('gzip'));
+  return new Blob([await new Response(gzipped).arrayBuffer()], { type: 'application/gzip' });
+}
+
 /** Stores an activity's streams in R2. The activity row must already exist. */
 export async function saveActivityStreams(
   provider: StreamProvider,
@@ -624,7 +644,7 @@ export async function saveActivityStreams(
   streams: ActivityStream[]
 ): Promise<void> {
   if (!streams || streams.length === 0) return;
-  await apiFetch(`streams/${provider}/${externalId}`, 'PUT', streams);
+  await apiFetch(`streams/${provider}/${externalId}`, 'PUT', await encodeStreams(streams));
 }
 
 /** The stored streams of an activity, or null when there are none. */

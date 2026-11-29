@@ -91,14 +91,12 @@ export const DataSourcesCard: React.FC = () => {
   }, []);
 
   const handleDisconnect = async (provider: 'intervals' | 'strava' | 'garmin') => {
-    if (
-      provider === 'strava' &&
-      !window.confirm(
-        t('Disconnect Strava? Access will be revoked and all activities imported from Strava will be permanently deleted from this app.')
-      )
-    ) {
-      return;
-    }
+    const warnings = {
+      strava: 'Disconnect Strava? Access will be revoked and all activities imported from Strava will be permanently deleted from this app.',
+      intervals: 'Disconnect Intervals.icu? All activities imported from Intervals.icu and their recordings will be permanently deleted from this app. Nothing is deleted on Intervals.icu.',
+      garmin: 'Disconnect Garmin? All activities imported from .FIT files and their recordings will be permanently deleted from this app.',
+    };
+    if (!window.confirm(t(warnings[provider]))) return;
     setBusyProvider(provider);
     setFeedback(null);
     try {

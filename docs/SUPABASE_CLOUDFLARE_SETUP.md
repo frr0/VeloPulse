@@ -77,9 +77,12 @@ This guide walks through configuring the authenticated **Veloberg** webapp on **
 
 ## 4. Activity streams (Cloudflare R2)
 
-The 1 Hz telemetry of each activity is not stored in Postgres: the Worker keeps
-it gzip-compressed in the R2 bucket `veloberg-streams`, one object per activity
-(`streams/{userId}/{provider}/{externalId}.json`).
+The 1 Hz telemetry of each activity is not stored in Postgres: it is kept
+gzip-compressed in the R2 bucket `veloberg-streams`, one object per activity
+(`streams/{userId}/{provider}/{externalId}.json`). The app compresses before
+uploading and the Worker passes the bytes to R2 without decoding them, to stay
+within the CPU limit of the Workers Free plan. Apps without `CompressionStream`
+(iOS older than 16.4) upload plain JSON.
 
 1. Enable **R2** in the Cloudflare dashboard (Cloudflare asks for a payment
    method even within the free allowance of 10 GB).
@@ -97,9 +100,13 @@ it gzip-compressed in the R2 bucket `veloberg-streams`, one object per activity
 
 | Endpoint (session JWT required) | Purpose |
 | :--- | :--- |
-| `PUT /api/streams/{provider}/{externalId}` | Stores the streams of an existing activity (max 5 MB) |
+| `PUT /api/streams/{provider}/{externalId}` | Stores the streams of an existing activity: gzipped or plain JSON (body max 5 MB) |
 | `GET /api/streams/{provider}/{externalId}` | Returns them, or 404 |
 | `DELETE /api/streams?provider=x` | Deletes all of the user's streams for one source |
+
+Disconnecting Intervals.icu deletes the activities imported from it and their
+streams (Strava does the same through its own endpoint). Wellness, calendar and
+power curve rows stay.
 
 ### 4.1 Move the streams already in the database (once)
 

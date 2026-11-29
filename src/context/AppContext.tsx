@@ -503,7 +503,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Server-side: revokes access on Strava and deletes all Strava data.
       message = await disconnectStravaViaBackend();
     } else {
-      await disconnectProviderConnection(authUser.id, provider);
+      const deleted = await disconnectProviderConnection(authUser.id, provider);
+      if (provider === 'intervals') {
+        message = t('Intervals.icu disconnected. Activities deleted: {n}.', { n: deleted });
+      }
     }
     const bundle = await loadUserBundle(authUser.id, authUser.email);
     applySupabaseBundle(bundle, authUser.id);
