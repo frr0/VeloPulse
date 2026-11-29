@@ -13,6 +13,9 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Capacitor draws the app edge to edge and pads the window by the size
+             of the system bars: what shows behind them is the window background. -->
+        <item name="android:windowBackground">@color/velobergBackground</item>
         <!-- System bars in the app's background colour, with light icons. -->
         <item name="android:statusBarColor">@color/velobergBackground</item>
         <item name="android:navigationBarColor">@color/velobergBackground</item>
