@@ -18,6 +18,7 @@ import {
 } from '../intervals/api';
 import { parseFitFileToActivity } from '../fit/fitParser';
 import { isDuplicateActivity } from '../localWorkouts';
+import { getAccessToken } from '../auth';
 import { supabase } from './client';
 import { DataProvider, DbProfile, ProviderConnection } from './types';
 
@@ -502,9 +503,7 @@ async function callBackend<T>(
   path: 'strava/authorize' | 'strava/exchange' | 'strava/sync' | 'strava/disconnect' | 'account/delete',
   body?: Record<string, unknown>
 ): Promise<T> {
-  const client = requireSupabase();
-  const { data } = await client.auth.getSession();
-  const token = data.session?.access_token;
+  const token = await getAccessToken();
   if (!token) throw new Error('Session expired. Please sign in again.');
 
   const res = await fetch(`${API_BASE}/api/${path}`, {
