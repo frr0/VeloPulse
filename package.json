@@ -45,7 +45,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
     "@types/canvas-confetti": "^1.9.0",
-    "@types/node": "^22.0.0",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "@types/web-bluetooth": "^0.0.20",
