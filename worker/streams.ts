@@ -1,12 +1,16 @@
 /**
  * Activity streams (1 Hz telemetry), stored gzip-compressed in R2.
  *
- *   PUT    /api/streams/{provider}/{externalId}   body: ActivityStream[] (JSON)
+ *   PUT    /api/streams/{provider}/{externalId}   body: ActivityStream[], gzipped JSON
  *   GET    /api/streams/{provider}/{externalId}
  *   DELETE /api/streams?provider={provider}       every stream of that provider
  *
  * All need the session JWT in the Authorization header. The user id comes from
  * that token only, never from the request, and is the first part of every key.
+ *
+ * The app compresses before uploading and the Worker never decodes the body:
+ * parsing or compressing a long ride would not fit in the 10 ms of CPU time of
+ * the Workers Free plan. Apps without CompressionStream send plain JSON.
  */
 import type { ConfiguredEnv, Env, R2Bucket } from './env';
 import { bearerToken, json } from './http';
@@ -32,12 +36,11 @@ async function openSession(request: Request, env: Env): Promise<Session | Respon
   return { bucket: env.STREAMS, db, userId };
 }
 
-function isStreamList(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.every((s) => s !== null && typeof s === 'object' && typeof (s as { type?: unknown }).type === 'string')
-  );
+/** Tells gzip from plain JSON by the first bytes, without reading the rest. */
+function bodyFormat(body: ArrayBuffer): 'gzip' | 'json' | null {
+  const [first, second] = new Uint8Array(body, 0, Math.min(2, body.byteLength));
+  if (first === 0x1f && second === 0x8b) return 'gzip';
+  return first === '['.charCodeAt(0) ? 'json' : null;
 }
 
 export async function handlePutStream(
@@ -57,24 +60,16 @@ export async function handlePutStream(
   const body = await request.arrayBuffer();
   if (body.byteLength > MAX_STREAM_BYTES) return tooLarge();
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(new TextDecoder().decode(body));
-  } catch {
-    return json({ error: 'Invalid JSON.' }, 400);
-  }
-  if (!isStreamList(parsed)) return json({ error: 'Expected a list of activity streams.' }, 400);
+  const format = bodyFormat(body);
+  if (!format) return json({ error: 'Expected a list of activity streams.' }, 400);
 
   // Streams exist only next to an activity row, so deleting the data finds them all.
   if (!(await session.db.activityExists(session.userId, provider, externalId))) {
     return json({ error: 'Activity not found.' }, 404);
   }
 
-  const gzipped = await new Response(
-    new Response(body).body!.pipeThrough(new CompressionStream('gzip'))
-  ).arrayBuffer();
-  await session.bucket.put(streamKey(session.userId, provider, externalId), gzipped, {
-    httpMetadata: { contentType: 'application/json', contentEncoding: 'gzip' },
+  await session.bucket.put(streamKey(session.userId, provider, externalId), body, {
+    httpMetadata: { contentType: 'application/json', ...(format === 'gzip' ? { contentEncoding: 'gzip' } : {}) },
   });
   return json({ saved: true });
 }
@@ -94,16 +89,17 @@ export async function handleGetStream(
   const object = await session.bucket.get(streamKey(session.userId, provider, externalId));
   if (!object) return json({ error: 'Not found' }, 404);
 
-  // `encodeBody: 'manual'`: the object is already gzipped, do not compress it again.
+  // `encodeBody: 'manual'`: an object already gzipped must not be compressed again.
+  const gzipped = object.httpMetadata?.contentEncoding === 'gzip';
   return new Response(object.body, {
     headers: {
       'Content-Type': 'application/json',
-      'Content-Encoding': 'gzip',
+      ...(gzipped ? { 'Content-Encoding': 'gzip' } : {}),
       'Cache-Control': 'private, max-age=31536000, immutable',
       // The browser cache must not hand one account's streams to another.
       Vary: 'Authorization',
     },
-    encodeBody: 'manual',
+    encodeBody: gzipped ? 'manual' : 'automatic',
   } as ResponseInit);
 }
 

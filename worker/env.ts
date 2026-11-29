@@ -5,7 +5,7 @@ export interface R2Bucket {
     value: ArrayBuffer,
     options?: { httpMetadata?: { contentType?: string; contentEncoding?: string } }
   ): Promise<unknown>;
-  get(key: string): Promise<{ body: ReadableStream } | null>;
+  get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentEncoding?: string } } | null>;
   delete(keys: string | string[]): Promise<void>;
   list(options: {
     prefix: string;

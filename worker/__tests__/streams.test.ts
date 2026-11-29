@@ -1,4 +1,4 @@
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import type { ConfiguredEnv, R2Bucket } from '../env';
@@ -13,7 +13,7 @@ function memoryBucket(pageSize = 1000) {
     },
     async get(key) {
       const hit = objects.get(key);
-      return hit ? { body: new Response(hit.value).body! } : null;
+      return hit ? { body: new Response(hit.value).body!, httpMetadata: hit.metadata } : null;
     },
     async delete(keys) {
       for (const key of [keys].flat()) objects.delete(key);
@@ -92,7 +92,7 @@ function setup(pageSize?: number) {
   const r2 = memoryBucket(pageSize);
   const env = makeEnv(r2.bucket);
   const calls = stubBackend();
-  const call = (method: string, path: string, user: string | null, body?: string, headers: Record<string, string> = {}) =>
+  const call = (method: string, path: string, user: string | null, body?: BodyInit, headers: Record<string, string> = {}) =>
     worker.fetch(
       new Request(`https://app.example${path}`, {
         method,
@@ -102,8 +102,9 @@ function setup(pageSize?: number) {
       env,
       { waitUntil: () => undefined }
     );
+  /** Uploads like the app does: already gzipped. */
   const put = (path: string, user: string, streams: unknown = STREAMS) =>
-    call('PUT', `/api/streams/${path}`, user, JSON.stringify(streams));
+    call('PUT', `/api/streams/${path}`, user, new Uint8Array(gzipSync(JSON.stringify(streams))));
   return { r2, env, calls, call, put };
 }
 
@@ -118,13 +119,14 @@ describe('streams endpoints', () => {
     expect(r2.keys()).toEqual([]);
   });
 
-  it('stores gzipped JSON under the signed-in user and returns it', async () => {
-    const { call, put, r2 } = setup();
-    expect((await put('intervals/i1', 'alice')).status).toBe(200);
+  it('stores the gzipped body as sent under the signed-in user and returns it', async () => {
+    const { call, r2 } = setup();
+    const sent = new Uint8Array(gzipSync(JSON.stringify(STREAMS)));
+    expect((await call('PUT', '/api/streams/intervals/i1', 'alice', sent)).status).toBe(200);
     expect(r2.keys()).toEqual(['streams/alice/intervals/i1.json']);
     const stored = r2.objects.get('streams/alice/intervals/i1.json')!;
     expect(stored.metadata).toEqual({ contentType: 'application/json', contentEncoding: 'gzip' });
-    expect(JSON.parse(gunzipSync(new Uint8Array(stored.value)).toString())).toEqual(STREAMS);
+    expect(new Uint8Array(stored.value)).toEqual(sent);
 
     const res = await call('GET', '/api/streams/intervals/i1', 'alice');
     expect(res.status).toBe(200);
@@ -132,6 +134,15 @@ describe('streams endpoints', () => {
     expect(res.headers.get('Content-Encoding')).toBe('gzip');
     const body = gunzipSync(new Uint8Array(await res.arrayBuffer())).toString();
     expect(JSON.parse(body)).toEqual(STREAMS);
+  });
+
+  it('accepts plain JSON from apps that cannot compress', async () => {
+    const { call, r2 } = setup();
+    expect((await call('PUT', '/api/streams/intervals/i1', 'alice', JSON.stringify(STREAMS))).status).toBe(200);
+    expect(r2.objects.get('streams/alice/intervals/i1.json')!.metadata).toEqual({ contentType: 'application/json' });
+    const res = await call('GET', '/api/streams/intervals/i1', 'alice');
+    expect(res.headers.get('Content-Encoding')).toBeNull();
+    expect(await res.json()).toEqual(STREAMS);
   });
 
   it('never lets a user read, overwrite or delete the streams of another', async () => {
@@ -166,9 +177,8 @@ describe('streams endpoints', () => {
       expect((await call('DELETE', path, 'alice')).status, path).toBe(400);
     }
     expect((await call('PUT', '/api/streams/intervals/i1', 'alice', '{nope')).status).toBe(400);
-    expect((await put('intervals/i1', 'alice', { type: 'watts' })).status).toBe(400);
-    expect((await put('intervals/i1', 'alice', [{ data: [] }])).status).toBe(400);
-    expect((await put('intervals/i1', 'alice', [{ type: 'x', data: 'a'.repeat(5 * 1024 * 1024) }])).status).toBe(413);
+    expect((await call('PUT', '/api/streams/intervals/i1', 'alice', '')).status).toBe(400);
+    expect((await call('PUT', '/api/streams/intervals/i1', 'alice', '[' + ' '.repeat(5 * 1024 * 1024))).status).toBe(413);
     expect((await put('intervals/unknown', 'alice')).status).toBe(404);
     expect(r2.keys()).toEqual([]);
   });
