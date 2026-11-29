@@ -14,6 +14,15 @@ not_found_handling = "single-page-application"
 # Without this, SPA fallback would answer /api/* with index.html.
 run_worker_first = ["/api/*"]
 
+# Activity streams (1 Hz telemetry), one gzipped object per activity. The bucket
+# must exist before a deploy:
+#   npx wrangler r2 bucket create veloberg-streams --jurisdiction eu
+# The EU jurisdiction keeps the objects in the European Union (privacy policy).
+[[r2_buckets]]
+binding = "STREAMS"
+bucket_name = "veloberg-streams"
+jurisdiction = "eu"
+
 # At most 30 Strava webhook events per athlete per minute (per Cloudflare location).
 [[ratelimits]]
 name = "WEBHOOK_LIMITER"
@@ -32,4 +41,4 @@ enabled = true
 # Secrets (set with `npx wrangler secret put <NAME>`, never commit them):
 #   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_STATE_SECRET, STRAVA_TOKEN_KEY,
 #   STRAVA_WEBHOOK_VERIFY_TOKEN, STRAVA_WEBHOOK_SUBSCRIPTION_ID (optional),
-#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (also used by the stream and account routes)

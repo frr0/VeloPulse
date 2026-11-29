@@ -17,12 +17,23 @@ import {
   MOCK_WELLNESS,
   SIMULATED_DEMO_POWER_CURVE,
 } from '../services/intervals/mockData';
-import { isSupabaseConfigured, supabase } from '../services/supabase/client';
+import {
+  exchangeCodeForSession,
+  getSessionUser,
+  isAuthConfigured,
+  onAuthStateChange,
+  signInWithGoogle as authSignInWithGoogle,
+  signInWithPassword,
+  signOut,
+  signUpWithPassword,
+} from '../services/auth';
 import {
   connectAndSyncIntervals,
   disconnectProviderConnection,
   importFitFileToDatabase,
+  loadOlderActivities,
   loadUserBundle,
+  ACTIVITY_PAGE_SIZE,
   saveUserUnits,
   saveVelobergActivityToDatabase,
   syncStravaViaBackend,
@@ -36,6 +47,7 @@ import {
 import { DataProvider, ProviderConnection } from '../services/supabase/types';
 import {
   applyLocalLoadToWellness,
+  dedupeActivities,
   loadLocalActivityStreams,
   mergeWithLocalActivities,
   purgeLocalData,
@@ -70,6 +82,9 @@ interface AppContextType {
   athlete: Athlete | null;
   wellness: Wellness[];
   activities: Activity[];
+  /** True when the account may hold activities older than the ones loaded. */
+  hasOlderActivities: boolean;
+  loadMoreActivities: () => Promise<void>;
   events: CalendarEvent[];
   powerCurve: PowerCurveData;
   isPowerCurveLoading: boolean;
@@ -182,7 +197,7 @@ function parseCachedPowerCurve(raw: string | null): PowerCurveData | null {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const isSupabaseMode = isSupabaseConfigured;
+  const isSupabaseMode = isAuthConfigured;
 
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [providerConnections, setProviderConnections] = useState<ProviderConnection[]>([]);
@@ -192,6 +207,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [wellness, setWellness] = useState<Wellness[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [hasOlderActivities, setHasOlderActivities] = useState(false);
+  // Database rows loaded so far: the offset of the next page.
+  const activityRowsRef = useRef(0);
   const [powerCurve, setPowerCurve] = useState<PowerCurveData>(EMPTY_POWER_CURVE);
   const [isPowerCurveLoading, setIsPowerCurveLoading] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -204,6 +222,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAthlete(bundle.athlete);
     setWellness(bundle.wellness);
     setActivities(mergeWithLocalActivities(bundle.activities));
+    activityRowsRef.current = bundle.activityRows;
+    setHasOlderActivities(bundle.activityRows === ACTIVITY_PAGE_SIZE);
     setEvents(bundle.events);
     setPowerCurve(bundle.powerCurve);
     if (bundle.profile && typeof bundle.profile.use_imperial === 'boolean') {
@@ -223,7 +243,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Startup & session restoration
   useEffect(() => {
     // --- SUPABASE MODE ---
-    if (isSupabaseMode && supabase) {
+    if (isSupabaseMode) {
       let active = true;
 
       const hydrateSession = async (userId: string, email?: string) => {
@@ -260,12 +280,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      supabase.auth.getSession().then(({ data }) => {
+      getSessionUser().then((user) => {
         if (!active) return;
-        const user = data.session?.user;
         if (user) {
           setLocalDataOwner(user.id);
-          setAuthUser({ id: user.id, email: user.email });
+          setAuthUser(user);
           hydrateSession(user.id, user.email);
         } else {
           setLocalDataOwner(null);
@@ -275,14 +294,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       });
 
-      const {
-        data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
+      const unsubscribe = onAuthStateChange((user) => {
         if (!active) return;
-        const user = session?.user;
         if (user) {
           setLocalDataOwner(user.id);
-          setAuthUser({ id: user.id, email: user.email });
+          setAuthUser(user);
           hydrateSession(user.id, user.email);
         } else {
           setLocalDataOwner(null);
@@ -300,7 +316,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return () => {
         active = false;
-        subscription.unsubscribe();
+        unsubscribe();
       };
     }
 
@@ -408,70 +424,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }
 
-  // --- Supabase Auth methods ---
+  // --- Account sign-in methods ---
+  const reportAuthError = (err: unknown): never => {
+    setError((err as Error).message);
+    throw err;
+  };
+
   const signInWithEmail = async (email: string, password: string) => {
-    if (!supabase) throw new Error(t('Supabase is not configured.'));
     setError(null);
-    const { error: authErr } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (authErr) {
-      setError(authErr.message);
-      throw authErr;
-    }
+    await signInWithPassword(email, password).catch(reportAuthError);
   };
 
   const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
-    if (!supabase) throw new Error(t('Supabase is not configured.'));
     setError(null);
-    const { data, error: authErr } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: fullName?.trim() ? { full_name: fullName.trim() } : undefined,
-        emailRedirectTo: window.location.origin,
-      },
-    });
-    if (authErr) {
-      setError(authErr.message);
-      throw authErr;
-    }
-    return { needsEmailConfirmation: !data.session };
+    return signUpWithPassword(email, password, fullName, window.location.origin).catch(reportAuthError);
   };
 
   const signInWithGoogle = async () => {
-    if (!supabase) throw new Error(t('Supabase is not configured.'));
     setError(null);
     if (Capacitor.isNativePlatform()) {
       // Google refuses sign-in inside an app WebView: open the system browser and
       // come back through com.velopulse.app://auth-callback (handled below).
-      const { data, error: authErr } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: AUTH_APP_LINK, skipBrowserRedirect: true },
-      });
-      if (authErr || !data?.url) {
-        const err = authErr ?? new Error(t('Google sign-in could not start.'));
-        setError(err.message);
-        throw err;
-      }
-      await Browser.open({ url: data.url });
+      const url = await authSignInWithGoogle({
+        redirectTo: AUTH_APP_LINK,
+        skipBrowserRedirect: true,
+      }).catch(reportAuthError);
+      if (!url) reportAuthError(new Error(t('Google sign-in could not start.')));
+      else await Browser.open({ url });
       return;
     }
-    const { error: authErr } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    });
-    if (authErr) {
-      setError(authErr.message);
-      throw authErr;
-    }
+    await authSignInWithGoogle({ redirectTo: window.location.origin }).catch(reportAuthError);
   };
 
   // Phone app: finish Google sign-in when the system browser returns to the app.
   const handleAuthAppReturn = async (link: string) => {
     Browser.close().catch(() => undefined);
-    if (!supabase) return;
+    if (!isAuthConfigured) return;
     const url = new URL(link);
     const code = url.searchParams.get('code');
     const failure = url.searchParams.get('error_description') || url.searchParams.get('error');
@@ -480,8 +468,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     // onAuthStateChange picks up the new session and loads the user's data.
-    const { error: authErr } = await supabase.auth.exchangeCodeForSession(code);
-    if (authErr) setError(authErr.message);
+    await exchangeCodeForSession(code).catch((err: Error) => setError(err.message));
   };
 
   // --- Data provider methods (Supabase DB) ---
@@ -516,7 +503,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Server-side: revokes access on Strava and deletes all Strava data.
       message = await disconnectStravaViaBackend();
     } else {
-      await disconnectProviderConnection(authUser.id, provider);
+      const deleted = await disconnectProviderConnection(authUser.id, provider);
+      const name = provider === 'intervals' ? 'Intervals.icu' : 'Garmin';
+      message = t('{name} disconnected. Activities deleted: {n}.', { name, n: deleted });
     }
     const bundle = await loadUserBundle(authUser.id, authUser.email);
     applySupabaseBundle(bundle, authUser.id);
@@ -524,7 +513,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const connectStrava = async () => {
-    if (!supabase) throw new Error(t('Supabase is not configured.'));
+    if (!isAuthConfigured) throw new Error(t('Supabase is not configured.'));
     if (Capacitor.isNativePlatform()) {
       // Strava consent opens in the system browser; the Worker sends it back to
       // the app through the com.velopulse.app://strava link handled below.
@@ -626,6 +615,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const loadMoreActivities = async () => {
+    if (!authUser) return;
+    try {
+      const older = await loadOlderActivities(authUser.id, activityRowsRef.current);
+      activityRowsRef.current += older.length;
+      setActivities((prev) => dedupeActivities([...prev, ...older]));
+      setHasOlderActivities(older.length === ACTIVITY_PAGE_SIZE);
+    } catch (err: any) {
+      setError(err?.message || t('Unable to load data from the database.'));
+    }
+  };
+
   // --- Legacy login methods ---
   const login = async (apiKey: string, athleteId = '0') => {
     setIsLoading(true);
@@ -674,8 +675,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
-    if (isSupabaseMode && supabase) {
-      supabase.auth.signOut().catch((e) => console.warn('Sign out error:', e));
+    if (isSupabaseMode) {
+      signOut().catch((e) => console.warn('Sign out error:', e));
     }
 
     localStorage.removeItem(STORAGE_KEYS.AUTH);
@@ -691,6 +692,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAthlete(null);
     setWellness([]);
     setActivities([]);
+    setHasOlderActivities(false);
     setEvents([]);
     setPowerCurve(EMPTY_POWER_CURVE);
     setIsPowerCurveLoading(false);
@@ -698,10 +700,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteAccount = async () => {
-    if (!supabase || !authUser) return;
+    if (!isAuthConfigured || !authUser) return;
     await deleteAccountViaBackend();
     // The user no longer exists: drop the session here, without asking the server.
-    await supabase.auth.signOut({ scope: 'local' });
+    await signOut('local').catch(() => undefined);
     purgeLocalData(authUser.id);
     // Settings hold this athlete's FTP, weight and heart rate.
     localStorage.removeItem('velopulse_settings');
@@ -855,6 +857,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         athlete,
         wellness,
         activities,
+        hasOlderActivities: Boolean(authUser) && hasOlderActivities,
+        loadMoreActivities,
         events,
         powerCurve,
         isPowerCurveLoading,

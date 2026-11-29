@@ -75,7 +75,58 @@ This guide walks through configuring the authenticated **Veloberg** webapp on **
 
 ---
 
-## 4. (Optional) Enable Strava
+## 4. Activity streams (Cloudflare R2)
+
+The 1 Hz telemetry of each activity is not stored in Postgres: it is kept
+gzip-compressed in the R2 bucket `veloberg-streams`, one object per activity
+(`streams/{userId}/{provider}/{externalId}.json`). The app compresses before
+uploading and the Worker passes the bytes to R2 without decoding them, to stay
+within the CPU limit of the Workers Free plan. Apps without `CompressionStream`
+(iOS older than 16.4) upload plain JSON.
+
+1. Enable **R2** in the Cloudflare dashboard (Cloudflare asks for a payment
+   method even within the free allowance of 10 GB).
+2. Create the bucket **before** deploying (a deploy with a missing bucket fails):
+   ```bash
+   npx wrangler r2 bucket create veloberg-streams --jurisdiction eu
+   ```
+   The EU jurisdiction cannot be changed later and must match `jurisdiction` in
+   `wrangler.toml`.
+3. Set the two secrets the routes need, if Strava did not already set them:
+   ```bash
+   npx wrangler secret put SUPABASE_URL
+   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   ```
+
+| Endpoint (session JWT required) | Purpose |
+| :--- | :--- |
+| `PUT /api/streams/{provider}/{externalId}` | Stores the streams of an existing activity: gzipped or plain JSON (body max 5 MB) |
+| `GET /api/streams/{provider}/{externalId}` | Returns them, or 404 |
+| `DELETE /api/streams?provider=x` | Deletes all of the user's streams for one source |
+
+Disconnecting Intervals.icu or Garmin deletes what was imported from it:
+activities, streams, wellness, calendar and power curve (Strava deletes its data
+through its own endpoint). Profile values copied from Intervals.icu stay.
+
+### 4.1 Move the streams already in the database (once)
+
+Deploy first, then from a checkout with Node 22.18+ and `npx wrangler login`:
+
+```bash
+export SUPABASE_URL=https://xxxxx.supabase.co
+read -rs SUPABASE_SERVICE_ROLE_KEY && export SUPABASE_SERVICE_ROLE_KEY
+node scripts/migrate-streams-to-r2.ts --dry-run   # counts and MB, changes nothing
+node scripts/migrate-streams-to-r2.ts             # about 1 s per activity
+unset SUPABASE_SERVICE_ROLE_KEY
+```
+
+A row is cleared only after its upload succeeded, so the script can be run again.
+Then run `supabase/migrations/0004_streams_moved_to_r2.sql` and see
+`docs/database-monitoring.md` for the space checks.
+
+---
+
+## 5. (Optional) Enable Strava
 
 The Worker in `worker/` serves the web app and the Strava backend (`wrangler.toml`
 routes `/api/*` to it). Until a custom domain is bought, the app runs on

@@ -94,7 +94,8 @@ export async function parseFitFileToActivity(file: File): Promise<Activity> {
   // Falls back to this device's time zone when the file has no local timestamp.
   const activityMesg = (messages?.activityMesgs?.[0] ?? undefined) as Record<string, any> | undefined;
   const startIso = toWallClockString(new Date(startUtcIso), deviceOffsetMinutes(activityMesg));
-  const externalId = `fit_${file.name.replace(/[^a-zA-Z0-9_-]/g, '_')}_${new Date(startUtcIso).getTime()}`;
+  // At most 128 characters, the longest id the stream storage accepts.
+  const externalId = `fit_${file.name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100)}_${new Date(startUtcIso).getTime()}`;
 
   // Downsample GPS track if very long (keep up to ~500 points for smooth map rendering)
   const latlng: [number, number][] = [];

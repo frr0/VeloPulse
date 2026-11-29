@@ -3,12 +3,14 @@
  *
  *   POST /api/account/delete   { confirm: true }, session JWT in the Authorization header
  *
- * Revokes the app on Strava, then deletes the Supabase Auth user. Every table
- * references auth.users with `on delete cascade`, so all rows go with it.
+ * Revokes the app on Strava, deletes the activity streams in R2, then deletes the
+ * Supabase Auth user. Every table references auth.users with `on delete cascade`,
+ * so all rows go with it.
  */
 import { isConfigured, type ConfiguredEnv, type Env } from './env';
 import { bearerToken, json } from './http';
 import { deauthorize, ensureAccessToken } from './strava/api';
+import { deleteUserStreams } from './streams';
 import { SupabaseAdmin } from './supabase';
 
 export async function handleDeleteAccount(request: Request, env: Env): Promise<Response> {
@@ -36,6 +38,10 @@ export async function handleDeleteAccount(request: Request, env: Env): Promise<R
     }
   }
 
+  // Streams first: if R2 fails the account stays and the user can try again.
+  await deleteUserStreams(env, userId);
   await db.deleteUser(userId);
+  // Catches an upload that arrived while the account was being deleted.
+  await deleteUserStreams(env, userId).catch((err) => console.error('Stream sweep failed', userId, err));
   return json({ deleted: true });
 }

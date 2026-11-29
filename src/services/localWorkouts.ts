@@ -1,6 +1,7 @@
 import { SessionSummary } from '../types';
 import { Activity, Wellness } from '../types/intervals';
 import { ActivityStream } from './intervals/api';
+import type { StreamProvider } from '../../worker/streamKeys';
 import { buildRouteSampler, VirtualWorldId } from './fit/fitGenerator';
 import { toWallClockString, wallClockMs } from '../utils/activityTime';
 
@@ -149,6 +150,23 @@ function sourceOf(act: Activity): string {
   return isLocalVelobergActivity(act.id) ? 'velopulse' : 'intervals';
 }
 
+function recordsOf(act: Activity): Array<{ source: string; id: string }> {
+  return act.records ?? [{ source: sourceOf(act), id: act.id }];
+}
+
+/**
+ * Where the stored streams of an activity may be, the leading record first.
+ * Sessions recorded on this device are saved in the account as `manual`.
+ */
+export function streamRefs(act: Activity): Array<{ provider: StreamProvider; id: string }> {
+  const refs = new Map<string, { provider: StreamProvider; id: string }>();
+  for (const { source, id } of recordsOf(act)) {
+    const provider = source === 'velopulse' ? 'manual' : (source as StreamProvider);
+    refs.set(`${provider}/${id}`, { provider, id });
+  }
+  return [...refs.values()];
+}
+
 const isEmpty = (v: unknown) =>
   v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
@@ -163,13 +181,14 @@ function mergeDuplicate(a: Activity, b: Activity): Activity {
   const merged: Activity = { ...primary };
   const target = merged as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(secondary)) {
-    if (key === 'id' || key === 'source' || key === 'sources' || key === 'name') continue;
+    if (['id', 'source', 'sources', 'records', 'name'].includes(key)) continue;
     if (isEmpty(target[key]) && !isEmpty(value)) target[key] = value;
   }
   merged.source = sourceOf(primary) as Activity['source'];
   merged.sources = Array.from(
     new Set([...(a.sources ?? [sourceOf(a)]), ...(b.sources ?? [sourceOf(b)])])
   );
+  merged.records = [...recordsOf(primary), ...recordsOf(secondary)];
   return merged;
 }
 

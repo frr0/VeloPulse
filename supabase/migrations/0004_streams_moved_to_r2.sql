@@ -1,0 +1,21 @@
+-- =============================================================================
+-- 0004 - Activity streams moved to Cloudflare R2
+--
+-- No schema change. Run AFTER scripts/migrate-streams-to-r2.ts has finished.
+--
+-- Check that nothing is left in the database (expect 0; if not, run the script
+-- again: old phone app versions keep writing streams until they are updated):
+--   select count(*) from public.activities where raw_data ? 'velopulse_streams';
+--
+-- Size of the table, before and after:
+--   select pg_size_pretty(pg_total_relation_size('public.activities'));
+--
+-- Plain VACUUM makes the freed space reusable but returns little of it to the
+-- operating system, so the reported size may barely change. VACUUM FULL would
+-- shrink it but locks the table: decide on it separately, it is not run here.
+--
+-- In the Supabase SQL Editor run the statement below on its own: VACUUM cannot
+-- run inside a transaction block.
+-- =============================================================================
+
+vacuum (analyze) public.activities;

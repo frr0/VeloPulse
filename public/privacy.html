@@ -153,7 +153,7 @@
             <path d="M12 17.5V14l-3-3 4-3 2 3h2" />
           </svg>
         </div>
-        <span class="brand">VELO<span>LAB</span></span>
+        <span class="brand">Velo<span>berg</span></span>
       </header>
 
       <h1>Privacy Policy</h1>
@@ -297,7 +297,11 @@
         the key is stored in our database, readable only by your account, and used to
         download your activities, wellness data, calendar and power curve, and to upload
         sessions you record, when you ask us to or when you turn on automatic upload. In local mode it stays in your browser.
-        You can remove it at any time with the disconnect button. See
+        You can remove it at any time with the disconnect button: the activities,
+        recordings, wellness, calendar and power curve data imported from Intervals.icu
+        are then permanently deleted from this app. Values copied into your profile
+        (such as FTP, weight and heart rate), and the fitness values of days on which
+        you recorded a session in the app, stay until you delete your account. See
         <a href="https://intervals.icu/privacy" target="_blank" rel="noopener">Intervals.icu’s privacy policy</a>.
       </p>
 
@@ -305,6 +309,8 @@
       <p>
         If you import a <code>.fit</code> file, it is read on your device and the
         resulting activity is stored in your account. The file itself is not uploaded.
+        With the disconnect button next to Garmin you permanently delete all activities
+        imported from <code>.fit</code> files and their recordings.
       </p>
 
       <h2>Where your data is stored, and who processes it</h2>
@@ -312,12 +318,17 @@
       <div class="card">
         <p style="margin-top: 0">
           <strong>Supabase</strong> — authentication and database (account, profile,
-          connections, training data). Data is stored in the European Union
-          (Ireland).
+          connections, activity summaries, wellness, calendar and power curve). Data
+          is stored in the European Union (Ireland).
         </p>
         <p>
-          <strong>Cloudflare</strong> — hosting of the web app and of the server
-          functions that talk to Strava; processes IP addresses and request logs.
+          <strong>Cloudflare</strong> — hosting of the web app and of its server
+          functions; processes IP addresses and request logs. It also stores the
+          detailed recordings of your activities (second-by-second power, heart rate,
+          cadence, speed, altitude and GPS position) in Cloudflare R2 storage
+          restricted to the European Union. Each recording is accessible only through
+          your signed-in account, and is deleted when you delete your account or
+          disconnect the source it is stored under.
         </p>
         <p>
           <strong>Google</strong> — only if you choose “Sign in with Google”.
@@ -349,8 +360,9 @@
       <h2>How long we keep data</h2>
       <ul>
         <li>Account, profile and training data: as long as your account exists.</li>
-        <li>Data from a connected service: until you disconnect that service (for
-          Strava, see above) or delete your account.</li>
+        <li>Data from a connected service or imported from <code>.fit</code> files: until
+          you disconnect that source (for Strava and Intervals.icu, see above) or delete
+          your account.</li>
         <li>Technical logs: a few days at the hosting provider.</li>
       </ul>
 

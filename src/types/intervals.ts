@@ -178,6 +178,8 @@ export interface Activity {
   source?: 'intervals' | 'strava' | 'garmin' | 'manual' | 'velopulse';
   /** All sources that reported this same ride, after de-duplication. */
   sources?: string[];
+  /** The records merged into this one: their streams are stored under their own ids. */
+  records?: Array<{ source: string; id: string }>;
   velopulse_streams?: Array<{
     type: string;
     name?: string;

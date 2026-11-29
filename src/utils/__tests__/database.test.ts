@@ -1,0 +1,233 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+/** Fake query builder: records what was selected and written, answers with `rows`. */
+const db = vi.hoisted(() => ({
+  rows: {} as Record<string, any>,
+  selects: [] as Array<[string, string]>,
+  writes: [] as Array<[string, any]>,
+  /** Deletes and their filters, with the Worker calls, in order. */
+  log: [] as string[],
+}));
+
+vi.mock('../../services/supabase/client', () => {
+  const from = (table: string) => {
+    let deleting = false;
+    const builder: any = new Proxy(
+      {},
+      {
+        get: (_target, name: string) => {
+          if (name === 'then') {
+            return (resolve: (v: unknown) => void) => resolve({ data: db.rows[table] ?? null, error: null, count: 2 });
+          }
+          return (...args: any[]) => {
+            if (name === 'select') db.selects.push([table, args[0]]);
+            if (name === 'upsert') db.writes.push([table, args[0]]);
+            if (name === 'update') {
+              deleting = true;
+              db.writes.push([table, args[0]]);
+              db.log.push(`update ${table}`);
+            }
+            if (name === 'delete') {
+              deleting = true;
+              db.log.push(`delete ${table}`);
+            }
+            if (name === 'eq' && deleting) db.log.push(`${table}.${args[0]}=${args[1]}`);
+            return builder;
+          };
+        },
+      }
+    );
+    return builder;
+  };
+  return { supabase: { from }, isSupabaseConfigured: true };
+});
+vi.mock('../../services/auth', () => ({ getAccessToken: async () => 'jwt' }));
+
+import {
+  disconnectProviderConnection,
+  loadUserBundle,
+  saveActivityStreams,
+  saveVelobergActivityToDatabase,
+} from '../../services/supabase/database';
+import { dedupeActivities, streamRefs } from '../../services/localWorkouts';
+import { decodePolyline, encodePolyline } from '../polyline';
+import { estimateCriticalPower } from '../criticalPower';
+
+afterEach(() => {
+  db.rows = {};
+  db.selects = [];
+  db.writes = [];
+  db.log = [];
+  vi.unstubAllGlobals();
+});
+
+describe('loadUserBundle', () => {
+  it('never selects every column or the whole activity raw_data', async () => {
+    await loadUserBundle('u1');
+    for (const [table, columns] of db.selects) {
+      if (table !== 'profiles') expect(columns, table).not.toBe('*');
+    }
+    const activities = db.selects.find(([table]) => table === 'activities')![1].split(',');
+    expect(activities).not.toContain('raw_data');
+    expect(activities.join()).not.toContain('velopulse_streams');
+    expect(activities).toContain('icu_zone_times:raw_data->icu_zone_times');
+  });
+
+  it('keeps zone times, CTL/ATL and the power curve', async () => {
+    const samples = [
+      { secs: 180, watts: 330, wkg: null },
+      { secs: 600, watts: 285, wkg: null },
+      { secs: 1200, watts: 270, wkg: null },
+    ];
+    db.rows = {
+      activities: [
+        {
+          external_id: 'i1',
+          provider: 'intervals',
+          name: 'Ride',
+          type: 'Ride',
+          start_date_local: '2026-11-01T08:00:00',
+          training_load: '80',
+          icu_zone_times: [1, 2, 3],
+          icu_latlng: null,
+          velopulse_streams: [{ type: 'watts' }],
+        },
+      ],
+      wellness: [{ date: '2026-11-01', ctl: '55.5', atl: '61', raw_data: { sportInfo: [{ type: 'Ride' }] } }],
+      power_curves: { recent: { id: '42d', label: 'Recent 42D', samples }, season: null, weight_kg: '70' },
+    };
+    const bundle = await loadUserBundle('u1');
+    expect(bundle.activityRows).toBe(1);
+    expect(bundle.activities[0]).toMatchObject({ id: 'i1', icu_training_load: 80, icu_zone_times: [1, 2, 3] });
+    expect(bundle.activities[0]).not.toHaveProperty('velopulse_streams');
+    expect(bundle.activities[0]).not.toHaveProperty('icu_latlng');
+    expect(bundle.wellness[0]).toMatchObject({ ctl: 55.5, atl: 61, sportInfo: [{ type: 'Ride' }] });
+    expect(estimateCriticalPower(bundle.powerCurve.recent!.samples, 'x').status).toBe('ok');
+    expect(bundle.powerCurve.weightKg).toBe(70);
+  });
+});
+
+describe('saving a recorded session', () => {
+  it('writes the row without series and uploads them to the Worker', async () => {
+    const requests: Array<[string, string]> = [];
+    const bodies: Blob[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      requests.push([init.method!, String(url)]);
+      bodies.push(init.body as Blob);
+      return Response.json({ saved: true });
+    });
+    const streams = [{ type: 'watts', data: [1, 2] }];
+    await saveVelobergActivityToDatabase(
+      'u1',
+      {
+        id: 'vp-local-1',
+        name: 'Ride',
+        type: 'VirtualRide',
+        start_date_local: '2026-11-01T08:00:00',
+        icu_latlng: [
+          [46.1, 11.1],
+          [46.2, 11.2],
+        ],
+        velopulse_streams: streams,
+      },
+      streams
+    );
+    const row = db.writes.find(([table]) => table === 'activities')![1];
+    expect(row.raw_data).not.toHaveProperty('velopulse_streams');
+    expect(row.raw_data).not.toHaveProperty('icu_latlng');
+    expect(decodePolyline(row.summary_polyline)).toEqual([
+      [46.1, 11.1],
+      [46.2, 11.2],
+    ]);
+    expect(requests).toEqual([['PUT', '/api/streams/manual/vp-local-1']]);
+    const unzipped = bodies[0].stream().pipeThrough(new DecompressionStream('gzip'));
+    expect(await new Response(unzipped).json()).toEqual(streams);
+  });
+});
+
+describe('streams of merged rides', () => {
+  it('remembers every record, so streams stored under the other id are found', () => {
+    const at = '2026-11-01T08:00:00';
+    const [merged] = dedupeActivities([
+      { id: 'vp-local-1', source: 'manual', name: 'A', type: 'Ride', start_date_local: at },
+      { id: '777', source: 'strava', name: 'B', type: 'Ride', start_date_local: at },
+    ]);
+    expect(streamRefs(merged)).toEqual([
+      { provider: 'strava', id: '777' },
+      { provider: 'manual', id: 'vp-local-1' },
+    ]);
+  });
+});
+
+describe('encodePolyline', () => {
+  it('matches the reference encoding', () => {
+    const points: [number, number][] = [
+      [38.5, -120.2],
+      [40.7, -120.95],
+      [43.252, -126.453],
+    ];
+    expect(encodePolyline(points)).toBe('_p~iF~ps|U_ulLnnqC_mqNvxq`@');
+    expect(decodePolyline(encodePolyline(points))).toEqual(points);
+  });
+});
+
+describe('stream upload and disconnection', () => {
+  const streams = [{ type: 'watts', data: [100, 200, 300] }];
+
+  it('sends the streams already gzipped', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    await saveActivityStreams('manual', 'vp-local-1', streams);
+    const init = fetchMock.mock.calls[0][1];
+    expect(new Headers(init.headers).get('Content-Type')).toBe('application/gzip');
+    const unzipped = (init.body as Blob).stream().pipeThrough(new DecompressionStream('gzip'));
+    expect(await new Response(unzipped).json()).toEqual(streams);
+  });
+
+  it('sends plain JSON where CompressionStream is missing', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('CompressionStream', undefined);
+    await saveActivityStreams('manual', 'vp-local-1', streams);
+    expect(JSON.parse(await (fetchMock.mock.calls[0][1].body as Blob).text())).toEqual(streams);
+  });
+
+  it('deletes what was imported from that source only, connection last', async () => {
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      db.log.push(`${init.method} ${url}`);
+      return new Response('{}');
+    });
+    expect(await disconnectProviderConnection('u1', 'intervals')).toBe(2);
+    expect(db.log).toEqual([
+      'DELETE /api/streams?provider=intervals',
+      'delete activities',
+      'activities.user_id=u1',
+      'activities.provider=intervals',
+      'delete wellness',
+      'wellness.user_id=u1',
+      'wellness.provider=intervals',
+      'delete calendar_events',
+      'calendar_events.user_id=u1',
+      'calendar_events.provider=intervals',
+      'delete power_curves',
+      'power_curves.user_id=u1',
+      'power_curves.provider=intervals',
+      'update wellness',
+      'wellness.user_id=u1',
+      'wellness.provider=manual',
+      'delete provider_connections',
+      'provider_connections.user_id=u1',
+      'provider_connections.provider=intervals',
+    ]);
+    // Health data goes, the fitness values computed for the app's rides stay.
+    const scrubbed = db.writes.find(([table]) => table === 'wellness')![1];
+    expect(scrubbed).toMatchObject({ hrv: null, resting_hr: null, weight_kg: null, raw_data: {} });
+    expect(Object.keys(scrubbed)).not.toEqual(expect.arrayContaining(['ctl']));
+  });
+
+  it('deletes no rows when the streams cannot be deleted', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 500 }));
+    await expect(disconnectProviderConnection('u1', 'intervals')).rejects.toThrow();
+    expect(db.log).toEqual([]);
+  });
+});

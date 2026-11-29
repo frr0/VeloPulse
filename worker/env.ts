@@ -1,3 +1,19 @@
+/** The subset of the R2 bucket binding the code uses. */
+export interface R2Bucket {
+  put(
+    key: string,
+    value: ArrayBuffer,
+    options?: { httpMetadata?: { contentType?: string; contentEncoding?: string } }
+  ): Promise<unknown>;
+  get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentEncoding?: string } } | null>;
+  delete(keys: string | string[]): Promise<void>;
+  list(options: {
+    prefix: string;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ objects: Array<{ key: string }>; truncated: boolean; cursor?: string }>;
+}
+
 /**
  * Bindings and secrets available to the Worker.
  *
@@ -6,6 +22,8 @@
 export interface Env {
   /** Static assets binding declared in wrangler.toml (`[assets] binding = "ASSETS"`). */
   ASSETS: { fetch(request: Request): Promise<Response> };
+  /** R2 bucket with the activity streams (wrangler.toml `[[r2_buckets]]`). */
+  STREAMS?: R2Bucket;
 
   STRAVA_CLIENT_ID?: string;
   STRAVA_CLIENT_SECRET?: string;
