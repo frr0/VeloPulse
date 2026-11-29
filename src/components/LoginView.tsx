@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
 import { LanguageToggle } from './LanguageToggle';
+import { getInitialAuthMode } from '../utils/authMode';
 
 const INPUT =
   'w-full bg-transparent border-0 border-b border-white/15 focus:border-[#00E5A3] focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-[#5d6270] transition-colors';
@@ -49,13 +50,9 @@ export const LoginView: React.FC = () => {
   } = useApp();
 
   // Supabase Auth state (preselect tab from ?mode=signup or ?mode=signin)
-  const [authTab, setAuthTab] = useState<'signin' | 'signup'>(() => {
-    if (typeof window !== 'undefined') {
-      const mode = new URLSearchParams(window.location.search).get('mode');
-      if (mode === 'signup') return 'signup';
-    }
-    return 'signin';
-  });
+  const [authTab, setAuthTab] = useState<'signin' | 'signup'>(
+    () => (getInitialAuthMode() === 'signup' ? 'signup' : 'signin')
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
