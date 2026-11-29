@@ -123,7 +123,7 @@
       btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === lang ? "true" : "false");
     });
     // The web app opens in the same language.
-    document.querySelectorAll('a[href*="workers.dev"]').forEach(function (link) {
+    document.querySelectorAll('a[href*="app.veloberg.cc"]').forEach(function (link) {
       var url = new URL(link.href);
       url.searchParams.set("lang", lang);
       link.href = url.toString();

@@ -617,7 +617,7 @@ export async function importFitFileToDatabase(userId: string, file: File): Promi
  * the deployed Worker directly (override with VITE_API_BASE_URL).
  */
 const API_BASE = Capacitor.isNativePlatform()
-  ? (import.meta.env.VITE_API_BASE_URL || 'https://velopulse.velopulse-app.workers.dev').replace(/\/+$/, '')
+  ? (import.meta.env.VITE_API_BASE_URL || 'https://app.veloberg.cc').replace(/\/+$/, '')
   : '';
 
 type ApiPath =
