@@ -6,10 +6,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.velopulse.app</string>
+			<string>com.veloberg.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.velopulse.app</string>
+				<string>com.veloberg.app</string>
 			</array>
 		</dict>
 	</array>

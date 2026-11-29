@@ -28,10 +28,10 @@ def readAppVersion() {
 def appVersion = readAppVersion()
 
 android {
-    namespace = "com.velopulse.app"
+    namespace = "com.veloberg.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.velopulse.app"
+        applicationId "com.veloberg.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersion.code

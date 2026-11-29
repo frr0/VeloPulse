@@ -1,3 +1,5 @@
+// First: it renames stored data before any module reads it.
+import './services/migrateStorage';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';

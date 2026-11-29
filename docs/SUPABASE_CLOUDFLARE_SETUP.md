@@ -1,13 +1,13 @@
 # Setup Guide from Scratch: Supabase (Auth + DB) + Cloudflare
 
-This guide walks through configuring the authenticated **Veloberg** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `frr0.github.io/VeloPulse`) and public demo (`/demo`) cleanly separated.
+This guide walks through configuring the authenticated **Veloberg** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `frr0.github.io/Veloberg`) and public demo (`/demo`) cleanly separated.
 
 ---
 
 ## 1. Create a Supabase Project (Free Tier)
 
 1. Go to [supabase.com](https://supabase.com) and sign in.
-2. Click **New Project**, choose a name (e.g. `velopulse`), set a Postgres password, and pick the closest region (e.g. `eu-central-1` / Frankfurt).
+2. Click **New Project**, choose a name (e.g. `veloberg`), set a Postgres password, and pick the closest region (e.g. `eu-central-1` / Frankfurt).
 3. Wait 1–2 minutes for the database to provision.
 
 ### 1.1 Apply the Database Schema
@@ -38,7 +38,7 @@ This guide walks through configuring the authenticated **Veloberg** webapp on **
 2. Go to **Authentication → URL Configuration**:
    - **Site URL**: `https://<your-cloudflare-domain>`
    - **Redirect URLs**: add `https://<your-cloudflare-domain>/**`, `http://localhost:5173/**`, and
-     `com.velopulse.app://auth-callback` (Google sign-in in the Android/iOS app returns through this link;
+     `com.veloberg.app://auth-callback` (Google sign-in in the Android/iOS app returns through this link;
      without it Supabase sends the phone back to the Site URL and the app never signs in).
 
 ---
@@ -64,7 +64,7 @@ This guide walks through configuring the authenticated **Veloberg** webapp on **
 
 ## 3. Deploy to Cloudflare
 
-1. Go to [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → connect your GitHub repository (`frr0/VeloPulse`).
+1. Go to [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → connect your GitHub repository (`frr0/Veloberg`).
 2. Configure build settings:
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
@@ -84,7 +84,7 @@ routes `/api/*` to it). Until a custom domain is bought, the app runs on
 | Endpoint | Purpose |
 | :--- | :--- |
 | `POST /api/strava/authorize` | Returns the Strava consent URL (signed `state` + browser-bound cookie) |
-| `GET /api/strava/callback` | OAuth redirect target; stores tokens server-side (web), or sends the phone back to the app through `com.velopulse.app://strava` |
+| `GET /api/strava/callback` | OAuth redirect target; stores tokens server-side (web), or sends the phone back to the app through `com.veloberg.app://strava` |
 | `POST /api/strava/exchange` | Phone app only: finishes the link with the code, the app session, and the nonce the app kept |
 | `POST /api/account/delete` | Deletes the signed-in account and all its data, revoking Strava first |
 | `POST /api/strava/sync` | Imports the last 60 days; removes activities deleted on Strava |

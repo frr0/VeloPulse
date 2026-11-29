@@ -12,7 +12,7 @@
 smart trainer with automatic ERG control and a light 3D road, then study power, zones, maps, fitness and
 recovery from **Intervals.icu**, **Strava** and **Garmin `.fit`** files.
 
-**[Open the web app](https://velopulse.velopulse-app.workers.dev/)** · [Website](https://frr0.github.io/VeloPulse/) · [Download the phone app](https://github.com/frr0/VeloPulse/releases/latest)
+**[Open the web app](https://velopulse.velopulse-app.workers.dev/)** · [Website](https://frr0.github.io/Veloberg/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
 
 <p align="center">
   <img src="docs/screenshots/web-ride.jpg" alt="Veloberg web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
@@ -158,7 +158,7 @@ click away from the studio.
 
 ## Install the phone app
 
-Both files are attached to every [release](https://github.com/frr0/VeloPulse/releases/latest).
+Both files are attached to every [release](https://github.com/frr0/Veloberg/releases/latest).
 
 <details>
 <summary><b>Android</b>: Veloberg.apk</summary>
@@ -200,8 +200,8 @@ To build it yourself instead, `Veloberg-iOS.zip` holds the Xcode project: open
 
 ### Install and run
 ```bash
-git clone https://github.com/frr0/VeloPulse.git
-cd VeloPulse
+git clone https://github.com/frr0/Veloberg.git
+cd Veloberg
 npm install
 npm run dev
 ```
@@ -241,11 +241,11 @@ The release APK needs a signing key, kept in the repository's Actions secrets:
 must be signed with the same key:
 
 ```bash
-keytool -genkeypair -v -keystore velopulse-release.jks -alias velopulse \
+keytool -genkeypair -v -keystore veloberg-release.jks -alias veloberg \
   -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 velopulse-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+base64 -w0 veloberg-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
 gh secret set ANDROID_KEYSTORE_PASSWORD
-gh secret set ANDROID_KEY_ALIAS --body velopulse
+gh secret set ANDROID_KEY_ALIAS --body veloberg
 gh secret set ANDROID_KEY_PASSWORD
 ```
 
@@ -262,7 +262,7 @@ the Xcode project zip and attaches them to a GitHub release.
 <summary>Folders and main files</summary>
 
 ```
-VeloPulse/
+Veloberg/
 ├── android/                     # Capacitor Android project (Gradle, BLE permissions)
 ├── ios/                         # Capacitor iOS project (Xcode, BLE background capability)
 ├── docs/                        # Landing page (GitHub Pages), screenshots, setup guides

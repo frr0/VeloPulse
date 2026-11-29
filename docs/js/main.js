@@ -80,7 +80,7 @@
     "dl.apk.link": "Scarica &darr;",
     "dl.web": "Webapp",
     "dl.web.link": "Apri &#8599;",
-    "mob.foot": "L'app per iPhone non è sull'App Store: Sideloadly installa il file <code>.ipa</code> con il tuo Apple ID (con un ID gratuito va reinstallata ogni 7 giorni). Open source con licenza MIT su <a href=\"https://github.com/frr0/VeloPulse\">GitHub</a>.",
+    "mob.foot": "L'app per iPhone non è sull'App Store: Sideloadly installa il file <code>.ipa</code> con il tuo Apple ID (con un ID gratuito va reinstallata ogni 7 giorni). Open source con licenza MIT su <a href=\"https://github.com/frr0/Veloberg\">GitHub</a>.",
     "foot.studio": "Studio 3D",
     "foot.analytics": "Analisi",
     "foot.download": "Scarica",
@@ -90,7 +90,7 @@
     "dl.ipa.meta": "~2 MB &middot; Si installa con Sideloadly",
     "dl.apk.link2": "Scarica &darr;"
   };
-  var STORAGE_KEY = "velopulse_lang";
+  var STORAGE_KEY = "veloberg_lang";
   var english = {};
   var englishTitle = document.title;
   var descMeta = document.querySelector('meta[name="description"]');

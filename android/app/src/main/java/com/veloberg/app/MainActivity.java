@@ -1,4 +1,4 @@
-package com.velopulse.app;
+package com.veloberg.app;
 
 import android.content.ContentValues;
 import android.content.Intent;

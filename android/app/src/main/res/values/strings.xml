@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Veloberg</string>
     <string name="title_activity_main">Veloberg</string>
-    <string name="package_name">com.velopulse.app</string>
-    <string name="custom_url_scheme">com.velopulse.app</string>
+    <string name="package_name">com.veloberg.app</string>
+    <string name="custom_url_scheme">com.veloberg.app</string>
 </resources>

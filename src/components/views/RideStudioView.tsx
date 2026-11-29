@@ -149,23 +149,23 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
   // 3D Road View preferences (persisted locally; defaults to lightweight Eco 3D Road)
   const [storedViewMode, setViewMode] = useState<'road' | 'classic'>(() => {
-    const saved = localStorage.getItem('velopulse_ride_view_mode');
+    const saved = localStorage.getItem('veloberg_ride_view_mode');
     return saved === 'classic' ? 'classic' : 'road';
   });
   const viewMode: 'road' | 'classic' = roadAvailable ? storedViewMode : 'classic';
   const [roadTheme, setRoadTheme] = useState<RoadTheme>(() => {
-    const saved = localStorage.getItem('velopulse_road_theme');
+    const saved = localStorage.getItem('veloberg_road_theme');
     if (saved === 'day' || saved === 'golden' || saved === 'mist' || saved === 'night') {
       return saved;
     }
     return 'day';
   });
   const [roadQuality, setRoadQuality] = useState<RoadQuality>(() => {
-    const saved = localStorage.getItem('velopulse_road_quality');
+    const saved = localStorage.getItem('veloberg_road_quality');
     return saved === 'normal' ? 'normal' : 'eco';
   });
   const [roadWorld, setRoadWorld] = useState<RoadWorld>(() => {
-    const saved = localStorage.getItem('velopulse_road_world');
+    const saved = localStorage.getItem('veloberg_road_world');
     if (saved === 'valley' || saved === 'newyork' || saved === 'roma' || saved === 'paris') {
       return saved;
     }
@@ -202,10 +202,10 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem('velopulse_ride_view_mode', storedViewMode);
-      localStorage.setItem('velopulse_road_theme', roadTheme);
-      localStorage.setItem('velopulse_road_quality', roadQuality);
-      localStorage.setItem('velopulse_road_world', roadWorld);
+      localStorage.setItem('veloberg_ride_view_mode', storedViewMode);
+      localStorage.setItem('veloberg_road_theme', roadTheme);
+      localStorage.setItem('veloberg_road_quality', roadQuality);
+      localStorage.setItem('veloberg_road_world', roadWorld);
     } catch {
       // ignore storage errors
     }
@@ -636,7 +636,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
     setSessionSummary(summary);
     try {
-      localStorage.setItem(scopedStorageKey('velopulse_last_summary'), JSON.stringify(summary));
+      localStorage.setItem(scopedStorageKey('veloberg_last_summary'), JSON.stringify(summary));
     } catch {
       // ignore
     }
@@ -670,7 +670,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     } else if (sessionSummary) {
       summaryToExport = sessionSummary;
     } else {
-      const saved = localStorage.getItem(scopedStorageKey('velopulse_last_summary'));
+      const saved = localStorage.getItem(scopedStorageKey('veloberg_last_summary'));
       if (saved) {
         try {
           const parsed = JSON.parse(saved);

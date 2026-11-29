@@ -141,8 +141,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
 
     // Check embedded DB streams or locally cached streams first (instant & works offline forever)
     const persistedStreams =
-      (activity.velopulse_streams && activity.velopulse_streams.length > 0
-        ? activity.velopulse_streams
+      (activity.veloberg_streams && activity.veloberg_streams.length > 0
+        ? activity.veloberg_streams
         : null) || loadCachedActivityStreams(activity.id);
 
     if (persistedStreams) {

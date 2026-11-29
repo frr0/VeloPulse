@@ -174,11 +174,11 @@ export interface Activity {
   icu_latlng?: [number, number][];
   indoor?: boolean;
   trainer?: boolean;
-  /** Where this record comes from (Supabase `provider`, or 'velopulse' for local sessions). */
-  source?: 'intervals' | 'strava' | 'garmin' | 'manual' | 'velopulse';
+  /** Where this record comes from (Supabase `provider`, or 'veloberg' for local sessions). */
+  source?: 'intervals' | 'strava' | 'garmin' | 'manual' | 'veloberg';
   /** All sources that reported this same ride, after de-duplication. */
   sources?: string[];
-  velopulse_streams?: Array<{
+  veloberg_streams?: Array<{
     type: string;
     name?: string;
     data?: unknown[];

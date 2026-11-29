@@ -275,7 +275,7 @@ describe('phone app OAuth', () => {
     );
     const location = new URL(res.headers.get('Location')!);
     expect(res.status).toBe(302);
-    expect(location.protocol).toBe('com.velopulse.app:');
+    expect(location.protocol).toBe('com.veloberg.app:');
     expect(location.searchParams.get('status')).toBe('authorized');
     // The raw Strava code never travels on the custom scheme.
     expect(location.searchParams.get('code')).not.toBe('c1');

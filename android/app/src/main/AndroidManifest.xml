@@ -22,14 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- OAuth returns to the app: Strava through the Worker (com.velopulse.app://strava),
-                 Google sign-in through Supabase Auth (com.velopulse.app://auth-callback). -->
+            <!-- OAuth returns to the app: Strava through the Worker (com.veloberg.app://strava),
+                 Google sign-in through Supabase Auth (com.veloberg.app://auth-callback). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.velopulse.app" android:host="strava" />
-                <data android:scheme="com.velopulse.app" android:host="auth-callback" />
+                <data android:scheme="com.veloberg.app" android:host="strava" />
+                <data android:scheme="com.veloberg.app" android:host="auth-callback" />
             </intent-filter>
 
         </activity>

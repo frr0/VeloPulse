@@ -14,7 +14,7 @@ export function redirectToApp(origin: string, status: string, headers: HeadersIn
 }
 
 /** Custom URL scheme the phone app registers (see AndroidManifest.xml and Info.plist). */
-export const APP_CALLBACK_URL = 'com.velopulse.app://strava';
+export const APP_CALLBACK_URL = 'com.veloberg.app://strava';
 
 /**
  * Sends the system browser back into the phone app after Strava consent.
