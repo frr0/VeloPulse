@@ -1,4 +1,3 @@
-import { Decoder, Stream } from '@garmin/fitsdk';
 import { Activity } from '../../types/intervals';
 import { toWallClockString } from '../../utils/activityTime';
 
@@ -66,6 +65,8 @@ function mapSportToType(sport: unknown, subSport: unknown): string {
 export async function parseFitFileToActivity(file: File): Promise<Activity> {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
+  // Loaded on first use: the SDK is large and only file imports need it.
+  const { Decoder, Stream } = await import('@garmin/fitsdk');
   const stream = Stream.fromByteArray(bytes);
 
   if (!Decoder.isFIT(stream)) {

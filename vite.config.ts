@@ -23,6 +23,9 @@ const vendorGroups: Array<{ chunk: string; packages: RegExp }> = [
   { chunk: 'icons', packages: /^lucide-react$/ },
   // Supabase Auth & Postgres client.
   { chunk: 'supabase', packages: /^@supabase$/ },
+  // 3D road scene of Ride Studio, loaded only when it is opened. Without its own
+  // chunk it would end up in `vendor`, which every page loads at startup.
+  { chunk: 'three', packages: /^three$/ },
 ];
 
 // Returns the top-level package name of a module inside node_modules
@@ -39,22 +42,30 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: {
-    rollupOptions: {
+    // three.js (about 550 kB) is one indivisible chunk, fetched only when the 3D
+    // road scene opens; every chunk loaded at startup is far below this.
+    chunkSizeWarningLimit: 600,
+    rolldownOptions: {
       output: {
-        // One bundle per library group instead of a single large file. The web
-        // build is served from Kubernetes ConfigMaps, and a ConfigMap holds at
-        // most 1 MiB, so no single file may get close to that limit. Smaller
-        // files also let the browser load and cache the page in pieces.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) {
-            return undefined;
-          }
-          const pkg = packageOf(id);
-          if (!pkg) {
-            return undefined;
-          }
-          const group = vendorGroups.find((entry) => entry.packages.test(pkg));
-          return group ? group.chunk : 'vendor';
+        // One bundle per library group instead of a single large file, so the
+        // browser loads and caches the page in pieces. A group used only by
+        // views loaded on demand (see App.tsx) is not fetched at startup.
+        codeSplitting: {
+          // By default a group also takes every dependency of its modules: the
+          // charts group would then hold React, and every page would load it.
+          includeDependenciesRecursively: false,
+          groups: [
+            // Vite's helper for import(). The Capacitor plugins use it to load their
+            // web code, so it must not sit in an app chunk that imports Capacitor:
+            // that cycle runs the app before Capacitor is defined.
+            { name: 'preload-helper', test: /vite\/preload-helper/, priority: 100 },
+            ...vendorGroups.map(({ chunk, packages }, index) => ({
+              name: chunk,
+              test: (id: string) => id.includes('node_modules') && packages.test(packageOf(id) ?? ''),
+              priority: vendorGroups.length - index + 1,
+            })),
+            { name: 'vendor', test: /node_modules/, priority: 1 },
+          ],
         },
       },
     },
