@@ -63,7 +63,9 @@ export default defineConfig({
     port: 5173,
     host: true,
     proxy: {
-      '/api': {
+      // Intervals.icu only: the Worker's /api/* routes (with the session token)
+      // must never be forwarded to a third party.
+      '/api/v1': {
         target: 'https://intervals.icu',
         changeOrigin: true,
         secure: false,

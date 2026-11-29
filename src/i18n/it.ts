@@ -200,6 +200,8 @@ export const it: Record<string, string> = {
   "Power Curve": "Curva di potenza",
   "Recent Activities": "Attività recenti",
   "All Activities (": "Tutte le attività (",
+  "Load older activities": "Carica attività precedenti",
+  "Loading...": "Caricamento...",
   "5s Sprint": "Sprint 5s",
   "1m Anaerobic": "Anaerobico 1m",
   "5m VO2 Max": "VO2 Max 5m",

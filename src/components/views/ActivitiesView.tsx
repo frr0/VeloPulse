@@ -23,7 +23,12 @@ interface ActivitiesViewProps {
 type SportCategory = 'ALL' | 'RIDE' | 'RUN' | 'SWIM' | 'WORKOUT';
 
 export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity }) => {
-  const { activities, useImperial } = useApp();
+  const { activities, useImperial, hasOlderActivities, loadMoreActivities } = useApp();
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const loadOlder = () => {
+    setIsLoadingOlder(true);
+    void loadMoreActivities().finally(() => setIsLoadingOlder(false));
+  };
   const [filter, setFilter] = useState<SportCategory>('ALL');
   const [search, setSearch] = useState('');
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
@@ -223,6 +228,19 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
           ))
         )}
       </div>
+
+      {hasOlderActivities && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={loadOlder}
+            disabled={isLoadingOlder}
+            className="px-4 py-2 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+          >
+            {isLoadingOlder ? t('Loading...') : t('Load older activities')}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

@@ -33,14 +33,16 @@ import {
   getActivityDetails,
   getActivityStreams,
   latlngStreamToCoordinates,
+  ActivityStream,
 } from '../../services/intervals/api';
 import { getDemoActivityStreams } from '../../services/intervals/mockStreams';
 import {
   cacheActivityStreamsLocally,
   isLocalVelobergActivity,
   loadCachedActivityStreams,
+  streamRefs,
 } from '../../services/localWorkouts';
-import { saveActivityStreamsToDatabase } from '../../services/supabase/database';
+import { loadActivityStreams, saveActivityStreams } from '../../services/supabase/database';
 import { ActivityMap } from '../ActivityMap';
 import { ActivityStreamChart, StreamChartRow } from '../charts/ActivityStreamChart';
 import { ZoneHistogramChart } from '../charts/ZoneHistogramChart';
@@ -131,71 +133,91 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onBack]);
 
-  // Fetch full details and streams from Intervals.icu if available
+  // Recorded series, in this order: this device, the account (R2), Intervals.icu.
   useEffect(() => {
     setDetailedActivity(activity);
     setStreamsError(null);
     setSeries(null);
     setSelectedTimeRange(null);
+    setIsLoadingDetails(false);
     if (!activity) return;
+    let cancelled = false;
+    const cleanup = () => {
+      cancelled = true;
+    };
 
-    // Check embedded DB streams or locally cached streams first (instant & works offline forever)
-    const persistedStreams =
-      (activity.velopulse_streams && activity.velopulse_streams.length > 0
-        ? activity.velopulse_streams
-        : null) || loadCachedActivityStreams(activity.id);
-
-    if (persistedStreams) {
-      setSeries(readActivitySeries(persistedStreams));
-      const track = latlngStreamToCoordinates(
-        persistedStreams.find((stream) => stream.type === 'latlng')
-      );
+    const showStreams = (streams: ActivityStream[]) => {
+      setSeries(readActivitySeries(streams));
+      const track = latlngStreamToCoordinates(streams.find((stream) => stream.type === 'latlng'));
       if (track.length > 1) {
         setDetailedActivity((prev) => ({ ...prev, icu_latlng: track }));
       }
-      if (isLocalVelobergActivity(activity.id)) {
-        return;
-      }
-    }
+    };
 
-    if (credentials && !credentials.isDemo && activity.id) {
-      if (!persistedStreams) setIsLoadingDetails(true);
-      Promise.all([
-        getActivityDetails(credentials.apiKey, activity.id).catch(() => null),
-        // One single call for every series the page needs: the track for the map
-        // and the four grandeurs of the charts over time.
-        // getActivityStreams never rejects: a failure arrives as status 'failed'.
-        getActivityStreams(credentials.apiKey, activity.id, [...ACTIVITY_STREAM_TYPES]),
-      ])
-        .then(([full, streams]) => {
-          if (streams.status === 'ok' && streams.streams.length > 0) {
-            setStreamsError(null);
-            setSeries(readActivitySeries(streams.streams));
-            // Persist fetched streams forever in local cache + Supabase DB
-            cacheActivityStreamsLocally(activity.id, streams.streams);
-            if (isSupabaseMode && authUser) {
-              saveActivityStreamsToDatabase(authUser.id, activity.id, streams.streams).catch(
-                () => {}
-              );
-            }
-          } else if (!persistedStreams) {
-            setStreamsError(streams.status === 'failed' ? streams.reason : null);
+    if (!credentials?.isDemo && activity.id) {
+      const refs = streamRefs(activity);
+      // Local streams (instant, works offline).
+      const local =
+        (activity.velopulse_streams && activity.velopulse_streams.length > 0
+          ? activity.velopulse_streams
+          : null) ??
+        refs.map((ref) => loadCachedActivityStreams(ref.id)).find(Boolean) ??
+        null;
+      if (local) showStreams(local);
+
+      const load = async () => {
+        let stored: ActivityStream[] | null = local;
+
+        if (!stored && isSupabaseMode && authUser) {
+          setIsLoadingDetails(true);
+          for (const ref of refs) {
+            stored = await loadActivityStreams(ref.provider, ref.id);
+            if (stored || cancelled) break;
           }
-          setDetailedActivity((prev) => {
-            const next = { ...prev, ...(full || {}) };
-            if (streams.status === 'ok') {
-              const track = latlngStreamToCoordinates(
-                streams.streams.find((stream) => stream.type === 'latlng')
-              );
-              if (track.length > 1) next.icu_latlng = track;
-            }
-            return next;
-          });
-        })
+          if (cancelled) return;
+          if (stored) {
+            cacheActivityStreamsLocally(activity.id, stored);
+            showStreams(stored);
+            setIsLoadingDetails(false);
+          }
+        }
+
+        if (!credentials || isLocalVelobergActivity(activity.id)) return;
+        if (!stored) setIsLoadingDetails(true);
+        const [full, streams] = await Promise.all([
+          getActivityDetails(credentials.apiKey, activity.id).catch(() => null),
+          // One single call for every series the page needs: the track for the map
+          // and the four grandeurs of the charts over time.
+          // getActivityStreams never rejects: a failure arrives as status 'failed'.
+          stored
+            ? null
+            : getActivityStreams(credentials.apiKey, activity.id, [...ACTIVITY_STREAM_TYPES]),
+        ]);
+        if (cancelled) return;
+        if (full) {
+          // The stored track is more detailed than what the summary carries.
+          setDetailedActivity((prev) => ({ ...prev, ...full, icu_latlng: prev.icu_latlng ?? full.icu_latlng }));
+        }
+        if (streams?.status === 'ok' && streams.streams.length > 0) {
+          showStreams(streams.streams);
+          // Keep them: in the local cache and, with an account, in R2.
+          cacheActivityStreamsLocally(activity.id, streams.streams);
+          if (isSupabaseMode && authUser) {
+            saveActivityStreams(refs[0].provider, refs[0].id, streams.streams).catch((err) =>
+              console.warn('Could not store the streams:', err)
+            );
+          }
+        } else if (streams) {
+          setStreamsError(streams.status === 'failed' ? streams.reason : null);
+        }
+      };
+
+      load()
+        .catch((err) => console.warn('Could not load the activity data:', err))
         .finally(() => {
-          setIsLoadingDetails(false);
+          if (!cancelled) setIsLoadingDetails(false);
         });
-      return;
+      return cleanup;
     }
 
     // Demo login: the app never calls Intervals.icu, but the one demo ride

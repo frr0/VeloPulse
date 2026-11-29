@@ -17,6 +17,8 @@ import {
   getWellnessHistory,
 } from '../intervals/api';
 import { parseFitFileToActivity } from '../fit/fitParser';
+import { encodePolyline } from '../../utils/polyline';
+import type { StreamProvider } from '../../../worker/streamKeys';
 import { isDuplicateActivity } from '../localWorkouts';
 import { getAccessToken } from '../auth';
 import { supabase } from './client';
@@ -27,6 +29,8 @@ export interface UserDatabaseBundle {
   athlete: Athlete | null;
   connections: ProviderConnection[];
   activities: Activity[];
+  /** Activity rows read (before merging duplicates); a full page means there may be more. */
+  activityRows: number;
   wellness: Wellness[];
   events: CalendarEvent[];
   powerCurve: PowerCurveData;
@@ -60,46 +64,88 @@ function mapProfileToAthlete(profile: DbProfile | null, fallbackEmail?: string |
 const PROVIDER_CONNECTION_COLUMNS =
   'id,user_id,provider,status,external_athlete_id,api_key,last_synced_at,last_error,updated_at';
 
+/**
+ * Activity columns read by the app. `raw_data` is never read whole: only the few
+ * keys the UI uses and that have no column of their own. In particular this never
+ * downloads `velopulse_streams` from rows not yet moved to R2.
+ */
+const ACTIVITY_RAW_KEYS = [
+  'icu_hr_zones',
+  'icu_hr_zone_times',
+  'icu_zone_times',
+  'intervals',
+  'polyline',
+  'map',
+  'icu_latlng',
+] as const;
+
+const ACTIVITY_COLUMNS = [
+  'id,external_id,provider,name,type,start_date_local,distance_m,moving_time_s,elapsed_time_s',
+  'total_elevation_gain_m,average_speed,max_speed,average_heartrate,max_heartrate,average_watts',
+  'weighted_average_watts,training_load,intensity,ftp,joules,average_cadence,feel,rpe,indoor,trainer',
+  'description,summary_polyline,start_latlng,end_latlng',
+  ...ACTIVITY_RAW_KEYS.map((key) => `${key}:raw_data->${key}`),
+].join(',');
+
+/** Activities loaded at startup, and per "load older" request. */
+export const ACTIVITY_PAGE_SIZE = 300;
+
+const WELLNESS_COLUMNS =
+  'date,ctl,atl,tsb,ramp_rate,resting_hr,hrv,sleep_secs,sleep_score,sleep_quality,weight_kg,' +
+  'readiness,vo2max,soreness,fatigue,stress,mood,comments,raw_data';
+
+const CALENDAR_COLUMNS =
+  'id,external_id,start_date_local,name,type,category,moving_time_s,load,description,completed';
+
+const num = (value: unknown) => (value != null ? Number(value) : undefined);
+
 function mapRowToActivity(row: Record<string, any>): Activity {
-  const raw = (row.raw_data && typeof row.raw_data === 'object' ? row.raw_data : {}) as Partial<Activity>;
-  return {
-    ...raw,
+  const activity: Activity = {
     id: String(row.external_id || row.id),
     source: row.provider,
-    name: row.name || raw.name || 'Activity',
-    type: row.type || raw.type || 'Ride',
-    start_date_local: row.start_date_local || raw.start_date_local,
-    distance: row.distance_m != null ? Number(row.distance_m) : raw.distance,
-    moving_time: row.moving_time_s != null ? Number(row.moving_time_s) : raw.moving_time,
-    elapsed_time: row.elapsed_time_s != null ? Number(row.elapsed_time_s) : raw.elapsed_time,
-    total_elevation_gain:
-      row.total_elevation_gain_m != null ? Number(row.total_elevation_gain_m) : raw.total_elevation_gain,
-    average_speed: row.average_speed != null ? Number(row.average_speed) : raw.average_speed,
-    max_speed: row.max_speed != null ? Number(row.max_speed) : raw.max_speed,
-    average_heartrate:
-      row.average_heartrate != null ? Number(row.average_heartrate) : raw.average_heartrate,
-    max_heartrate: row.max_heartrate != null ? Number(row.max_heartrate) : raw.max_heartrate,
-    average_watts: row.average_watts != null ? Number(row.average_watts) : raw.average_watts,
-    weighted_average_watts:
-      row.weighted_average_watts != null
-        ? Number(row.weighted_average_watts)
-        : raw.weighted_average_watts,
-    icu_training_load:
-      row.training_load != null ? Number(row.training_load) : raw.icu_training_load,
-    icu_intensity: row.intensity != null ? Number(row.intensity) : raw.icu_intensity,
-    icu_ftp: row.ftp != null ? Number(row.ftp) : raw.icu_ftp,
-    icu_joules: row.joules != null ? Number(row.joules) : raw.icu_joules,
-    icu_average_cadence:
-      row.average_cadence != null ? Number(row.average_cadence) : raw.icu_average_cadence,
-    feel: row.feel != null ? Number(row.feel) : raw.feel,
-    rpe: row.rpe != null ? Number(row.rpe) : raw.rpe,
-    indoor: row.indoor ?? raw.indoor,
-    trainer: row.trainer ?? raw.trainer,
-    description: row.description ?? raw.description,
-    summary_polyline: row.summary_polyline ?? raw.summary_polyline,
-    start_latlng: row.start_latlng ?? raw.start_latlng,
-    end_latlng: row.end_latlng ?? raw.end_latlng,
+    name: row.name || 'Activity',
+    type: row.type || 'Ride',
+    start_date_local: row.start_date_local,
+    distance: num(row.distance_m),
+    moving_time: num(row.moving_time_s),
+    elapsed_time: num(row.elapsed_time_s),
+    total_elevation_gain: num(row.total_elevation_gain_m),
+    average_speed: num(row.average_speed),
+    max_speed: num(row.max_speed),
+    average_heartrate: num(row.average_heartrate),
+    max_heartrate: num(row.max_heartrate),
+    average_watts: num(row.average_watts),
+    weighted_average_watts: num(row.weighted_average_watts),
+    icu_training_load: num(row.training_load),
+    icu_intensity: num(row.intensity),
+    icu_ftp: num(row.ftp),
+    icu_joules: num(row.joules),
+    icu_average_cadence: num(row.average_cadence),
+    feel: num(row.feel),
+    rpe: num(row.rpe),
+    indoor: row.indoor ?? undefined,
+    trainer: row.trainer ?? undefined,
+    description: row.description ?? undefined,
+    summary_polyline: row.summary_polyline ?? undefined,
+    start_latlng: row.start_latlng ?? undefined,
+    end_latlng: row.end_latlng ?? undefined,
   };
+  const target = activity as unknown as Record<string, unknown>;
+  for (const key of ACTIVITY_RAW_KEYS) {
+    if (row[key] != null) target[key] = row[key];
+  }
+  return activity;
+}
+
+/** What goes into `raw_data`: the activity without its series, which live in R2. */
+function compactRawData(activity: Activity): Activity {
+  const { velopulse_streams: _streams, icu_latlng: _track, ...rest } = activity;
+  return rest;
+}
+
+/** The track as an encoded polyline, so lists and maps still have the route. */
+function summaryPolyline(activity: Activity): string | null {
+  return activity.icu_latlng && activity.icu_latlng.length > 1 ? encodePolyline(activity.icu_latlng) : null;
 }
 
 function mapRowToWellness(row: Record<string, any>): Wellness {
@@ -128,21 +174,38 @@ function mapRowToWellness(row: Record<string, any>): Wellness {
 }
 
 function mapRowToCalendarEvent(row: Record<string, any>): CalendarEvent {
-  const raw = (row.raw_data && typeof row.raw_data === 'object'
-    ? row.raw_data
-    : {}) as Partial<CalendarEvent>;
   return {
-    ...raw,
     id: row.external_id || row.id,
-    start_date_local: row.start_date_local || raw.start_date_local,
-    name: row.name || raw.name || 'Workout',
-    type: row.type ?? raw.type,
-    category: (row.category ?? raw.category) as CalendarEvent['category'],
-    moving_time: row.moving_time_s != null ? Number(row.moving_time_s) : raw.moving_time,
-    load: row.load != null ? Number(row.load) : raw.load,
-    description: row.description ?? raw.description,
-    completed: row.completed ?? raw.completed,
+    start_date_local: row.start_date_local,
+    name: row.name || 'Workout',
+    type: row.type ?? undefined,
+    category: (row.category ?? undefined) as CalendarEvent['category'],
+    moving_time: num(row.moving_time_s),
+    load: num(row.load),
+    description: row.description ?? undefined,
+    completed: row.completed ?? undefined,
   };
+}
+
+/** One page of the user's activities, newest first. */
+function queryActivities(userId: string, offset: number) {
+  return (
+    requireSupabase()
+      .from('activities')
+      .select(ACTIVITY_COLUMNS)
+      .eq('user_id', userId)
+      .order('start_date_local', { ascending: false })
+      // Tie-break, so that pages never overlap.
+      .order('id', { ascending: false })
+      .range(offset, offset + ACTIVITY_PAGE_SIZE - 1)
+  );
+}
+
+/** Activities older than the `offset` newest rows already loaded. */
+export async function loadOlderActivities(userId: string, offset: number): Promise<Activity[]> {
+  const { data, error } = await queryActivities(userId, offset);
+  if (error) throw new Error(error.message);
+  return ((data as unknown as Record<string, any>[] | null) ?? []).map(mapRowToActivity);
 }
 
 /**
@@ -162,36 +225,34 @@ export async function loadUserBundle(
         // Explicit columns: OAuth tokens are not readable from the browser.
         .select(PROVIDER_CONNECTION_COLUMNS)
         .eq('user_id', userId),
-      client
-        .from('activities')
-        .select('*')
-        .eq('user_id', userId)
-        .order('start_date_local', { ascending: false })
-        // The same ride can be stored once per source (Intervals.icu, Strava, Garmin)
-        // and is merged on display, so fetch enough rows to cover that.
-        .limit(600),
+      // The same ride can be stored once per source and is merged on display.
+      // Fitness (CTL/ATL) and the power curve come from their own tables, so they
+      // do not depend on how many activities are loaded.
+      queryActivities(userId, 0),
       client
         .from('wellness')
-        .select('*')
+        .select(WELLNESS_COLUMNS)
         .eq('user_id', userId)
         .order('date', { ascending: false })
         .limit(120),
       client
         .from('calendar_events')
-        .select('*')
+        .select(CALENDAR_COLUMNS)
         .eq('user_id', userId)
         .order('start_date_local', { ascending: false })
         .limit(120),
-      client.from('power_curves').select('*').eq('user_id', userId).limit(1).maybeSingle(),
+      client.from('power_curves').select('recent,season,weight_kg').eq('user_id', userId).limit(1).maybeSingle(),
     ]);
+
+  // An empty list would look like lost data: surface the error instead.
+  if (activitiesRes.error) throw new Error(activitiesRes.error.message);
 
   const profile = (profileRes.data as DbProfile | null) ?? null;
   const connections = (connectionsRes.data as ProviderConnection[] | null) ?? [];
-  const activities = ((activitiesRes.data as Record<string, any>[] | null) ?? []).map(
-    mapRowToActivity
-  );
-  const wellness = ((wellnessRes.data as Record<string, any>[] | null) ?? []).map(mapRowToWellness);
-  const events = ((eventsRes.data as Record<string, any>[] | null) ?? []).map(
+  const activityData = (activitiesRes.data as unknown as Record<string, any>[] | null) ?? [];
+  const activities = activityData.map(mapRowToActivity);
+  const wellness = ((wellnessRes.data as unknown as Record<string, any>[] | null) ?? []).map(mapRowToWellness);
+  const events = ((eventsRes.data as unknown as Record<string, any>[] | null) ?? []).map(
     mapRowToCalendarEvent
   );
 
@@ -212,6 +273,7 @@ export async function loadUserBundle(
     athlete: mapProfileToAthlete(profile, userEmail),
     connections,
     activities,
+    activityRows: activityData.length,
     wellness,
     events,
     powerCurve,
@@ -400,6 +462,8 @@ export async function disconnectProviderConnection(
   provider: DataProvider
 ): Promise<void> {
   const client = requireSupabase();
+  // Streams first: if this fails the source stays connected and can be retried.
+  await apiFetch(`streams?provider=${provider}`, 'DELETE');
   const { error } = await client
     .from('provider_connections')
     .delete()
@@ -467,14 +531,26 @@ export async function importFitFileToDatabase(userId: string, file: File): Promi
       indoor: parsed.indoor ?? null,
       trainer: parsed.trainer ?? null,
       description: parsed.description ?? null,
+      summary_polyline: summaryPolyline(parsed),
       start_latlng: parsed.start_latlng ?? null,
       end_latlng: parsed.end_latlng ?? null,
-      raw_data: parsed,
+      raw_data: compactRawData(parsed),
     },
     { onConflict: 'user_id,provider,external_id' }
   );
 
   if (error) throw new Error(`Failed to save .FIT activity: ${error.message}`);
+
+  // The parser's only series is the GPS track.
+  if (parsed.icu_latlng && parsed.icu_latlng.length > 0) {
+    await saveActivityStreams('garmin', parsed.id, [
+      {
+        type: 'latlng',
+        data: parsed.icu_latlng.map(([lat]) => lat),
+        data2: parsed.icu_latlng.map(([, lng]) => lng),
+      },
+    ]).catch((err) => console.warn('Could not upload the GPS track:', err));
+  }
 
   await client.from('provider_connections').upsert(
     {
@@ -499,15 +575,26 @@ const API_BASE = Capacitor.isNativePlatform()
   ? (import.meta.env.VITE_API_BASE_URL || 'https://velopulse.velopulse-app.workers.dev').replace(/\/+$/, '')
   : '';
 
-async function callBackend<T>(
-  path: 'strava/authorize' | 'strava/exchange' | 'strava/sync' | 'strava/disconnect' | 'account/delete',
-  body?: Record<string, unknown>
-): Promise<T> {
+type ApiPath =
+  | 'strava/authorize'
+  | 'strava/exchange'
+  | 'strava/sync'
+  | 'strava/disconnect'
+  | 'account/delete'
+  | `streams/${StreamProvider}/${string}`
+  | `streams?provider=${StreamProvider}`;
+
+/** Authenticated call to the Worker. Throws on any non-2xx answer. */
+async function apiFetch(
+  path: ApiPath,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  body?: unknown
+): Promise<Response> {
   const token = await getAccessToken();
   if (!token) throw new Error('Session expired. Please sign in again.');
 
   const res = await fetch(`${API_BASE}/api/${path}`, {
-    method: 'POST',
+    method,
     // The web flow needs the OAuth nonce cookie; the app never uses cookies.
     credentials: API_BASE ? 'omit' : 'same-origin',
     headers: {
@@ -517,12 +604,42 @@ async function callBackend<T>(
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const payload = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
+    const payload = (await res.json().catch(() => ({}))) as { error?: string; status?: string };
     const failure = new Error(payload.error || `Server error (HTTP ${res.status})`);
-    throw Object.assign(failure, { status: (payload as { status?: string }).status });
+    throw Object.assign(failure, { status: payload.status, httpStatus: res.status });
   }
-  return payload;
+  return res;
+}
+
+async function callBackend<T>(path: ApiPath, body?: Record<string, unknown>): Promise<T> {
+  const res = await apiFetch(path, 'POST', body);
+  return (await res.json().catch(() => ({}))) as T;
+}
+
+/** Stores an activity's streams in R2. The activity row must already exist. */
+export async function saveActivityStreams(
+  provider: StreamProvider,
+  externalId: string,
+  streams: ActivityStream[]
+): Promise<void> {
+  if (!streams || streams.length === 0) return;
+  await apiFetch(`streams/${provider}/${externalId}`, 'PUT', streams);
+}
+
+/** The stored streams of an activity, or null when there are none. */
+export async function loadActivityStreams(
+  provider: StreamProvider,
+  externalId: string
+): Promise<ActivityStream[] | null> {
+  try {
+    const res = await apiFetch(`streams/${provider}/${externalId}`, 'GET');
+    const streams: unknown = await res.json();
+    return Array.isArray(streams) && streams.length > 0 ? (streams as ActivityStream[]) : null;
+  } catch (err) {
+    if ((err as { httpStatus?: number }).httpStatus !== 404) console.warn('Could not load stored streams:', err);
+    return null;
+  }
 }
 
 /** Starts Strava OAuth: the backend returns the Strava consent URL (no token in URLs). */
@@ -565,8 +682,8 @@ export async function disconnectStravaViaBackend(): Promise<string> {
 }
 
 /**
- * Permanently saves a Veloberg-recorded activity + its full telemetry/GPS streams
- * and updated daily wellness (CTL/ATL/TSB) into Supabase so it remains accessible forever.
+ * Permanently saves a Veloberg-recorded activity and updated daily wellness
+ * (CTL/ATL/TSB) into Supabase, and its full telemetry/GPS streams into R2.
  */
 export async function saveVelobergActivityToDatabase(
   userId: string,
@@ -575,11 +692,6 @@ export async function saveVelobergActivityToDatabase(
   updatedWellnessDay?: Wellness | null
 ): Promise<void> {
   const client = requireSupabase();
-
-  const rawWithStreams: Activity = {
-    ...activity,
-    velopulse_streams: streams && streams.length > 0 ? streams : activity.velopulse_streams,
-  };
 
   const { error: actErr } = await client.from('activities').upsert(
     {
@@ -607,13 +719,22 @@ export async function saveVelobergActivityToDatabase(
       indoor: true,
       trainer: true,
       description: activity.description ?? null,
+      summary_polyline: activity.summary_polyline || summaryPolyline(activity),
       start_latlng: activity.start_latlng ?? null,
       end_latlng: activity.end_latlng ?? null,
-      raw_data: rawWithStreams,
+      raw_data: compactRawData(activity),
     },
     { onConflict: 'user_id,provider,external_id' }
   );
-  if (actErr) console.warn('Failed saving Veloberg activity to Supabase:', actErr.message);
+  if (actErr) {
+    console.warn('Failed saving Veloberg activity to Supabase:', actErr.message);
+  } else {
+    const series = streams && streams.length > 0 ? streams : activity.velopulse_streams;
+    // A failed upload must not stop the wellness update below.
+    await saveActivityStreams('manual', String(activity.id), series ?? []).catch((err) =>
+      console.warn('Failed uploading the activity streams:', err)
+    );
+  }
 
   if (updatedWellnessDay) {
     const { error: wellErr } = await client.from('wellness').upsert(
@@ -630,37 +751,6 @@ export async function saveVelobergActivityToDatabase(
     );
     if (wellErr) console.warn('Failed updating wellness in Supabase:', wellErr.message);
   }
-}
-
-/**
- * Permanently caches fetched telemetry/GPS streams into the activity's `raw_data` in Supabase
- * so charts and maps remain available even offline or without external providers.
- */
-export async function saveActivityStreamsToDatabase(
-  userId: string,
-  externalId: string,
-  streams: ActivityStream[]
-): Promise<void> {
-  if (!streams || streams.length === 0) return;
-  const client = requireSupabase();
-  const { data: row } = await client
-    .from('activities')
-    .select('id, raw_data')
-    .eq('user_id', userId)
-    .eq('external_id', String(externalId))
-    .maybeSingle();
-
-  if (!row) return;
-  const prevRaw = (row.raw_data as Record<string, unknown>) || {};
-  await client
-    .from('activities')
-    .update({
-      raw_data: {
-        ...prevRaw,
-        velopulse_streams: streams,
-      },
-    })
-    .eq('id', row.id);
 }
 
 /** Permanently deletes the signed-in account and all its data, through the Worker. */

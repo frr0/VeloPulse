@@ -31,7 +31,9 @@ import {
   connectAndSyncIntervals,
   disconnectProviderConnection,
   importFitFileToDatabase,
+  loadOlderActivities,
   loadUserBundle,
+  ACTIVITY_PAGE_SIZE,
   saveUserUnits,
   saveVelobergActivityToDatabase,
   syncStravaViaBackend,
@@ -45,6 +47,7 @@ import {
 import { DataProvider, ProviderConnection } from '../services/supabase/types';
 import {
   applyLocalLoadToWellness,
+  dedupeActivities,
   loadLocalActivityStreams,
   mergeWithLocalActivities,
   purgeLocalData,
@@ -79,6 +82,9 @@ interface AppContextType {
   athlete: Athlete | null;
   wellness: Wellness[];
   activities: Activity[];
+  /** True when the account may hold activities older than the ones loaded. */
+  hasOlderActivities: boolean;
+  loadMoreActivities: () => Promise<void>;
   events: CalendarEvent[];
   powerCurve: PowerCurveData;
   isPowerCurveLoading: boolean;
@@ -201,6 +207,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [wellness, setWellness] = useState<Wellness[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [hasOlderActivities, setHasOlderActivities] = useState(false);
+  // Database rows loaded so far: the offset of the next page.
+  const activityRowsRef = useRef(0);
   const [powerCurve, setPowerCurve] = useState<PowerCurveData>(EMPTY_POWER_CURVE);
   const [isPowerCurveLoading, setIsPowerCurveLoading] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -213,6 +222,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAthlete(bundle.athlete);
     setWellness(bundle.wellness);
     setActivities(mergeWithLocalActivities(bundle.activities));
+    activityRowsRef.current = bundle.activityRows;
+    setHasOlderActivities(bundle.activityRows === ACTIVITY_PAGE_SIZE);
     setEvents(bundle.events);
     setPowerCurve(bundle.powerCurve);
     if (bundle.profile && typeof bundle.profile.use_imperial === 'boolean') {
@@ -602,6 +613,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const loadMoreActivities = async () => {
+    if (!authUser) return;
+    try {
+      const older = await loadOlderActivities(authUser.id, activityRowsRef.current);
+      activityRowsRef.current += older.length;
+      setActivities((prev) => dedupeActivities([...prev, ...older]));
+      setHasOlderActivities(older.length === ACTIVITY_PAGE_SIZE);
+    } catch (err: any) {
+      setError(err?.message || t('Unable to load data from the database.'));
+    }
+  };
+
   // --- Legacy login methods ---
   const login = async (apiKey: string, athleteId = '0') => {
     setIsLoading(true);
@@ -667,6 +690,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAthlete(null);
     setWellness([]);
     setActivities([]);
+    setHasOlderActivities(false);
     setEvents([]);
     setPowerCurve(EMPTY_POWER_CURVE);
     setIsPowerCurveLoading(false);
@@ -831,6 +855,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         athlete,
         wellness,
         activities,
+        hasOlderActivities: Boolean(authUser) && hasOlderActivities,
+        loadMoreActivities,
         events,
         powerCurve,
         isPowerCurveLoading,
