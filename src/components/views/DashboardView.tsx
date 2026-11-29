@@ -133,7 +133,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="pl-4 border-l-2 border-[#00E5A3] py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
-              {t('Welcome to VeloBerg')}
+              {t('Welcome to Veloberg')}
             </span>
             <p className="text-base font-bold text-white">
               {t('Connect a data source to start syncing your activities')}

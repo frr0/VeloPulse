@@ -33,7 +33,7 @@ const Logo: React.FC = () => (
       <path d="M4.5 6.5L12 18.5L19.5 6.5" />
       <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
     </svg>
-    <span className="text-lg font-extrabold tracking-tight text-white">VeloBerg</span>
+    <span className="text-lg font-extrabold tracking-tight text-white">Veloberg</span>
   </span>
 );
 export const LoginView: React.FC = () => {

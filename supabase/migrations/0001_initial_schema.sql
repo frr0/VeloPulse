@@ -1,5 +1,5 @@
 -- =============================================================================
--- VeloBerg - Initial Supabase PostgreSQL Schema
+-- Veloberg - Initial Supabase PostgreSQL Schema
 -- Multi-provider athletic analytics & training database with strict RLS
 -- =============================================================================
 

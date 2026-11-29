@@ -58,7 +58,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     const existingRemote = findDuplicateActivity(
       activities,
       { start_date_local: startIso, moving_time: summary.totalTimerTimeSeconds },
-      { ignoreLocalVeloBerg: true }
+      { ignoreLocalVeloberg: true }
     );
     if (existingRemote) {
       setUploadState('duplicate');
@@ -78,8 +78,8 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
         athleteId: credentials.athleteId,
         fitBytes: fileInfo.bytes,
         filename: fileInfo.filename,
-        name: workoutTitle ? `${workoutTitle} — ${worldLabel}` : `VeloBerg Virtual Ride — ${worldLabel}`,
-        description: `Recorded with VeloBerg 3D Studio (${worldLabel}).`,
+        name: workoutTitle ? `${workoutTitle} — ${worldLabel}` : `Veloberg Virtual Ride — ${worldLabel}`,
+        description: `Recorded with Veloberg 3D Studio (${worldLabel}).`,
       });
       setUploadState('success');
       refreshData();

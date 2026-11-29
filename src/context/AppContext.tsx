@@ -24,7 +24,7 @@ import {
   importFitFileToDatabase,
   loadUserBundle,
   saveUserUnits,
-  saveVeloBergActivityToDatabase,
+  saveVelobergActivityToDatabase,
   syncStravaViaBackend,
   disconnectStravaViaBackend,
   deleteAccountViaBackend,
@@ -756,7 +756,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const clearError = () => setError(null);
 
   /**
-   * Saves a completed real Ride Studio session directly inside VeloBerg (localStorage + live state)
+   * Saves a completed real Ride Studio session directly inside Veloberg (localStorage + live state)
    * so it immediately appears in Activities, Dashboard, Fitness charts, and ActivityDetailView
    * even without uploading to Intervals.icu. Never saves in Demo mode.
    */
@@ -801,7 +801,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Persist permanently to Supabase DB when logged in with Supabase
     if (isSupabaseMode && authUser) {
       const streams = loadLocalActivityStreams(saved.id);
-      saveVeloBergActivityToDatabase(authUser.id, saved, streams, updatedTodayWellness).catch(
+      saveVelobergActivityToDatabase(authUser.id, saved, streams, updatedTodayWellness).catch(
         (err) => console.warn('Background Supabase save warning:', err)
       );
     }

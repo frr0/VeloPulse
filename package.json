@@ -4,9 +4,9 @@
   "version": "1.1.0",
   "type": "module",
   "author": {
-    "name": "VeloBerg Development Team"
+    "name": "Veloberg Development Team"
   },
-  "description": "VeloBerg - Smart Indoor Cycling Studio & Intervals.icu Athletic Analytics Platform",
+  "description": "Veloberg - Smart Indoor Cycling Studio & Intervals.icu Athletic Analytics Platform",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -20,7 +20,7 @@
     "cap:open": "npx cap open android",
     "ios:sync": "npm run build && npx cap sync ios",
     "ios:open": "npx cap open ios",
-    "android:build": "npm run cap:sync && cd android && JAVA_HOME=~/.local/jdk21 ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../VeloBerg.apk"
+    "android:build": "npm run cap:sync && cd android && JAVA_HOME=~/.local/jdk21 ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../Veloberg.apk"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.3.0",
