@@ -41,4 +41,4 @@ enabled = true
 # Secrets (set with `npx wrangler secret put <NAME>`, never commit them):
 #   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_STATE_SECRET, STRAVA_TOKEN_KEY,
 #   STRAVA_WEBHOOK_VERIFY_TOKEN, STRAVA_WEBHOOK_SUBSCRIPTION_ID (optional),
-#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (also used by the stream and account routes)
