@@ -52,7 +52,7 @@ describe('local data ownership', () => {
   });
 
   it('never shows one account the rides or streams stored by another', () => {
-    const store = new Map<string, string>([['veloberg_local_activities_v1', '[{"id":"legacy"}]']]);
+    const store = new Map<string, string>([['velopulse_local_activities_v1', '[{"id":"legacy"}]']]);
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
@@ -60,7 +60,7 @@ describe('local data ownership', () => {
 
     setLocalDataOwner('alice');
     cacheActivityStreamsLocally('a1', [{ type: 'watts', data: [1] }]);
-    store.set('veloberg_local_activities_v1:alice', '[{"id":"vp-local-1"}]');
+    store.set('velopulse_local_activities_v1:alice', '[{"id":"vp-local-1"}]');
     expect(loadLocalActivities()).toHaveLength(1);
     expect(loadCachedActivityStreams('a1')).not.toBeNull();
 

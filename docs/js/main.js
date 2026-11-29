@@ -90,7 +90,7 @@
     "dl.ipa.meta": "~2 MB &middot; Si installa con Sideloadly",
     "dl.apk.link2": "Scarica &darr;"
   };
-  var STORAGE_KEY = "veloberg_lang";
+  var STORAGE_KEY = "velopulse_lang";
   var english = {};
   var englishTitle = document.title;
   var descMeta = document.querySelector('meta[name="description"]');

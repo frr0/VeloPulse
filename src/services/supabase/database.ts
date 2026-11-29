@@ -60,13 +60,9 @@ const PROVIDER_CONNECTION_COLUMNS =
   'id,user_id,provider,status,external_athlete_id,api_key,last_synced_at,last_error,updated_at';
 
 function mapRowToActivity(row: Record<string, any>): Activity {
-  // Rows saved before the rename hold their streams under the old field name.
-  const { velopulse_streams: oldStreams, ...raw } = (
-    row.raw_data && typeof row.raw_data === 'object' ? row.raw_data : {}
-  ) as Partial<Activity> & { velopulse_streams?: Activity['veloberg_streams'] };
+  const raw = (row.raw_data && typeof row.raw_data === 'object' ? row.raw_data : {}) as Partial<Activity>;
   return {
     ...raw,
-    veloberg_streams: raw.veloberg_streams ?? oldStreams,
     id: String(row.external_id || row.id),
     source: row.provider,
     name: row.name || raw.name || 'Activity',
@@ -583,7 +579,7 @@ export async function saveVelobergActivityToDatabase(
 
   const rawWithStreams: Activity = {
     ...activity,
-    veloberg_streams: streams && streams.length > 0 ? streams : activity.veloberg_streams,
+    velopulse_streams: streams && streams.length > 0 ? streams : activity.velopulse_streams,
   };
 
   const { error: actErr } = await client.from('activities').upsert(
@@ -662,7 +658,7 @@ export async function saveActivityStreamsToDatabase(
     .update({
       raw_data: {
         ...prevRaw,
-        veloberg_streams: streams,
+        velopulse_streams: streams,
       },
     })
     .eq('id', row.id);

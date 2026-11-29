@@ -34,7 +34,7 @@ describe('dedupeActivities', () => {
       ride({ id: 'strava-1', source: 'strava', start_date_local: '2026-11-20T08:00:00Z', summary_polyline: 'abc' }),
       ride({ id: 'i123', source: 'intervals', start_date_local: '2026-11-20T08:00:00+00:00', icu_training_load: 80 }),
       ride({ id: 'fit_1', source: 'garmin', start_date_local: '2026-11-20T08:01:00', moving_time: 3590 }),
-      ride({ id: 'vp-local-1', source: 'veloberg', start_date_local: '2026-11-20T07:59:30', moving_time: 3610 }),
+      ride({ id: 'vp-local-1', source: 'velopulse', start_date_local: '2026-11-20T07:59:30', moving_time: 3610 }),
     ]);
 
     expect(result).toHaveLength(1);
@@ -42,7 +42,7 @@ describe('dedupeActivities', () => {
     expect(merged.id).toBe('i123'); // Intervals.icu leads: its id loads full streams
     expect(merged.icu_training_load).toBe(80);
     expect(merged.summary_polyline).toBe('abc'); // filled from Strava
-    expect(new Set(merged.sources)).toEqual(new Set(['intervals', 'strava', 'garmin', 'veloberg']));
+    expect(new Set(merged.sources)).toEqual(new Set(['intervals', 'strava', 'garmin', 'velopulse']));
   });
 
   it('keeps the leading source values and only fills missing fields', () => {

@@ -113,12 +113,12 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 /** Link the Worker opens to return to the phone app after Strava consent. */
-const STRAVA_APP_LINK = 'com.veloberg.app://strava';
+const STRAVA_APP_LINK = 'com.velopulse.app://strava';
 /** Link Supabase Auth returns to after Google sign-in in the phone app (allow it in Supabase). */
-const AUTH_APP_LINK = 'com.veloberg.app://auth-callback';
-const STRAVA_APP_NONCE_KEY = 'veloberg_strava_oauth_nonce';
+const AUTH_APP_LINK = 'com.velopulse.app://auth-callback';
+const STRAVA_APP_NONCE_KEY = 'velopulse_strava_oauth_nonce';
 /** Window event carrying a Strava OAuth result (the same values as the web `?strava=` flag). */
-export const STRAVA_STATUS_EVENT = 'veloberg:strava-status';
+export const STRAVA_STATUS_EVENT = 'velopulse:strava-status';
 
 const STORAGE_KEYS = {
   AUTH: 'intervals_pulse_auth',
@@ -445,7 +445,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setError(null);
     if (Capacitor.isNativePlatform()) {
       // Google refuses sign-in inside an app WebView: open the system browser and
-      // come back through com.veloberg.app://auth-callback (handled below).
+      // come back through com.velopulse.app://auth-callback (handled below).
       const { data, error: authErr } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: AUTH_APP_LINK, skipBrowserRedirect: true },
@@ -527,7 +527,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!supabase) throw new Error(t('Supabase is not configured.'));
     if (Capacitor.isNativePlatform()) {
       // Strava consent opens in the system browser; the Worker sends it back to
-      // the app through the com.veloberg.app://strava link handled below.
+      // the app through the com.velopulse.app://strava link handled below.
       const { url, nonce } = await getStravaAppAuthorization();
       localStorage.setItem(STRAVA_APP_NONCE_KEY, nonce);
       await Browser.open({ url });
@@ -571,8 +571,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // A return link carries one-time codes: never handle the same one twice
       // (getLaunchUrl keeps returning it if the WebView reloads).
       try {
-        if (sessionStorage.getItem('veloberg_last_app_link') === url) return;
-        sessionStorage.setItem('veloberg_last_app_link', url);
+        if (sessionStorage.getItem('velopulse_last_app_link') === url) return;
+        sessionStorage.setItem('velopulse_last_app_link', url);
       } catch {
         // storage unavailable: handle the link anyway
       }
@@ -704,7 +704,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await supabase.auth.signOut({ scope: 'local' });
     purgeLocalData(authUser.id);
     // Settings hold this athlete's FTP, weight and heart rate.
-    localStorage.removeItem('veloberg_settings');
+    localStorage.removeItem('velopulse_settings');
+    localStorage.removeItem('velotrain_settings');
     localStorage.removeItem(STORAGE_KEYS.SETTINGS);
     logout();
     // Reload so nothing of the deleted account stays in memory.

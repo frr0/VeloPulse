@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.veloberg.app',
+  appId: 'com.velopulse.app',
   appName: 'Veloberg',
   webDir: 'dist',
   server: {

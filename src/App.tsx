@@ -67,7 +67,7 @@ function MainApp() {
 
   // User Settings state
   const [settings, setSettings] = useState<UserSettings>(() => {
-    const saved = localStorage.getItem('veloberg_settings');
+    const saved = localStorage.getItem('velopulse_settings') || localStorage.getItem('velotrain_settings');
     return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
   });
 
@@ -104,7 +104,7 @@ function MainApp() {
           }
         }
         if (changed) {
-          localStorage.setItem('veloberg_settings', JSON.stringify(updated));
+          localStorage.setItem('velopulse_settings', JSON.stringify(updated));
           return updated;
         }
         return prev;
@@ -115,7 +115,7 @@ function MainApp() {
   // Persist settings changes
   const handleUpdateSettings = (newSettings: UserSettings) => {
     setSettings(newSettings);
-    localStorage.setItem('veloberg_settings', JSON.stringify(newSettings));
+    localStorage.setItem('velopulse_settings', JSON.stringify(newSettings));
   };
 
   // Bluetooth Manager shared across app

@@ -241,11 +241,11 @@ The release APK needs a signing key, kept in the repository's Actions secrets:
 must be signed with the same key:
 
 ```bash
-keytool -genkeypair -v -keystore veloberg-release.jks -alias veloberg \
+keytool -genkeypair -v -keystore velopulse-release.jks -alias velopulse \
   -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 veloberg-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+base64 -w0 velopulse-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
 gh secret set ANDROID_KEYSTORE_PASSWORD
-gh secret set ANDROID_KEY_ALIAS --body veloberg
+gh secret set ANDROID_KEY_ALIAS --body velopulse
 gh secret set ANDROID_KEY_PASSWORD
 ```
 

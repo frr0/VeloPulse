@@ -11,7 +11,7 @@ import { it } from './it';
  */
 export type Lang = 'en' | 'it';
 
-const STORAGE_KEY = 'veloberg_lang';
+const STORAGE_KEY = 'velopulse_lang';
 const listeners = new Set<() => void>();
 
 function initialLang(): Lang {

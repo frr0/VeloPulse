@@ -4,9 +4,9 @@ import { ActivityStream } from './intervals/api';
 import { buildRouteSampler, VirtualWorldId } from './fit/fitGenerator';
 import { toWallClockString, wallClockMs } from '../utils/activityTime';
 
-const LOCAL_ACTIVITIES_KEY = 'veloberg_local_activities_v1';
-const LOCAL_STREAMS_PREFIX = 'veloberg_local_streams_v1_';
-const CACHED_STREAMS_PREFIX = 'veloberg_cached_streams_v1_';
+const LOCAL_ACTIVITIES_KEY = 'velopulse_local_activities_v1';
+const LOCAL_STREAMS_PREFIX = 'velopulse_local_streams_v1_';
+const CACHED_STREAMS_PREFIX = 'velopulse_cached_streams_v1_';
 const MAX_LOCAL_ACTIVITIES = 60;
 const DUPLICATE_TIME_WINDOW_MS = 5 * 60 * 1000; // ±5 minutes
 
@@ -141,12 +141,12 @@ const SOURCE_PRIORITY: Record<string, number> = {
   garmin: 1,
   strava: 2,
   manual: 3,
-  veloberg: 4,
+  velopulse: 4,
 };
 
 function sourceOf(act: Activity): string {
   if (act.source) return act.source;
-  return isLocalVelobergActivity(act.id) ? 'veloberg' : 'intervals';
+  return isLocalVelobergActivity(act.id) ? 'velopulse' : 'intervals';
 }
 
 const isEmpty = (v: unknown) =>
@@ -194,8 +194,8 @@ export function dedupeActivities(activities: Activity[]): Activity[] {
 export function mergeWithLocalActivities(remoteActivities: Activity[]): Activity[] {
   const local = loadLocalActivities().map((act) => ({
     ...act,
-    source: 'veloberg' as const,
-    veloberg_streams: act.veloberg_streams || loadLocalActivityStreams(act.id) || undefined,
+    source: 'velopulse' as const,
+    velopulse_streams: act.velopulse_streams || loadLocalActivityStreams(act.id) || undefined,
   }));
   return dedupeActivities([...remoteActivities, ...local]);
 }
