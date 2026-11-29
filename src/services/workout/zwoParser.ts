@@ -291,7 +291,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Classic sweet spot training to raise your threshold power without excessive fatigue. Includes warm-up and cool-down.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>Sweet Spot Progression (2x10 min)</name>
   <description>2x10min sweet spot intervals at 88-92% FTP with 4min recovery.</description>
   <sportType>bike</sportType>
@@ -311,7 +311,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Steady aerobic base ride at 65–72% FTP to build mitochondrial density and fat oxidation.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>Zone 2 Endurance Cruise (45 min)</name>
   <description>45 minutes steady Zone 2 endurance with gentle cadence changes.</description>
   <sportType>bike</sportType>
@@ -331,7 +331,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'One-hour structured endurance ride with gentle Z2/Z3 waves to keep the legs engaged.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>Aerobic Base Builder (60 min)</name>
   <description>60 minutes undulating endurance between 65% and 78% FTP.</description>
   <sportType>bike</sportType>
@@ -353,7 +353,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: '3x8 min tempo blocks alternating high cadence spinning and low-cadence strength.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>Tempo Cadence Drills (40 min)</name>
   <description>3x8min at 82-85% FTP with alternating cadence targets.</description>
   <sportType>bike</sportType>
@@ -374,7 +374,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Sustained race-pace threshold blocks right at 98–100% FTP to push your functional threshold higher.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>FTP Threshold (2x15 min)</name>
   <description>2x15min sustained threshold intervals at 98% FTP.</description>
   <sportType>bike</sportType>
@@ -394,7 +394,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Alternate between just below and just above threshold (95% and 105% FTP) to train lactate clearance.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>Over-Under Threshold (3x9 min)</name>
   <description>3 sets of 9 minutes alternating 2min Under / 1min Over.</description>
   <sportType>bike</sportType>
@@ -415,7 +415,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'High aerobic power intervals designed to increase maximum oxygen uptake and punchy climbing power.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>VO2 Max Boost (5x3 min)</name>
   <description>5 repeats of 3 minutes at 115% FTP with 3 minutes easy recovery.</description>
   <sportType>bike</sportType>
@@ -433,7 +433,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Fast 30s surges at 120% FTP with 30s float recovery to maximize time near VO2max.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>30/30 Micro-Intervals (2x10)</name>
   <description>2 sets of 10x(30s @ 120% / 30s @ 55%) with 5min rest between sets.</description>
   <sportType>bike</sportType>
@@ -452,7 +452,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Race-simulation 40s attacks at 118% FTP with short 20s recoveries for steep climbs and breakaways.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>40/20 Punchy Climbs (2x8)</name>
   <description>2 sets of 8x(40s @ 118% / 20s @ 52%) with 4min easy spin between sets.</description>
   <sportType>bike</sportType>
@@ -471,7 +471,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Short explosive 15-second sprints at 150% FTP with generous recovery to sharpen top-end snap.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>Sprint Neuromuscular Kickers (35 min)</name>
   <description>8x15s explosive sprints at 150% FTP with 2min easy spinning.</description>
   <sportType>bike</sportType>
@@ -489,7 +489,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Progressive ramp test stepping up every minute until exhaustion to estimate your current FTP.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>FTP Ramp Test Protocol</name>
   <description>Standard 1-minute step test to evaluate FTP.</description>
   <sportType>bike</sportType>
@@ -518,7 +518,7 @@ export const SAMPLE_WORKOUTS: SampleWorkoutItem[] = [
     description: 'Easy recovery ride at low intensity to promote blood flow, clear fatigue, and spin the legs.',
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <workout_file>
-  <author>VeloPulse Coach</author>
+  <author>VeloBerg Coach</author>
   <name>Active Recovery Spin (30 min)</name>
   <description>30 minutes easy spinning at 50-55% FTP.</description>
   <sportType>bike</sportType>

@@ -1,6 +1,6 @@
 # Setup Guide from Scratch: Supabase (Auth + DB) + Cloudflare
 
-This guide walks through configuring the authenticated **VeloPulse** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `frr0.github.io/VeloPulse`) and public demo (`/demo`) cleanly separated.
+This guide walks through configuring the authenticated **VeloBerg** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `frr0.github.io/VeloPulse`) and public demo (`/demo`) cleanly separated.
 
 ---
 

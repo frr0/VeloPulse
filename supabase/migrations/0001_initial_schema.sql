@@ -1,5 +1,5 @@
 -- =============================================================================
--- VeloPulse - Initial Supabase PostgreSQL Schema
+-- VeloBerg - Initial Supabase PostgreSQL Schema
 -- Multi-provider athletic analytics & training database with strict RLS
 -- =============================================================================
 

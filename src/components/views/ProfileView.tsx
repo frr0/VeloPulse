@@ -258,7 +258,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <span>{isSupabaseMode ? t('Sign Out') : t('Disconnect Intervals.icu Account')}</span>
         </button>
         <span className="text-[11px] text-slate-500 block mt-3">
-          {t('VeloLab • Unified Smart Cycling & Intervals Platform')}
+          {t('VeloBerg • Unified Smart Cycling & Intervals Platform')}
         </span>
         <div className="flex items-center justify-center gap-4 mt-3 text-[11px] text-slate-500">
           <a
