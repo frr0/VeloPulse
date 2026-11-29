@@ -1,6 +1,6 @@
 # Setup Guide from Scratch: Supabase (Auth + DB) + Cloudflare
 
-This guide walks through configuring the authenticated **Veloberg** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `frr0.github.io/Veloberg`) and public demo (`/demo`) cleanly separated.
+This guide walks through configuring the authenticated **Veloberg** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `veloberg.cc`) and public demo (`/demo`) cleanly separated.
 
 ---
 
@@ -129,8 +129,9 @@ Then run `supabase/migrations/0004_streams_moved_to_r2.sql` and see
 ## 5. (Optional) Enable Strava
 
 The Worker in `worker/` serves the web app and the Strava backend (`wrangler.toml`
-routes `/api/*` to it). Until a custom domain is bought, the app runs on
-`velopulse.<your-account>.workers.dev` (the `name` in `wrangler.toml`).
+routes `/api/*` to it). Production runs on `app.veloberg.cc` (the custom domain in
+`wrangler.toml`). The `velopulse.<your-account>.workers.dev` URL (from the `name` in
+`wrangler.toml`) stays active because older phone app builds call it directly.
 
 | Endpoint | Purpose |
 | :--- | :--- |
@@ -150,7 +151,7 @@ Steps:
    reaches Supabase: the dashboard and database dumps only show `v1:…` ciphertext. Losing or rotating
    the key only means users have to press "Connect Strava" again.
 2. Create an app at [strava.com/settings/api](https://www.strava.com/settings/api).
-   **Authorization Callback Domain** = the host only, e.g. `velopulse.<your-account>.workers.dev`
+   **Authorization Callback Domain** = the host only, e.g. `app.veloberg.cc`
    (`localhost` is always allowed for local testing). When you switch to a custom domain, change it here.
 3. Set the secrets:
    ```bash
@@ -172,7 +173,7 @@ Steps:
    ```bash
    curl -X POST https://www.strava.com/api/v3/push_subscriptions \
      -F client_id=$STRAVA_CLIENT_ID -F client_secret=$STRAVA_CLIENT_SECRET \
-     -F callback_url=https://velopulse.<your-account>.workers.dev/api/strava/webhook \
+     -F callback_url=https://app.veloberg.cc/api/strava/webhook \
      -F verify_token=<the STRAVA_WEBHOOK_VERIFY_TOKEN value>
    ```
    Strava answers `{"id": N}`; optionally store it with

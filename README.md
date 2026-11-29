@@ -12,7 +12,7 @@
 smart trainer with automatic ERG control and a light 3D road, then study power, zones, maps, fitness and
 recovery from **Intervals.icu**, **Strava** and **Garmin `.fit`** files.
 
-**[Open the web app](https://velopulse.velopulse-app.workers.dev/)** · [Website](https://frr0.github.io/Veloberg/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
+**[Open the web app](https://app.veloberg.cc/)** · [Website](https://veloberg.cc/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
 
 <p align="center">
   <img src="docs/screenshots/web-ride.jpg" alt="Veloberg web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
@@ -53,7 +53,7 @@ Italian: the IT / EN switch in the header changes the language with one click.
 
 ## Getting started
 
-1. Open the [web app](https://velopulse.velopulse-app.workers.dev/) and sign up with email or Google.
+1. Open the [web app](https://app.veloberg.cc/) and sign up with email or Google.
 2. Under **Profile > Data Sources**, connect Intervals.icu or Strava, or import `.fit` files.
 3. To ride, open **Studio**, pair the trainer with **Sensors**, and pick a workout. Without a trainer,
    **Simulate** generates power, cadence and heart rate so you can try everything.
