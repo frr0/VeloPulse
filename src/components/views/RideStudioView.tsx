@@ -1530,8 +1530,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         Elapsed, Distance, Work (kJ), Calories, Remaining, W'bal
       */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 w-full shrink-0">
-        <div className="pl-3 py-1.5 sm:py-2 border-l-2 text-left" style={{ borderLeftColor: '#00E5A375' }}>
-          <div className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#989dab] flex items-center gap-1">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+          <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <Clock className="w-3 h-3 text-[#00E5A3] hidden sm:inline" /> {t('Elapsed')}
           </div>
           <div className="text-sm sm:text-base lg:text-lg font-black font-mono text-white mt-0.5">
@@ -1539,8 +1539,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="pl-3 py-1.5 sm:py-2 border-l-2 text-left" style={{ borderLeftColor: '#22D3EE75' }}>
-          <div className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#989dab] flex items-center gap-1">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+          <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <Compass className="w-3 h-3 text-cyan-400 hidden sm:inline" /> {t('Distance')}
           </div>
           <div className="text-sm sm:text-base lg:text-lg font-black font-mono text-cyan-400 mt-0.5 truncate">
@@ -1548,8 +1548,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="pl-3 py-1.5 sm:py-2 border-l-2 text-left" style={{ borderLeftColor: '#FBBF2475' }}>
-          <div className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#989dab] flex items-center gap-1">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+          <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <Zap className="w-3 h-3 text-amber-400 hidden sm:inline" /> {t('Work')}
           </div>
           <div className="text-sm sm:text-base lg:text-lg font-black font-mono text-amber-400 mt-0.5 truncate">
@@ -1557,8 +1557,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="pl-3 py-1.5 sm:py-2 border-l-2 text-left" style={{ borderLeftColor: '#FB923C75' }}>
-          <div className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#989dab] flex items-center gap-1">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+          <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <Flame className="w-3 h-3 text-orange-400 hidden sm:inline" /> {t('Calories')}
           </div>
           <div className="text-sm sm:text-base lg:text-lg font-black font-mono text-orange-400 mt-0.5 truncate">
@@ -1566,8 +1566,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="pl-3 py-1.5 sm:py-2 border-l-2 text-left" style={{ borderLeftColor: '#94A3B875' }}>
-          <div className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#989dab]">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+          <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400">
             {t('Rem.')}
           </div>
           <div className="text-sm sm:text-base lg:text-lg font-black font-mono text-slate-300 mt-0.5">
@@ -1576,8 +1576,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         </div>
 
         {/* W'bal reserve replacing FTP card */}
-        <div className="pl-3 py-1.5 sm:py-2 border-l-2 text-left" style={{ borderLeftColor: wbalDisplay?.isLow ? '#FBBF2475' : '#38BDF875' }}>
-          <div className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#989dab] flex items-center gap-1">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+          <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <BatteryMedium className={`w-3 h-3 ${wbalDisplay?.isLow ? 'text-amber-400' : 'text-sky-400'} hidden sm:inline`} /> {t('W′bal')}
           </div>
           <div className={`text-sm sm:text-base lg:text-lg font-black font-mono mt-0.5 truncate ${wbalDisplay?.isLow ? 'text-amber-400' : 'text-sky-400'}`}>

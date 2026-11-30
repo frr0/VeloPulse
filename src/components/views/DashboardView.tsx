@@ -376,6 +376,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     className="relative top-[3px] text-3xl font-black font-mono tracking-tight leading-none tabular-nums"
                     style={{ color: item.color }}
                   >
+                    {/* A hidden sign keeps every number on the same vertical as a signed form value. */}
+                    {!/^[+-]/.test(item.value) && <span className="invisible">+</span>}
                     {item.value}
                   </span>
                 </div>

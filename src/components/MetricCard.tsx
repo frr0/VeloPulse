@@ -38,20 +38,21 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     const effectiveGaugeColor = gaugeColor || accentColor;
 
     if (isSmall) {
-      // Mobile / APK Ride Studio card: fills its quadrant, in the frameless style of the Today metrics
+      // Mobile / APK Cockpit HUD card: fills its quadrant on the phone screen
       return (
         <div
           onClick={onClick}
-          className={`relative overflow-hidden border-l-2 pl-3 pr-1 py-2 transition-all duration-200 flex flex-col justify-between aspect-[16/11] w-full ${
-            onClick ? 'cursor-pointer hover:bg-white/[0.03] rounded-r-xl' : ''
-          }`}
-          style={{ borderLeftColor: highlight ? accentColor : `${accentColor}75` }}
+          className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#1F2025]/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/11] w-full ${
+            highlight
+              ? 'border-[#00E5A3]/60 shadow-[0_0_20px_-3px_rgba(0,229,163,0.35)]'
+              : 'border-[#383941] hover:border-slate-700 shadow-md'
+          } ${onClick ? 'cursor-pointer hover:border-white/20' : ''}`}
         >
           {/* Top Header */}
           <div className="flex items-center justify-between gap-1 leading-none mb-1">
             <div className="flex items-center gap-1.5 min-w-0">
               {icon && <span style={{ color: accentColor }} className="shrink-0">{icon}</span>}
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] text-[#989dab] truncate">
+              <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-300 truncate">
                 {label}
               </span>
             </div>
@@ -63,14 +64,15 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           </div>
 
           {/* Main Number Readout */}
-          <div className="flex items-baseline gap-1.5 my-auto py-1">
+          <div className="flex items-baseline justify-center gap-1.5 my-auto py-1">
             <span
-              className="text-4xl sm:text-5xl md:text-6xl font-extrabold font-mono tracking-tight text-white leading-none"
+              className="text-4xl sm:text-5xl md:text-6xl font-black font-mono tracking-tight transition-colors duration-150 leading-none"
+              style={{ color: accentColor }}
             >
               {value}
             </span>
             {unit && (
-              <span className="text-sm sm:text-base font-bold uppercase text-[#989dab]">
+              <span className="text-sm sm:text-base font-bold uppercase text-slate-400">
                 {unit}
               </span>
             )}
@@ -79,7 +81,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           {/* Bottom section: Gauge & Footer */}
           <div className="space-y-1 mt-auto">
             {gaugePercent !== undefined && (
-              <div className="w-full bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-slate-800/80 rounded-full h-1.5 overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
@@ -91,7 +93,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             )}
 
             {footer && (
-              <div className="pt-1 border-t border-white/10 text-[11px] sm:text-xs leading-tight text-slate-400">
+              <div className="pt-1 border-t border-[#383941]/80 text-[11px] sm:text-xs leading-tight text-slate-400">
                 {footer}
               </div>
             )}
@@ -100,20 +102,21 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       );
     }
 
-    // Desktop Ride Studio card: same frameless style, landscape rectangle with a fixed aspect ratio
+    // Full-Screen Desktop HUD card: landscape rectangle where base > height, retaining strict aspect ratio
     return (
       <div
         onClick={onClick}
-        className={`relative overflow-hidden border-l-2 pl-4 pr-2 py-2.5 sm:py-3.5 transition-all duration-200 flex flex-col justify-between aspect-[16/10] w-full ${
-          onClick ? 'cursor-pointer hover:bg-white/[0.03] rounded-r-xl' : ''
-        }`}
-        style={{ borderLeftColor: highlight ? accentColor : `${accentColor}75` }}
+        className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#1F2025]/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/10] w-full ${
+          highlight
+            ? 'border-[#00E5A3]/60 shadow-[0_0_25px_-5px_rgba(0,229,163,0.3)]'
+            : 'border-[#383941] hover:border-slate-700 shadow-lg'
+        } ${onClick ? 'cursor-pointer hover:border-white/20' : ''}`}
       >
         {/* Top Header */}
         <div className="flex items-center justify-between gap-1.5 mb-1 min-w-0">
           <div className="flex items-center gap-1.5 shrink-0">
             {icon && <span style={{ color: accentColor }} className="scale-105 shrink-0">{icon}</span>}
-            <span className="text-[11px] sm:text-sm font-bold uppercase tracking-[0.12em] text-[#989dab]">
+            <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-300">
               {label}
             </span>
           </div>
@@ -125,14 +128,15 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         </div>
 
         {/* Main Big Readout */}
-        <div className="flex items-baseline gap-1.5 my-auto py-1">
+        <div className="flex items-baseline justify-center gap-1.5 my-auto py-1">
           <span
-            className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight font-mono text-white leading-none"
+            className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-black tracking-tight font-mono transition-colors duration-150 leading-none"
+            style={{ color: accentColor }}
           >
             {value}
           </span>
           {unit && (
-            <span className="text-sm sm:text-base lg:text-lg font-bold uppercase text-[#989dab]">
+            <span className="text-sm sm:text-base lg:text-lg font-bold uppercase text-slate-400">
               {unit}
             </span>
           )}
@@ -141,7 +145,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         {/* Progress / Gauge Bar */}
         <div className="space-y-1 mt-auto">
           {gaugePercent !== undefined && (
-            <div className="w-full bg-white/[0.06] rounded-full h-1.5 sm:h-2 overflow-hidden">
+            <div className="w-full bg-slate-800/80 rounded-full h-1.5 sm:h-2 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
@@ -153,7 +157,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           )}
 
           {footer && (
-            <div className="pt-1 border-t border-white/10 text-[11px] sm:text-xs font-medium leading-tight text-slate-400">
+            <div className="pt-1 border-t border-[#383941] text-[11px] sm:text-xs font-medium leading-tight text-slate-400">
               {footer}
             </div>
           )}
