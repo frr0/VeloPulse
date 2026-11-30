@@ -42,7 +42,7 @@ sign-in work in both (through the system browser on the phone). The interface is
 Italian: the IT / EN switch in the header changes the language with one click.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-today.jpg" width="23%" alt="Phone app - Today: recovery ring, fitness, fatigue, form and weekly load" />
+  <img src="docs/screenshots/mobile-today.jpg" width="23%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, then the daily biometrics" />
   &nbsp;
   <img src="docs/screenshots/mobile-ride.jpg" width="23%" alt="Phone app - data-only ride cockpit with live power, cadence, heart rate and speed" />
   &nbsp;
@@ -123,7 +123,7 @@ charts, zone histograms, W'bal and aerobic decoupling.
 ### Fitness, recovery and planning
 
 <p align="center">
-  <img src="docs/screenshots/web-today.jpg" alt="Today page - recovery ring, fitness, fatigue and form, weekly load, wellness, power bests and recent activities" width="49%" />
+  <img src="docs/screenshots/web-today.jpg" alt="Today page - recovery ring, fitness, fatigue and form, weekly load, daily biometrics, power bests and recent activities" width="49%" />
   <img src="docs/screenshots/web-fitness.jpg" alt="Fitness and Form - 180-day CTL, ATL and TSB chart" width="49%" />
 </p>
 

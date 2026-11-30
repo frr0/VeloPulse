@@ -48,6 +48,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const {
     isSupabaseMode,
+    credentials,
     providerConnections,
     athlete,
     latestWellness,
@@ -316,7 +317,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className={`${isAndroidApp ? 'space-y-8' : 'space-y-10'} animate-fadeIn`}>
-      {isSupabaseMode && providerConnections.length === 0 && (
+      {/* The demo has its own data and no Profile to connect sources from. */}
+      {isSupabaseMode && !credentials?.isDemo && providerConnections.length === 0 && (
         <div className="pl-4 border-l-2 border-[#00E5A3] py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
