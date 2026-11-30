@@ -12,7 +12,7 @@ interface StatRowProps {
   /** Colour of the sub line; grey when omitted. */
   subColor?: string;
   onClick?: () => void;
-  /** 'stacked' puts the number under the label, for narrow phone columns. */
+  /** 'stacked' is the narrow phone variant: smaller type, number still on the right. */
   layout?: 'row' | 'stacked';
 }
 
@@ -36,9 +36,10 @@ export const StatRow: React.FC<StatRowProps> = ({
     return (
       <div
         onClick={onClick}
-        className={`pl-3 border-l-2 min-w-0 ${onClick ? 'cursor-pointer group' : ''}`}
+        className={`pl-2.5 border-l-2 min-w-0 flex items-center justify-between gap-2 ${onClick ? 'cursor-pointer group' : ''}`}
         style={{ borderLeftColor: `${color}99` }}
       >
+        <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           {icon && (
             <span className="shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5" style={{ color }}>
@@ -49,18 +50,19 @@ export const StatRow: React.FC<StatRowProps> = ({
             {label}
           </span>
         </div>
-        <div
-          className="mt-1 text-xl font-black font-mono tracking-tight leading-none tabular-nums truncate"
-          style={{ color: valueColor ?? '#fff' }}
-        >
-          {value}
-          {unitEl}
-        </div>
         {sub && (
-          <span className="block text-[10px] leading-tight mt-1 truncate" style={{ color: subColor ?? '#7c8191' }}>
+          <span className="block text-[10px] leading-tight mt-0.5 truncate" style={{ color: subColor ?? '#7c8191' }}>
             {sub}
           </span>
         )}
+        </div>
+        <div
+          className="shrink-0 text-lg font-black font-mono tracking-tight leading-none tabular-nums"
+          style={{ color: valueColor ?? '#fff' }}
+        >
+          {value}
+          {unit && <span className="text-[10px] font-bold text-[#989dab] ml-0.5 tracking-normal">{unit}</span>}
+        </div>
       </div>
     );
   }
