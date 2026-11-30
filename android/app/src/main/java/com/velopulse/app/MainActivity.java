@@ -17,6 +17,24 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 public class MainActivity extends BridgeActivity {
+    /** Largest file the page may hand over (a .FIT export is far smaller). */
+    private static final int MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
+
+    /**
+     * The name the page asked for, reduced to a plain file name in Downloads:
+     * no folders (so no "../"), only safe characters, always ending in .fit.
+     */
+    static String safeFitFilename(String requested) {
+        String name = requested == null ? "" : requested;
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (slash >= 0) name = name.substring(slash + 1);
+        name = name.replaceAll("[^A-Za-z0-9._ -]", "_").replaceAll("^[.\\s]+", "");
+        if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".fit")) name = name.substring(0, name.length() - 4);
+        if (name.length() > 80) name = name.substring(0, 80);
+        if (name.isEmpty()) name = "activity";
+        return name + ".fit";
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -30,7 +48,9 @@ public class MainActivity extends BridgeActivity {
 
         getBridge().getWebView().addJavascriptInterface(new Object() {
             @JavascriptInterface
-            public void downloadBase64File(String filename, String base64Data) {
+            public void downloadBase64File(String requestedName, String base64Data) {
+                final String filename = safeFitFilename(requestedName);
+                if (base64Data == null || base64Data.length() > MAX_DOWNLOAD_BYTES / 3 * 4 + 4) return;
                 runOnUiThread(() -> {
                     try {
                         byte[] fileBytes = Base64.decode(base64Data, Base64.DEFAULT);

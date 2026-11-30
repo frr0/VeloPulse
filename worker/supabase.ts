@@ -20,10 +20,12 @@ export interface StravaConnection {
   refresh_token: string | null;
   token_expires_at: string | null;
   scope?: string | null;
+  last_synced_at?: string | null;
 }
 
 const TOKEN_FIELDS = ['access_token', 'refresh_token'] as const;
-const CONNECTION_COLUMNS = 'user_id,external_athlete_id,access_token,refresh_token,token_expires_at,scope';
+const CONNECTION_COLUMNS =
+  'user_id,external_athlete_id,access_token,refresh_token,token_expires_at,scope,last_synced_at';
 
 export class SupabaseAdmin {
   constructor(private readonly env: ConfiguredEnv) {}
@@ -190,8 +192,10 @@ export class SupabaseAdmin {
     if (externalIds && externalIds.length === 0) return 0;
     let path = `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava`;
     if (externalIds) {
-      const list = externalIds.map((id) => encodeURIComponent(id.replace(/[^0-9]/g, ''))).join(',');
-      path += `&external_id=in.(${list})`;
+      // Strava ids are digits. Anything else is dropped, never trimmed into another id.
+      const valid = externalIds.filter((id) => /^[0-9]{1,20}$/.test(id));
+      if (valid.length === 0) return 0;
+      path += `&external_id=in.(${valid.join(',')})`;
     }
     const res = await this.rest(`${path}&select=id`, {
       method: 'DELETE',
