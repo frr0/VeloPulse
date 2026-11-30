@@ -14,6 +14,8 @@ import {
   SectionStore,
   sportOf,
 } from '../services/savedSections';
+import { getActivities } from '../services/intervals/api';
+import { loadAllActivities } from '../services/supabase/database';
 import type { Activity } from '../types/intervals';
 import { formatDateShort } from '../utils/formatters';
 import { LatLng, sectionShape } from '../utils/sectionMatching';
@@ -52,6 +54,62 @@ export function useSectionStore(): { store: SectionStore; search: SearchContext 
     }),
     [withAccount, authUser, credentials]
   );
+}
+
+/**
+ * The whole history to search: the app loads only the newest activities (300 rows
+ * from the account, 180 days from Intervals.icu), but a stretch can have been ridden
+ * long before. Loaded once per account and kept for the session.
+ */
+const historyCache = new Map<string, Promise<Activity[]>>();
+
+function useSearchHistory(): Activity[] | null {
+  const { activities, authUser, credentials } = useApp();
+  const { store } = useSectionStore();
+  const key =
+    store.kind === 'account'
+      ? `account:${store.userId}`
+      : credentials?.apiKey && !credentials.isDemo
+        ? `intervals:${credentials.athleteId || '0'}`
+        : null;
+  const [older, setOlder] = useState<Activity[] | null>(null);
+
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    let pending = historyCache.get(key);
+    if (!pending) {
+      const intervals = () => getActivities(credentials!.apiKey, credentials!.athleteId, '2000-01-01');
+      pending =
+        store.kind === 'account'
+          ? loadAllActivities(store.userId).then(async (rows) => {
+              // The account holds what was synced (from about 6 months before signing up):
+              // with Intervals.icu connected, the older rides come from there.
+              if (!credentials?.apiKey) return rows;
+              const oldest = rows.reduce((min, a) => (a.start_date_local < min ? a.start_date_local : min), '9999');
+              const older = await intervals().catch(() => [] as Activity[]);
+              return [...rows, ...older.filter((a) => a.start_date_local < oldest)];
+            })
+          : intervals();
+      pending.catch(() => historyCache.delete(key));
+      historyCache.set(key, pending);
+    }
+    pending
+      .then((list) => !cancelled && setOlder(list))
+      // Offline or refused: search what the app has.
+      .catch(() => !cancelled && setOlder([]));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key names the source
+  }, [key, authUser?.id]);
+
+  return useMemo(() => {
+    if (!key) return activities;
+    if (!older) return null;
+    const seen = new Set(activities.map((a) => String(a.id)));
+    return [...activities, ...older.filter((a) => !seen.has(String(a.id)))];
+  }, [key, activities, older]);
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +230,8 @@ let returnToSectionId: string | null = null;
 export const SavedSectionsPanel: React.FC<{
   onSelectActivity?: (activity: Activity, focus?: SectionFocus) => void;
 }> = ({ onSelectActivity }) => {
-  const { activities, useImperial } = useApp();
+  const { useImperial } = useApp();
+  const activities = useSearchHistory();
   const { store, search } = useSectionStore();
   const [sections, setSections] = useState<SavedSection[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -300,7 +359,13 @@ export const SavedSectionsPanel: React.FC<{
                     </button>
                   )}
                 </div>
-                {isOpen && (
+                {isOpen && !activities && (
+                  <div className="flex items-center gap-2 py-4 text-xs text-slate-400">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>{t('Loading your activity history')}</span>
+                  </div>
+                )}
+                {isOpen && activities && (
                   <SectionHistory
                     section={section}
                     activities={activities}

@@ -263,6 +263,16 @@ export async function loadOlderActivities(userId: string, offset: number): Promi
   return ((data as unknown as Record<string, any>[] | null) ?? []).map(mapRowToActivity);
 }
 
+/** Every activity of the user, page after page (the saved stretches search all of them). */
+export async function loadAllActivities(userId: string): Promise<Activity[]> {
+  const all: Activity[] = [];
+  for (let offset = 0; ; offset += ACTIVITY_PAGE_SIZE) {
+    const page = await loadOlderActivities(userId, offset);
+    all.push(...page);
+    if (page.length < ACTIVITY_PAGE_SIZE) return all;
+  }
+}
+
 /**
  * Loads the authenticated user's complete training state directly from Supabase PostgreSQL.
  */
