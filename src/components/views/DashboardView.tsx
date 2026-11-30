@@ -192,14 +192,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const isAndroidApp = isAndroid();
 
-  // Fitness, fatigue and form, shared by the phone column and the web row.
+  // Fitness, fatigue and form for the phone column.
   const fitnessTriplet = [
     {
       key: 'ctl',
       label: t('Fitness'),
       value: ctl !== null ? `${Math.round(ctl)}` : '--',
-      caption: t('CTL (42d)'),
-      captionMono: true,
       color: LOAD_COLORS.ctl,
       border: `${LOAD_COLORS.ctl}99`,
     },
@@ -207,8 +205,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       key: 'atl',
       label: t('Fatigue'),
       value: atl !== null ? `${Math.round(atl)}` : '--',
-      caption: t('ATL (7d)'),
-      captionMono: true,
       color: LOAD_COLORS.atl,
       border: `${LOAD_COLORS.atl}99`,
     },
@@ -216,8 +212,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       key: 'tsb',
       label: t('Form'),
       value: tsb === null ? '--' : tsb > 0 ? `+${Math.round(tsb)}` : `${Math.round(tsb)}`,
-      caption: formStatus?.label ?? t('No data'),
-      captionMono: false,
       color: formStatus?.color ?? '#94A3B8',
       border: `${formStatus?.color ?? '#64748B'}85`,
     },
@@ -367,26 +361,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex-1 min-w-0 flex justify-center">
               <RecoveryRing score={recoveryScore} size={156} strokeWidth={11} />
             </div>
-            <div className="shrink-0 flex flex-col gap-3.5">
+            {/* Fixed width: the ring and the labels keep their place whatever the numbers. */}
+            <div className="shrink-0 w-[156px] flex flex-col gap-3.5">
               {fitnessTriplet.map((item) => (
                 <div
                   key={item.key}
                   className="pl-3 border-l-2 flex items-center gap-3"
                   style={{ borderLeftColor: item.border }}
                 >
-                  <div className="w-[4.75rem]">
-                    <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block">
-                      {item.label}
-                    </span>
-                    <span
-                      className={`text-[10px] block truncate ${item.captionMono ? 'font-mono text-[#989dab]' : 'font-semibold capitalize'}`}
-                      style={item.captionMono ? undefined : { color: item.color }}
-                    >
-                      {item.caption}
-                    </span>
-                  </div>
+                  <span className="w-[3.75rem] text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em]">
+                    {item.label}
+                  </span>
                   <span
-                    className="relative top-[3px] min-w-[3ch] text-right text-3xl font-black font-mono tracking-tight leading-none tabular-nums"
+                    className="relative top-[3px] text-3xl font-black font-mono tracking-tight leading-none tabular-nums"
                     style={{ color: item.color }}
                   >
                     {item.value}
