@@ -80,6 +80,7 @@ import {
 } from '../../utils/formatters';
 
 import { t } from '../../i18n';
+import { isMobile } from '../../utils/platform';
 /** Why the critical power model has no estimate, in the language of this page. */
 const CP_UNAVAILABLE_TEXT: Record<CriticalPowerUnavailableReason, string> = {
   'no-curve': 'No power curve was returned for this athlete.',
@@ -933,7 +934,11 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     </h3>
                   </div>
                   <span className="text-[11px] text-slate-500">
-                    {selectionStats
+                    {isMobile()
+                      ? selectionStats
+                        ? t('Double-tap any chart to reset zoom')
+                        : t('Double-tap and drag on any chart to zoom a segment')
+                      : selectionStats
                       ? t('Double-click any chart to reset zoom')
                       : t('Click & drag on any chart to zoom a segment')}
                   </span>
