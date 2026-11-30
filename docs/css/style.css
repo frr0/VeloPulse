@@ -92,7 +92,7 @@ figure {
 .header-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 20px;
   padding-top: 15px;
   padding-bottom: 15px;
@@ -120,9 +120,11 @@ figure {
   display: flex;
   align-items: center;
   gap: 28px;
+  margin-left: auto;
 }
 
-.main-nav a {
+.main-nav a,
+.nav-auth-bar a {
   text-decoration: none;
   color: var(--text-muted);
   font-weight: 500;
@@ -130,7 +132,8 @@ figure {
   transition: color 0.15s ease;
 }
 
-.main-nav a:hover {
+.main-nav a:hover,
+.nav-auth-bar a:hover {
   color: #ffffff;
 }
 
@@ -140,6 +143,12 @@ figure {
   gap: 18px;
   padding-left: 20px;
   border-left: 1px solid var(--hairline);
+}
+
+/* The auth links sit right of the language toggle; the copy inside the
+   menu is only for the phone layout, where the bar copy is hidden. */
+.nav-auth-menu {
+  display: none;
 }
 
 .nav-auth .nav-accent {
@@ -153,8 +162,7 @@ figure {
 
 .lang-toggle {
   display: inline-flex;
-  order: 3;
-  margin-left: 20px;
+  margin-left: 8px;
   padding: 2px;
   border: 1px solid var(--hairline-strong);
   border-radius: 999px;
@@ -646,9 +654,21 @@ h2 {
   }
 
   .lang-toggle {
-    order: 0;
+    order: 1;
     margin-left: auto;
     margin-right: 10px;
+  }
+
+  .nav-toggle {
+    order: 2;
+  }
+
+  .nav-auth-bar {
+    display: none;
+  }
+
+  .nav-auth-menu {
+    display: flex;
   }
 
   .nav-auth {

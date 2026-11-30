@@ -90,7 +90,7 @@ export const RecoveryRing: React.FC<RecoveryRingProps> = ({
           {hasScore ? `${clampedScore}%` : '--'}
         </span>
         <span
-          className="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider mt-0.5"
+          className={`rounded-full font-bold mt-0.5 ${size < 170 ? 'px-1.5 py-0.5 text-[8px] tracking-wide' : 'px-2 py-0.5 text-[9px] tracking-wider'}`}
           style={{ backgroundColor: badgeBg, color: colorStart }}
         >
           {t(statusText)}

@@ -116,6 +116,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [powerCurve, getLang()]);
 
   const isAndroidApp = isAndroid();
+
+  // Fitness, fatigue and form, shared by the phone column and the web row.
+  const fitnessTriplet = [
+    {
+      key: 'ctl',
+      label: t('Fitness'),
+      value: ctl !== null ? `${Math.round(ctl)}` : '--',
+      caption: t('CTL (42d)'),
+      captionMono: true,
+      color: LOAD_COLORS.ctl,
+      border: `${LOAD_COLORS.ctl}99`,
+    },
+    {
+      key: 'atl',
+      label: t('Fatigue'),
+      value: atl !== null ? `${Math.round(atl)}` : '--',
+      caption: t('ATL (7d)'),
+      captionMono: true,
+      color: LOAD_COLORS.atl,
+      border: `${LOAD_COLORS.atl}99`,
+    },
+    {
+      key: 'tsb',
+      label: t('Form'),
+      value: tsb === null ? '--' : tsb > 0 ? `+${Math.round(tsb)}` : `${Math.round(tsb)}`,
+      caption: formStatus?.label ?? t('No data'),
+      captionMono: false,
+      color: formStatus?.color ?? '#94A3B8',
+      border: `${formStatus?.color ?? '#64748B'}85`,
+    },
+  ];
   // The phone app shows a shorter Today page: volume and power bests live in Fitness.
   const recentActivities = useMemo(
     () => activities.slice(0, isAndroidApp ? 3 : 5),
@@ -154,10 +185,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       )}
 
       {/* Top Editorial Band: Recovery Ring + Fitness Triplet & 7-Day Load */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-10 border-b border-white/10">
-        {/* Recovery Hero (5 cols on lg, frameless) */}
-        <div className="lg:col-span-5 flex flex-col items-center justify-between lg:pr-8 lg:border-r lg:border-white/10">
-          <div className="w-full flex items-center justify-between mb-5">
+      {isAndroidApp ? (
+        <div className="pb-8 border-b border-white/10 space-y-6">
+          <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
               {t('Daily Recovery & Readiness')}
             </span>
@@ -170,15 +200,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
 
-          <RecoveryRing
-            score={recoveryScore}
-            size={210}
-            strokeWidth={15}
-            restingHR={latestWellness?.restingHR}
-            hrv={latestWellness?.hrv}
-          />
+          {/* Phone: a smaller ring on the left, the three load numbers stacked on the right. */}
+          <div className="flex items-center gap-5">
+            <div className="shrink-0">
+              <RecoveryRing score={recoveryScore} size={156} strokeWidth={11} />
+            </div>
+            <div className="flex-1 min-w-0 flex flex-col gap-3.5">
+              {fitnessTriplet.map((item) => (
+                <div
+                  key={item.key}
+                  className="pl-3 border-l-2 flex items-baseline justify-between gap-2"
+                  style={{ borderLeftColor: item.border }}
+                >
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block">
+                      {item.label}
+                    </span>
+                    <span
+                      className={`text-[10px] block truncate ${item.captionMono ? 'font-mono text-[#989dab]' : 'font-semibold capitalize'}`}
+                      style={item.captionMono ? undefined : { color: item.color }}
+                    >
+                      {item.caption}
+                    </span>
+                  </div>
+                  <span
+                    className="text-3xl font-black font-mono tracking-tight leading-none tabular-nums"
+                    style={{ color: item.color }}
+                  >
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
 
-          <p className="text-xs text-[#989dab] text-center mt-5 max-w-xs leading-relaxed">
+          <p className="text-xs text-[#989dab] leading-relaxed">
             {recoveryScore === null
               ? t('No biometric recovery data (HRV, sleep, resting HR, or readiness) available yet.')
               : recoveryScore >= 67
@@ -187,58 +243,96 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ? t('Moderate readiness. Stick to aerobic baseline workouts or sweetspot.')
               : t('Elevated physiological fatigue. Prioritize sleep, nutrition, and active recovery.')}
           </p>
-        </div>
 
-        {/* Fitness Triplet & Training Load (7 cols on lg, card-free editorial) */}
-        <div className="lg:col-span-7 flex flex-col justify-between gap-7">
-          {/* Triplet Editorial Columns with thin left accent bars */}
-          <div className="grid grid-cols-3 gap-6 sm:gap-8">
-            <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.ctl}99` }}>
-              <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-                {t('Fitness')}
-              </span>
-              <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.ctl }}>
-                {ctl !== null ? Math.round(ctl) : '--'}
-              </span>
-              <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('CTL (42d)')}</span>
-            </div>
-
-            <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.atl}99` }}>
-              <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-                {t('Fatigue')}
-              </span>
-              <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.atl }}>
-                {atl !== null ? Math.round(atl) : '--'}
-              </span>
-              <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('ATL (7d)')}</span>
-            </div>
-
-            <div
-              className="pl-4 border-l-2"
-              style={{ borderLeftColor: `${formStatus?.color ?? '#64748B'}85` }}
-            >
-              <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-                {t('Form')}
-              </span>
-              <span
-                className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none"
-                style={{ color: formStatus?.color ?? '#94A3B8' }}
-              >
-                {tsb === null ? '--' : tsb > 0 ? `+${Math.round(tsb)}` : Math.round(tsb)}
-              </span>
-              <span
-                className="text-xs font-semibold mt-1.5 block capitalize"
-                style={{ color: formStatus?.color ?? '#94A3B8' }}
-              >
-                {formStatus?.label ?? t('No data')}
-              </span>
-            </div>
-          </div>
-
-          {/* Weekly Training Load */}
           <WeeklyLoadBar activities={activities} />
         </div>
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-10 border-b border-white/10">
+          {/* Recovery Hero (5 cols on lg, frameless) */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-between lg:pr-8 lg:border-r lg:border-white/10">
+            <div className="w-full flex items-center justify-between mb-5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+                {t('Daily Recovery & Readiness')}
+              </span>
+              <button
+                onClick={() => onNavigateTab('fitness')}
+                className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
+              >
+                <span>{t('Trends')}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <RecoveryRing
+              score={recoveryScore}
+              size={210}
+              strokeWidth={15}
+              restingHR={latestWellness?.restingHR}
+              hrv={latestWellness?.hrv}
+            />
+
+            <p className="text-xs text-[#989dab] text-center mt-5 max-w-xs leading-relaxed">
+              {recoveryScore === null
+                ? t('No biometric recovery data (HRV, sleep, resting HR, or readiness) available yet.')
+                : recoveryScore >= 67
+                ? t('Your central nervous system is primed for high-strain training and intensity.')
+                : recoveryScore >= 34
+                ? t('Moderate readiness. Stick to aerobic baseline workouts or sweetspot.')
+                : t('Elevated physiological fatigue. Prioritize sleep, nutrition, and active recovery.')}
+            </p>
+          </div>
+
+          {/* Fitness Triplet & Training Load (7 cols on lg, card-free editorial) */}
+          <div className="lg:col-span-7 flex flex-col justify-between gap-7">
+            {/* Triplet Editorial Columns with thin left accent bars */}
+            <div className="grid grid-cols-3 gap-6 sm:gap-8">
+              <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.ctl}99` }}>
+                <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
+                  {t('Fitness')}
+                </span>
+                <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.ctl }}>
+                  {ctl !== null ? Math.round(ctl) : '--'}
+                </span>
+                <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('CTL (42d)')}</span>
+              </div>
+
+              <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.atl}99` }}>
+                <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
+                  {t('Fatigue')}
+                </span>
+                <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.atl }}>
+                  {atl !== null ? Math.round(atl) : '--'}
+                </span>
+                <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('ATL (7d)')}</span>
+              </div>
+
+              <div
+                className="pl-4 border-l-2"
+                style={{ borderLeftColor: `${formStatus?.color ?? '#64748B'}85` }}
+              >
+                <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
+                  {t('Form')}
+                </span>
+                <span
+                  className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none"
+                  style={{ color: formStatus?.color ?? '#94A3B8' }}
+                >
+                  {tsb === null ? '--' : tsb > 0 ? `+${Math.round(tsb)}` : Math.round(tsb)}
+                </span>
+                <span
+                  className="text-xs font-semibold mt-1.5 block capitalize"
+                  style={{ color: formStatus?.color ?? '#94A3B8' }}
+                >
+                  {formStatus?.label ?? t('No data')}
+                </span>
+              </div>
+            </div>
+
+            {/* Weekly Training Load */}
+            <WeeklyLoadBar activities={activities} />
+          </div>
+        </div>
+      )}
 
       {/* Today's Planned Workout Strip (editorial hairline style) */}
       {todayEvent && (

@@ -515,6 +515,8 @@ export const it: Record<string, string> = {
   "Telemetry Over Time": "Telemetria nel tempo",
   "Click & drag on any chart to zoom a segment": "Clicca e trascina su un grafico per ingrandire un tratto",
   "Double-click any chart to reset zoom": "Doppio clic su un grafico per annullare lo zoom",
+  "Double-tap and drag on any chart to zoom a segment": "Doppio tocco e trascina su un grafico per ingrandire un tratto",
+  "Double-tap any chart to reset zoom": "Doppio tocco su un grafico per annullare lo zoom",
   "Reset Zoom": "Annulla zoom",
   "Selected Segment (A → B)": "Tratto selezionato (A → B)",
   "Expand chart": "Espandi grafico",
