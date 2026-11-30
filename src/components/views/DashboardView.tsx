@@ -233,7 +233,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       : null;
 
 
-  // Sleep, HRV, resting HR and VO2 max: on the phone they sit above the 7-day load.
+  // All daily biometrics in one grid: on the phone it sits above the 7-day load.
   const wellnessSection = (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -299,6 +299,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('vo2max') : onNavigateTab('fitness'))}
         />
 
+        {extraBiometrics.map((item) => (
+          <MetricCard
+            key={item.key}
+            label={item.label}
+            value={item.value}
+            unit={item.unit}
+            subValue={item.sub}
+            icon={item.icon}
+            accentColor={item.color}
+            onClick={() =>
+              onNavigateAnalytics
+                ? onNavigateAnalytics(item.key === 'eftp' ? 'fitness' : item.key === 'sleepingHr' ? 'sleep' : 'body')
+                : onNavigateTab('fitness')
+            }
+          />
+        ))}
+
       </div>
     </div>
   );
@@ -345,19 +362,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
 
-          {/* Phone: a smaller ring on the left, the three load numbers stacked on the right. */}
-          <div className="flex items-center gap-5">
-            <div className="shrink-0 pl-2">
+          {/* Phone: the three load numbers on the right, the ring centred in the space left of them. */}
+          <div className="flex items-center gap-4">
+            <div className="flex-1 min-w-0 flex justify-center">
               <RecoveryRing score={recoveryScore} size={156} strokeWidth={11} />
             </div>
-            <div className="flex-1 min-w-0 flex flex-col gap-3.5">
+            <div className="shrink-0 flex flex-col gap-3.5">
               {fitnessTriplet.map((item) => (
                 <div
                   key={item.key}
-                  className="pl-4 pr-3 border-l-2 flex items-baseline justify-between gap-2"
+                  className="pl-3 border-l-2 flex items-center gap-3"
                   style={{ borderLeftColor: item.border }}
                 >
-                  <div className="min-w-0">
+                  <div className="w-[4.75rem]">
                     <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block">
                       {item.label}
                     </span>
@@ -369,7 +386,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </span>
                   </div>
                   <span
-                    className="text-3xl font-black font-mono tracking-tight leading-none tabular-nums"
+                    className="relative top-[3px] min-w-[3ch] text-right text-3xl font-black font-mono tracking-tight leading-none tabular-nums"
                     style={{ color: item.color }}
                   >
                     {item.value}
@@ -638,42 +655,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     : '--'}
                 </span>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Further biometrics, only the ones recorded in the last two weeks */}
-      {extraBiometrics.length > 0 && (
-        <section className="pt-8 border-t border-white/10">
-          <div className="flex items-center justify-between mb-6">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-              {t('More Biometrics')}
-            </h4>
-            <button
-              onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('body') : onNavigateTab('fitness'))}
-              className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
-            >
-              <span>{t('Trends')}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
-            {extraBiometrics.map((item) => (
-              <MetricCard
-                key={item.key}
-                label={item.label}
-                value={item.value}
-                unit={item.unit}
-                subValue={item.sub}
-                icon={item.icon}
-                accentColor={item.color}
-                onClick={() =>
-                  onNavigateAnalytics
-                    ? onNavigateAnalytics(item.key === 'eftp' ? 'fitness' : item.key === 'sleepingHr' ? 'sleep' : 'body')
-                    : onNavigateTab('fitness')
-                }
-              />
             ))}
           </div>
         </section>

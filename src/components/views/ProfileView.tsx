@@ -15,7 +15,8 @@ import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
 import { DeleteAccountSection } from '../DeleteAccountSection';
 
-import { t } from '../../i18n';
+import { getLang, t } from '../../i18n';
+import { LanguageToggle } from '../LanguageToggle';
 interface ProfileViewProps {
   settings?: UserSettings;
   onOpenSettings?: () => void;
@@ -194,6 +195,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] mb-4">
           {isSupabaseMode ? t('Preferences & Sync') : t('Preferences & Intervals.icu Sync')}
         </h3>
+
+        <div className="flex items-center justify-between py-4 border-b border-white/10">
+          <div>
+            <span className="text-sm font-bold text-white block">{t('Language')}</span>
+            <span className="text-xs text-slate-400">{getLang() === 'it' ? 'Italiano' : 'English'}</span>
+          </div>
+          <LanguageToggle />
+        </div>
 
         <div className="flex items-center justify-between py-4 border-b border-white/10">
           <div>

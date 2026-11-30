@@ -886,7 +886,6 @@ export const it: Record<string, string> = {
   "Ramp rate": "Ramp rate",
   "Respiration rate": "Frequenza respiratoria",
   "Steps": "Passi",
-  "More Biometrics": "Altri parametri",
   "SpO2": "SpO2",
   "Respiration": "Respirazione",
   "Sleeping HR": "FC nel sonno",
