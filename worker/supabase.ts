@@ -18,10 +18,11 @@ export interface StravaConnection {
   access_token: string | null;
   refresh_token: string | null;
   token_expires_at: string | null;
+  scope?: string | null;
 }
 
 const TOKEN_FIELDS = ['access_token', 'refresh_token'] as const;
-const CONNECTION_COLUMNS = 'user_id,external_athlete_id,access_token,refresh_token,token_expires_at';
+const CONNECTION_COLUMNS = 'user_id,external_athlete_id,access_token,refresh_token,token_expires_at,scope';
 
 export class SupabaseAdmin {
   constructor(private readonly env: ConfiguredEnv) {}

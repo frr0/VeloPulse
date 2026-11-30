@@ -96,7 +96,7 @@ export async function getWellnessHistory(
 
   const today = new Date();
   const oldestDefault = new Date();
-  oldestDefault.setDate(today.getDate() - 180);
+  oldestDefault.setDate(today.getDate() - 400);
 
   params.append('oldest', oldestDate || oldestDefault.toISOString().split('T')[0]);
   params.append('newest', newestDate || today.toISOString().split('T')[0]);

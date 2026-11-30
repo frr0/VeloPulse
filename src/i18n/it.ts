@@ -823,6 +823,8 @@ export const it: Record<string, string> = {
   "Disconnect Strava": "Scollega Strava",
   "Available in the web app": "Disponibile nella webapp",
   "Imports your activity summaries and routes. Disconnecting revokes access and deletes all Strava data.": "Importa riepiloghi e percorsi delle attività. Scollegando revochi l'accesso e cancelli tutti i dati Strava.",
+  "Imports your activity summaries and routes, and weight and FTP from your profile. Disconnecting revokes access and deletes all Strava data.": "Importa riepiloghi e percorsi delle attività, e peso e FTP dal tuo profilo. Scollegando revochi l'accesso e cancelli tutti i dati Strava.",
+  "To import weight and FTP too, disconnect and connect Strava again, and allow access to your profile.": "Per importare anche peso e FTP, scollega e ricollega Strava e consenti l'accesso al profilo.",
   "Garmin Connect (.FIT)": "Garmin Connect (.FIT)",
   "Import .FIT": "Importa .FIT",
   "files exported from Garmin Connect or your bike computer. For automatic Garmin + HRV/Sleep sync, connect Intervals.icu.": "esportati da Garmin Connect o dal ciclocomputer. Per sincronizzare automaticamente Garmin, HRV e sonno collega Intervals.icu.",

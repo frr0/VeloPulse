@@ -107,6 +107,20 @@ describe('loadUserBundle', () => {
   });
 });
 
+describe('athlete of the account', () => {
+  it('uses Strava values only where the profile has none', async () => {
+    db.rows = {
+      profiles: { id: 'u1', full_name: 'Rider', ftp: 280, weight_kg: null, max_hr: 186, resting_hr: null },
+      provider_connections: [
+        { provider: 'strava', athlete_profile: { ftp: 300, weight_kg: 71.2, city: 'Verona' } },
+      ],
+    };
+    const bundle = await loadUserBundle('u1');
+    expect(bundle.athlete).toMatchObject({ name: 'Rider', ftp: 280, weight: 71.2, maxHR: 186, city: 'Verona' });
+    expect(bundle.athlete?.restingHR).toBeUndefined();
+  });
+});
+
 describe('saving a recorded session', () => {
   it('writes the row without series and uploads them to the Worker', async () => {
     const requests: Array<[string, string]> = [];

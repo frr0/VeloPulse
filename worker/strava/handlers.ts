@@ -26,6 +26,7 @@ import {
   ensureAccessToken,
   exchangeCode,
   getActivity,
+  getAthleteProfile,
   listActivities,
   mapActivityRow,
 } from './api';
@@ -78,6 +79,22 @@ async function removeStravaActivities(
 ): Promise<number> {
   await deleteStravaStreams(env, userId, externalIds);
   return db.deleteStravaActivities(userId, externalIds);
+}
+
+/**
+ * Stores the weight and FTP Strava shares, when the athlete granted the
+ * profile scope. Best effort: a failure here must not stop the sync, except
+ * a revoked access, which the caller handles.
+ */
+async function saveStravaProfile(db: SupabaseAdmin, userId: string, token: string, scope: string | null | undefined) {
+  if (!scope || !scope.split(',').includes('profile:read_all')) return;
+  try {
+    const profile = await getAthleteProfile(token);
+    if (profile) await db.patchStravaConnection(userId, { athlete_profile: profile });
+  } catch (err) {
+    if (err instanceof StravaAuthRevokedError) throw err;
+    console.warn('Strava profile not saved', err);
+  }
 }
 
 // --- OAuth ---------------------------------------------------------------------
@@ -162,6 +179,7 @@ async function linkStrava(
   } catch {
     return 'db_error';
   }
+  await saveStravaProfile(db, userId, tokens.access_token, granted.join(',')).catch(() => undefined);
   return 'connected';
 }
 
@@ -310,6 +328,7 @@ async function syncUser(
   }
 
   await db.upsertActivities(fetched.map((a) => mapActivityRow(conn.user_id, a)));
+  await saveStravaProfile(db, conn.user_id, token, conn.scope);
 
   // Reconciliation (Policy 6.3): rows in the window that Strava no longer
   // returns were deleted (or made invisible) on Strava. Only safe when the
