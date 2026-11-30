@@ -15,6 +15,8 @@ import {
   getCalendarEvents,
   getPowerCurves,
   getWellnessHistory,
+  SERVER_HELD_KEY,
+  setIntervalsProxy,
 } from '../intervals/api';
 import { parseFitFileToActivity } from '../fit/fitParser';
 import { encodePolyline } from '../../utils/polyline';
@@ -72,7 +74,8 @@ function mapProfileToAthlete(
 }
 
 const PROVIDER_CONNECTION_COLUMNS =
-  'id,user_id,provider,status,external_athlete_id,api_key,scope,last_synced_at,last_error,updated_at';
+  // Never `api_key`: the Intervals.icu key stays on the server (see worker/intervals.ts).
+  'id,user_id,provider,status,external_athlete_id,scope,last_synced_at,last_error,updated_at';
 
 /**
  * The connections of a user, with the profile Strava shares. Explicit columns:
@@ -339,8 +342,18 @@ export async function connectAndSyncIntervals(
   userEmail?: string | null
 ): Promise<UserDatabaseBundle> {
   const client = requireSupabase();
-  const cleanKey = apiKey.trim();
-  const cleanId = athleteId.trim() || '0';
+  let cleanId = athleteId.trim() || '0';
+
+  // 0. A new key goes to the Worker, which checks it with Intervals.icu and
+  //    stores it encrypted. From here on only the Worker holds it.
+  if (apiKey !== SERVER_HELD_KEY) {
+    const connected = await callBackend<{ athleteId?: string }>('intervals/connect', {
+      apiKey: apiKey.trim(),
+      athleteId: cleanId,
+    });
+    if (connected.athleteId) cleanId = connected.athleteId;
+  }
+  const cleanKey = SERVER_HELD_KEY;
 
   // 1. Fetch from Intervals.icu
   const [fetchedAthlete, fetchedWellness, fetchedActivities, fetchedEvents] = await Promise.all([
@@ -363,7 +376,6 @@ export async function connectAndSyncIntervals(
       provider: 'intervals',
       status: 'connected',
       external_athlete_id: fetchedAthlete?.id || cleanId,
-      api_key: cleanKey,
       last_synced_at: new Date().toISOString(),
       last_error: null,
     },
@@ -664,7 +676,19 @@ const API_BASE = Capacitor.isNativePlatform()
   ? (import.meta.env.VITE_API_BASE_URL || 'https://app.veloberg.cc').replace(/\/+$/, '')
   : '';
 
+/** Intervals.icu API calls for signed-in accounts go through the Worker, which holds the key. */
+setIntervalsProxy(async (endpoint, init) => {
+  const token = await getAccessToken();
+  if (!token) throw new Error('Session expired. Please sign in again.');
+  return fetch(`${API_BASE}/api/intervals/proxy${endpoint}`, {
+    ...init,
+    credentials: API_BASE ? 'omit' : 'same-origin',
+    headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` },
+  });
+});
+
 type ApiPath =
+  | 'intervals/connect'
   | 'strava/authorize'
   | 'strava/exchange'
   | 'strava/sync'

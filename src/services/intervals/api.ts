@@ -54,15 +54,34 @@ function getAuthHeader(apiKey: string): string {
   return `Basic ${btoa(`API_KEY:${cleanKey}`)}`;
 }
 
+/**
+ * Stands for the API key when the account keeps it on the server (signed-in
+ * accounts): calls then go through the Worker, which adds the key itself, and
+ * the key never reaches this device. Only the sign-in without an account
+ * (key entered on this device) still calls Intervals.icu directly.
+ */
+export const SERVER_HELD_KEY = 'server-held';
+
+type ProxyFetch = (endpoint: string, init: RequestInit) => Promise<Response>;
+let proxyFetch: ProxyFetch | null = null;
+
+/** Set by the database layer: how to reach the Worker's Intervals.icu proxy. */
+export function setIntervalsProxy(fetcher: ProxyFetch): void {
+  proxyFetch = fetcher;
+}
+
+/** One call to the Intervals.icu API, directly or through the Worker. */
+function intervalsFetch(endpoint: string, apiKey: string, init: RequestInit = {}): Promise<Response> {
+  const headers = { Accept: 'application/json', ...(init.headers as Record<string, string> | undefined) };
+  if (apiKey === SERVER_HELD_KEY) {
+    if (!proxyFetch) return Promise.reject(new IntervalsApiError('Intervals.icu is not available.', 0));
+    return proxyFetch(endpoint, { ...init, headers });
+  }
+  return fetch(`${BASE_URL}${endpoint}`, { ...init, headers: { ...headers, Authorization: getAuthHeader(apiKey) } });
+}
+
 async function request<T>(endpoint: string, apiKey: string): Promise<T> {
-  const url = `${BASE_URL}${endpoint}`;
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Authorization: getAuthHeader(apiKey),
-      Accept: 'application/json',
-    },
-  });
+  const response = await intervalsFetch(endpoint, apiKey, { method: 'GET' });
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
@@ -168,12 +187,8 @@ export async function uploadActivityFitToIntervals(params: {
   const blob = new Blob([params.fitBytes], { type: 'application/octet-stream' });
   formData.append('file', blob, params.filename);
 
-  const response = await fetch(`${BASE_URL}/athlete/${id}/activities${qs ? `?${qs}` : ''}`, {
+  const response = await intervalsFetch(`/athlete/${id}/activities${qs ? `?${qs}` : ''}`, params.apiKey, {
     method: 'POST',
-    headers: {
-      Authorization: getAuthHeader(params.apiKey),
-      Accept: 'application/json',
-    },
     body: formData,
   });
 

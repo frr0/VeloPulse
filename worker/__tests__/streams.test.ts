@@ -6,7 +6,7 @@ import { processWebhookEvent } from '../strava/handlers';
 
 /** In-memory R2. `pageSize` forces the cursor path of prefix deletions. */
 function memoryBucket(pageSize = 1000) {
-  const objects = new Map<string, { value: ArrayBuffer; metadata?: Record<string, string> }>();
+  const objects = new Map<string, { value: ArrayBuffer; metadata?: Record<string, string>; size?: number }>();
   const bucket: R2Bucket = {
     async put(key, value, options) {
       objects.set(key, { value, metadata: options?.httpMetadata });
@@ -22,7 +22,7 @@ function memoryBucket(pageSize = 1000) {
       const keys = [...objects.keys()].filter((k) => k.startsWith(prefix) && k > (cursor ?? '')).sort();
       const page = keys.slice(0, pageSize);
       return {
-        objects: page.map((key) => ({ key })),
+        objects: page.map((key) => ({ key, size: objects.get(key)!.size ?? objects.get(key)!.value.byteLength })),
         truncated: keys.length > page.length,
         cursor: page[page.length - 1],
       };
@@ -107,6 +107,21 @@ function setup(pageSize?: number) {
     call('PUT', `/api/streams/${path}`, user, new Uint8Array(gzipSync(JSON.stringify(streams))));
   return { r2, env, calls, call, put };
 }
+
+describe('stream storage quota', () => {
+  it("refuses an upload that would pass the account's quota, counting only that account", async () => {
+    const { put, r2 } = setup();
+    // Two gigabytes already stored by alice (sizes faked), one byte less than the quota.
+    r2.objects.set('streams/alice/intervals/old.json', { value: new ArrayBuffer(1), size: 2 * 1024 ** 3 - 1 });
+    r2.objects.set('streams/bob/intervals/big.json', { value: new ArrayBuffer(1), size: 2 * 1024 ** 3 });
+    expect((await put('intervals/i1', 'alice')).status).toBe(413);
+    expect(r2.objects.has('streams/alice/intervals/i1.json')).toBe(false);
+    // Bob's usage does not count against Alice, and replacing an object does not count it twice.
+    r2.objects.delete('streams/alice/intervals/old.json');
+    expect((await put('intervals/i1', 'alice')).status).toBe(200);
+    expect((await put('intervals/i1', 'alice')).status).toBe(200);
+  });
+});
 
 describe('streams endpoints', () => {
   it('needs a valid session on every route', async () => {

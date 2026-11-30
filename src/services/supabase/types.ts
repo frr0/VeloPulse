@@ -6,7 +6,8 @@ export interface ProviderConnection {
   provider: DataProvider;
   status: 'connected' | 'disconnected' | 'error';
   external_athlete_id: string | null;
-  api_key: string | null;
+  /** Never read by the app any more: the key stays on the server. */
+  api_key?: string | null;
   /** OAuth scopes granted (Strava). */
   scope?: string | null;
   last_synced_at: string | null;

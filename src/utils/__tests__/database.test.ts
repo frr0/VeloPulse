@@ -56,6 +56,7 @@ vi.mock('../../services/supabase/client', () => {
 vi.mock('../../services/auth', () => ({ getAccessToken: async () => 'jwt' }));
 
 import {
+  connectAndSyncIntervals,
   disconnectProviderConnection,
   loadUserBundle,
   saveActivityStreams,
@@ -117,6 +118,41 @@ describe('loadUserBundle', () => {
     expect(bundle.wellness[0]).toMatchObject({ ctl: 55.5, atl: 61, sportInfo: [{ type: 'Ride' }] });
     expect(estimateCriticalPower(bundle.powerCurve.recent!.samples, 'x').status).toBe('ok');
     expect(bundle.powerCurve.weightKg).toBe(70);
+  });
+});
+
+describe('Intervals.icu key', () => {
+  const KEY = 'abcdef1234567890abcdef12';
+
+  it('goes to the Worker once and is never written or read by the browser', async () => {
+    const requests: Array<{ url: string; body?: string; auth: string | null }> = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, body: typeof init?.body === 'string' ? init.body : undefined, auth: new Headers(init?.headers).get('Authorization') });
+      if (url.endsWith('/api/intervals/connect')) return Response.json({ athleteId: 'i42' });
+      if (/\/(wellness|activities|events)\b/.test(url)) return Response.json([]);
+      return Response.json({ id: 'i42' });
+    });
+    try {
+      await connectAndSyncIntervals('u1', KEY, '0');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    const connect = requests.filter((r) => r.url.endsWith('/api/intervals/connect'));
+    expect(connect).toHaveLength(1);
+    expect(JSON.parse(connect[0].body!)).toEqual({ apiKey: KEY, athleteId: '0' });
+    // Every other call goes through the Worker proxy, with the session, never with the key.
+    const others = requests.filter((r) => !r.url.endsWith('/api/intervals/connect'));
+    expect(others.length).toBeGreaterThan(0);
+    for (const r of others) {
+      expect(r.url).toContain('/api/intervals/proxy/');
+      expect(r.auth).toBe('Bearer jwt');
+      expect(JSON.stringify(r)).not.toContain(KEY);
+    }
+    // Nothing written to the database carries the key, and it is never selected.
+    expect(JSON.stringify(db.writes)).not.toContain(KEY);
+    for (const [table, cols] of db.selects) if (table === 'provider_connections') expect(cols).not.toContain('api_key');
   });
 });
 

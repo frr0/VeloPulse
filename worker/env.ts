@@ -11,7 +11,7 @@ export interface R2Bucket {
     prefix: string;
     cursor?: string;
     limit?: number;
-  }): Promise<{ objects: Array<{ key: string }>; truncated: boolean; cursor?: string }>;
+  }): Promise<{ objects: Array<{ key: string; size?: number }>; truncated: boolean; cursor?: string }>;
 }
 
 /**
@@ -39,6 +39,8 @@ export interface Env {
   WEBHOOK_LIMITER?: RateLimiter;
   /** Rate limiting binding for signed-in users' costly calls (wrangler.toml `[[ratelimits]]`). */
   API_LIMITER?: RateLimiter;
+  /** Rate limiting binding for Intervals.icu calls through the Worker (wrangler.toml `[[ratelimits]]`). */
+  INTERVALS_LIMITER?: RateLimiter;
 
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;

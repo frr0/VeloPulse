@@ -9,7 +9,7 @@
 import type { UserDatabaseBundle } from './supabase/database';
 
 /** Raise when the shape of UserDatabaseBundle changes: older entries are then ignored. */
-export const BUNDLE_CACHE_VERSION = 1;
+export const BUNDLE_CACHE_VERSION = 2;
 
 interface CachedEntry {
   version: number;

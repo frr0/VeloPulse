@@ -5,6 +5,7 @@
  * everything else is the static web app served from the ASSETS binding.
  */
 import { handleDeleteAccount } from './account';
+import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
 import type { Env, WorkerContext } from './env';
 import { corsHeaders, json } from './http';
 import { handleDeleteStreams, handleGetStream, handlePutStream } from './streams';
@@ -22,6 +23,7 @@ type Handler = (request: Request, env: Env, ctx: WorkerContext) => Response | Pr
 
 const routes: Record<string, Handler> = {
   'POST /api/account/delete': handleDeleteAccount,
+  'POST /api/intervals/connect': handleIntervalsConnect,
   'DELETE /api/streams': handleDeleteStreams,
   'POST /api/strava/authorize': handleAuthorize,
   'GET /api/strava/callback': handleCallback,
@@ -38,6 +40,7 @@ const streamHandlers = { GET: handleGetStream, PUT: handlePutStream };
 function route(method: string, pathname: string): Handler | undefined {
   const exact = routes[`${method} ${pathname}`];
   if (exact) return exact;
+  if (pathname.startsWith(`${PROXY_PREFIX}/`) && (method === 'GET' || method === 'POST')) return handleIntervalsProxy;
   const stream = STREAM_PATH.exec(pathname);
   if (!stream || (method !== 'GET' && method !== 'PUT')) return undefined;
   return (request, env) => streamHandlers[method](request, env, stream[1], stream[2]);

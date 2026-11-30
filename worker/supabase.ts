@@ -160,6 +160,31 @@ export class SupabaseAdmin {
     );
   }
 
+  /** The Intervals.icu connection; `api_key` as stored (encrypted, or plain text from old versions). */
+  async getIntervalsConnection(userId: string): Promise<{ api_key: string | null; status: string } | null> {
+    const res = await this.rest(
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.intervals&select=api_key,status&limit=1`
+    );
+    const rows = (await res.json()) as Array<{ api_key: string | null; status: string }>;
+    return rows[0] ?? null;
+  }
+
+  /** Writes the Intervals.icu connection. The caller encrypts `api_key`. */
+  async upsertIntervalsConnection(row: Record<string, unknown> & { user_id: string }): Promise<void> {
+    await this.rest('provider_connections?on_conflict=user_id,provider', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ ...row, provider: 'intervals' }),
+    });
+  }
+
+  async patchIntervalsConnection(userId: string, patch: Record<string, unknown>): Promise<void> {
+    await this.rest(
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.intervals`,
+      { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) }
+    );
+  }
+
   async activityExists(userId: string, provider: string, externalId: string): Promise<boolean> {
     const res = await this.rest(
       `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.${encodeURIComponent(provider)}` +

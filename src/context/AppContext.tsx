@@ -10,6 +10,7 @@ import {
   getPowerCurves,
   getWellnessHistory,
   IntervalsApiError,
+  SERVER_HELD_KEY,
 } from '../services/intervals/api';
 import {
   MOCK_ACTIVITIES,
@@ -245,11 +246,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setUseImperial(bundle.profile.use_imperial);
     }
 
-    const intervalsConn = bundle.connections.find(
-      (c) => c.provider === 'intervals' && c.status === 'connected' && c.api_key
-    );
+    const intervalsConn = bundle.connections.find((c) => c.provider === 'intervals' && c.status === 'connected');
     setCredentials({
-      apiKey: intervalsConn?.api_key || '',
+      // The key itself stays on the server; calls go through the Worker.
+      apiKey: intervalsConn ? SERVER_HELD_KEY : '',
       athleteId: intervalsConn?.external_athlete_id || userId,
       isDemo: false,
     });
@@ -763,12 +763,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setError(null);
       try {
         const intervalsConn = providerConnections.find(
-          (c) => c.provider === 'intervals' && c.status === 'connected' && c.api_key
+          (c) => c.provider === 'intervals' && c.status === 'connected'
         );
-        if (intervalsConn?.api_key) {
+        if (intervalsConn) {
           const bundle = await connectAndSyncIntervals(
             authUser.id,
-            intervalsConn.api_key,
+            SERVER_HELD_KEY,
             intervalsConn.external_athlete_id || '0',
             authUser.email
           );

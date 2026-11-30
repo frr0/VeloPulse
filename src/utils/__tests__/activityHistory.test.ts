@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../services/intervals/api', () => ({
+  SERVER_HELD_KEY: 'server-held',
+  setIntervalsProxy: vi.fn(),
   getActivities: vi.fn(async () => [
     { id: 'i3', name: 'Old ride', type: 'Ride', start_date_local: '2019-05-01T08:00:00', moving_time: 3600, distance: 30000 },
     { id: 'i2', name: 'Same ride', type: 'Ride', start_date_local: '2026-11-20T09:00:00', moving_time: 5400, distance: 50000 },

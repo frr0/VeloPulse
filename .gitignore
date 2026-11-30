@@ -50,3 +50,6 @@ release/*
 # Signing keys never go in the repository
 *.jks
 *.keystore
+
+# TypeScript incremental build info
+*.tsbuildinfo

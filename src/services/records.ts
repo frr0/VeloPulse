@@ -160,7 +160,8 @@ const slim = (act: Activity): Partial<Activity> => {
 };
 
 // Read once per session and account: several panels ask for it.
-let memo: { apiKey: string; savedAt: number; list: Activity[] } | null = null;
+// Keyed by account and key: with the key held on the server every account has the same placeholder.
+let memo: { owner: string; savedAt: number; list: Activity[] } | null = null;
 
 /**
  * Every activity the athlete has, as light summaries: Intervals.icu from 2000
@@ -170,13 +171,14 @@ export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext
   let history: Activity[] = [];
   const apiKey = ctx.credentials?.apiKey;
   if (apiKey && !ctx.credentials?.isDemo) {
-    if (memo && memo.apiKey === apiKey && Date.now() - memo.savedAt < HISTORY_MAX_AGE_MS) history = memo.list;
+    const owner = `${HISTORY_KEY()}|${apiKey}|${ctx.credentials?.athleteId ?? ''}`;
+    if (memo && memo.owner === owner && Date.now() - memo.savedAt < HISTORY_MAX_AGE_MS) history = memo.list;
     if (history.length === 0) try {
       const raw = localStorage.getItem(HISTORY_KEY());
       const cached = raw ? JSON.parse(raw) : null;
       if (cached && Date.now() - cached.savedAt < HISTORY_MAX_AGE_MS && Array.isArray(cached.list)) {
         history = cached.list;
-        memo = { apiKey, savedAt: cached.savedAt, list: history };
+        memo = { owner, savedAt: cached.savedAt, list: history };
       }
     } catch {
       // unreadable cache: downloaded again
@@ -185,7 +187,7 @@ export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext
       try {
         const list = await getActivities(apiKey, ctx.credentials?.athleteId, '2000-01-01');
         history = list.map(slim) as Activity[];
-        memo = { apiKey, savedAt: Date.now(), list: history };
+        memo = { owner, savedAt: Date.now(), list: history };
         try {
           localStorage.setItem(HISTORY_KEY(), JSON.stringify({ savedAt: Date.now(), list: history }));
         } catch {

@@ -1,5 +1,25 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { DEFAULT_API_ORIGIN, contentSecurityPolicy } from './csp';
+
+/**
+ * Adds the Content Security Policy as a <meta> tag to the built index.html (see
+ * csp.ts). Build only: the dev server needs an inline script for hot reload.
+ */
+function cspMeta(apiBaseUrl: string | undefined): Plugin {
+  const apiOrigin = apiBaseUrl ? new URL(apiBaseUrl).origin : DEFAULT_API_ORIGIN;
+  return {
+    name: 'veloberg-csp-meta',
+    apply: 'build',
+    transformIndexHtml: () => [
+      {
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy('meta', apiOrigin) },
+        injectTo: 'head-prepend',
+      },
+    ],
+  };
+}
 
 // https://vitejs.dev/config/
 // Library groups kept in their own bundle file. Matched against the module id,
@@ -36,11 +56,11 @@ function packageOf(id: string): string | undefined {
   return last.split('/')[0];
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Relative asset paths: required by the Capacitor (Android/iOS) build, which
   // bundles dist/ into the app, and safe for the web build.
   base: './',
-  plugins: [react()],
+  plugins: [react(), cspMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL || undefined)],
   build: {
     // three.js (about 550 kB) is one indivisible chunk, fetched only when the 3D
     // road scene opens; every chunk loaded at startup is far below this.
@@ -83,4 +103,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

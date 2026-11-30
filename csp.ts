@@ -1,0 +1,37 @@
+/**
+ * Content Security Policy of the app, in one place.
+ *
+ * - The web app gets it as a response header (public/_headers, which a test
+ *   keeps equal to `contentSecurityPolicy('header')`).
+ * - Every build also carries it as a <meta> tag (vite.config.ts), because the
+ *   phone apps load dist/ from the device, where no response header exists.
+ *   On the web both apply, and the stricter wins.
+ *
+ * Capacitor's bridge script on Android is inserted right after <head>, before
+ * this <meta>, and native calls (evaluateJavascript, WKUserScript) are not
+ * subject to the page's CSP: the phone apps need no 'unsafe-inline' for scripts.
+ */
+
+/** Where the phone apps reach the Worker API when no VITE_API_BASE_URL is set. */
+export const DEFAULT_API_ORIGIN = 'https://app.veloberg.cc';
+
+export function contentSecurityPolicy(target: 'header' | 'meta', apiOrigin = DEFAULT_API_ORIGIN): string {
+  const connect = ["'self'", 'https://*.supabase.co', 'wss://*.supabase.co', 'https://intervals.icu'];
+  // The web app calls its own origin; the phone apps call the Worker by URL.
+  if (target === 'meta') connect.push(apiOrigin);
+  const directives = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    `connect-src ${connect.join(' ')}`,
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ];
+  // Ignored in a <meta> tag (browsers warn), so only sent as a header.
+  if (target === 'header') directives.push("frame-ancestors 'none'");
+  return directives.join('; ');
+}
