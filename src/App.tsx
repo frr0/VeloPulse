@@ -226,6 +226,7 @@ function MainApp() {
                 onNavigateTab={handleSelectTab}
                 onNavigateAnalytics={handleNavigateToFitness}
                 onOpenBluetooth={() => setIsBluetoothModalOpen(true)}
+                onRideWorkout={handleRideCalendarWorkout}
               />
             )}
 
