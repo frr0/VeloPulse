@@ -9,6 +9,7 @@ import {
   Sliders,
   Volume2,
 } from 'lucide-react';
+import { profileValues } from '../../utils/athleteProfile';
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserSettings } from '../../types';
@@ -32,6 +33,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     isSupabaseMode,
     authUser,
     athlete,
+    wellness,
     credentials,
     useImperial,
     toggleUnits,
@@ -42,10 +44,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const isDemo = credentials?.isDemo;
   const displayName = athlete?.name || athlete?.firstname || t('Athlete');
-  const effectiveFtp = athlete?.ftp || settings?.ftp || null;
-  const effectiveMaxHr = athlete?.maxHR || settings?.maxHeartRate || null;
-  const effectiveRestHr = athlete?.restingHR || settings?.restingHeartRate || null;
-  const effectiveWeightKg = athlete?.weight || settings?.riderWeightKg || null;
+  // Values of the connected service first (profile, then the latest daily data), the app settings last.
+  const profile = profileValues(athlete, wellness);
+  const effectiveFtp = profile.ftp || settings?.ftp || null;
+  const effectiveMaxHr = profile.maxHR || settings?.maxHeartRate || null;
+  const effectiveRestHr = profile.restingHR || settings?.restingHeartRate || null;
+  const effectiveWeightKg = profile.weight || settings?.riderWeightKg || null;
 
   return (
     <div className="space-y-10 max-w-3xl mx-auto animate-fadeIn pb-10">

@@ -18,6 +18,7 @@ import {
   CalendarDays,
   Gauge,
 } from 'lucide-react';
+import { latestEftp, profileValues } from '../../utils/athleteProfile';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { EfficiencyChart } from '../charts/EfficiencyChart';
@@ -26,7 +27,7 @@ import { PowerCurveCompareChart } from '../charts/PowerCurveCompareChart';
 import { TrainingCalendar } from '../charts/TrainingCalendar';
 import { WeeklyVolumeChart, WeeklyZonesChart } from '../charts/WeeklyCharts';
 import type { Activity as ActivityItem } from '../../types/intervals';
-import { getFormStatus } from '../../utils/formatters';
+import { formatDateShort, getFormStatus } from '../../utils/formatters';
 import { FitnessChart } from '../FitnessChart';
 import { SavedSectionsPanel, SectionFocus } from '../SavedSections';
 import { StatStrip } from '../StatStrip';
@@ -177,10 +178,13 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
       ? ctl - atl
       : null;
   const formStatus = tsb !== null ? getFormStatus(tsb) : null;
-  // FTP of the Intervals.icu profile: no fallback value, the chart shows `--`
-  // when the profile has no FTP.
-  const ftp = athlete?.ftp ?? null;
-  const vo2max = latest?.vo2max ?? athlete?.vo2max ?? null;
+  // FTP of the profile: no fallback value, the chart shows `--` when the profile has no FTP.
+  const profile = useMemo(() => profileValues(athlete, wellness), [athlete, wellness]);
+  const ftp = profile.ftp;
+  // The VO2 max stays the last one measured: watches do not send it every day.
+  const vo2max = profile.vo2max?.value ?? null;
+  // eFTP is the estimate of Intervals.icu from the rides, not the FTP typed in the profile.
+  const eftp = useMemo(() => latestEftp(wellness), [wellness]);
 
   const showBody = useMemo(() => hasBodyTrends(wellness), [wellness]);
 
@@ -400,10 +404,14 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                 color: formStatus?.color ?? '#94A3B8',
               },
               {
-                label: t('eFTP'),
-                value: athlete?.ftp ?? '--',
-                unit: athlete?.ftp ? 'W' : undefined,
-                sub: t('Profile threshold'),
+                label: eftp ? t('eFTP') : t('FTP'),
+                value: eftp ? Math.round(eftp.value) : ftp ?? '--',
+                unit: eftp || ftp ? 'W' : undefined,
+                sub: eftp
+                  ? ftp
+                    ? t('Profile FTP {n} W', { n: Math.round(ftp) })
+                    : formatDateShort(eftp.day)
+                  : t('Profile threshold'),
                 icon: <Activity className="w-4 h-4" />,
                 valueColor: '#FC5200',
                 color: '#FC5200',

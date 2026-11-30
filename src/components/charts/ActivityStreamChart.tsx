@@ -1,11 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
 import {
   Area,
   AreaChart,
   CartesianGrid,
-  type MouseHandlerDataParam,
-  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -13,7 +11,6 @@ import {
   YAxis,
 } from 'recharts';
 import { formatElapsed } from '../../utils/activityAnalysis';
-import { activeRow } from './ChartReadout';
 
 import { t } from '../../i18n';
 /** One drawn sample. `low` carries the value only where the chart must mark it. */
@@ -107,11 +104,10 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
   onResetRange,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [dragStart, setDragStart] = useState<number | null>(null);
-  const [dragEnd, setDragEnd] = useState<number | null>(null);
-  const [dragBox, setDragBox] = useState<{ left: number; width: number } | null>(null);
-  const dragRef = useRef<{ start: number | null; end: number | null }>({ start: null, end: null });
-  const dragPixelRef = useRef<{ startX: number; rectLeft: number; rectWidth: number } | null>(null);
+  // Selection band and cursor line, in pixels of the chart box (the same box for mouse and touch).
+  const [dragBox, setDragBox] = useState<{ left: number; width: number; top: number; height: number; expanded: boolean } | null>(null);
+  const [cursor, setCursor] = useState<{ x: number; top: number; height: number; expanded: boolean } | null>(null);
+  const [hoverRow, setHoverRow] = useState<StreamChartRow | null>(null);
   const inlineBoxRef = useRef<HTMLDivElement | null>(null);
   const expandedBoxRef = useRef<HTMLDivElement | null>(null);
   // Time of the last touch: the mouse events a phone emulates after a tap must not start a drag.
@@ -133,70 +129,132 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
   const hasAltitudeBackground =
     title !== 'Altitude' && rows.some((r) => r.alt !== null && r.alt !== undefined);
 
-  const commitDragSelection = useCallback(() => {
-    const { start, end } = dragRef.current;
-    dragRef.current = { start: null, end: null };
-    dragPixelRef.current = null;
-    setDragStart(null);
-    setDragEnd(null);
-    setDragBox(null);
-    if (start !== null && end !== null && onSelectRange) {
-      const lo = Math.min(start, end);
-      const hi = Math.max(start, end);
-      if (hi - lo >= 2) {
-        onSelectRange([lo, hi]);
-      }
+  // Latest values for listeners attached once per element.
+  const live = useRef({ rows, onSelectRange, onResetRange, onHoverPoint });
+  live.current = { rows, onSelectRange, onResetRange, onHoverPoint };
+
+  /** The plot rectangle inside a chart box, read from the chart's own clip path. */
+  const plotOf = (el: HTMLElement) => {
+    const box = el.getBoundingClientRect();
+    const svg = el.querySelector('svg.recharts-surface');
+    const clip = svg?.querySelector('defs clipPath rect');
+    if (!svg || !clip) return { left: 0, top: 0, width: Math.max(1, box.width), height: box.height, box };
+    const svgRect = svg.getBoundingClientRect();
+    const num = (name: string) => Number(clip.getAttribute(name)) || 0;
+    return {
+      left: svgRect.left - box.left + num('x'),
+      top: svgRect.top - box.top + num('y'),
+      width: Math.max(1, num('width')),
+      height: Math.max(1, num('height')),
+      box,
+    };
+  };
+  /** x in the box (clamped to the plot) and the time there; the x axis runs linearly from the first to the last row. */
+  const pointAt = (el: HTMLElement, clientX: number) => {
+    const p = plotOf(el);
+    const x = Math.max(p.left, Math.min(p.left + p.width, clientX - p.box.left));
+    const list = live.current.rows;
+    const t0 = list[0]?.t ?? 0;
+    const t1 = list[list.length - 1]?.t ?? 0;
+    return { x, t: t0 + ((x - p.left) / p.width) * (t1 - t0), plot: p };
+  };
+  /** The row nearest to a time (rows are sorted by time). */
+  const rowAt = (time: number): StreamChartRow | null => {
+    const list = live.current.rows;
+    if (list.length === 0) return null;
+    let lo = 0;
+    let hi = list.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid].t <= time) lo = mid;
+      else hi = mid;
     }
-  }, [onSelectRange]);
+    return Math.abs(list[lo].t - time) <= Math.abs(list[hi].t - time) ? list[lo] : list[hi];
+  };
 
-  const handleContainerMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+  const showHover = (el: HTMLElement, clientX: number) => {
+    const { x, t: time, plot } = pointAt(el, clientX);
+    setCursor({ x, top: plot.top, height: plot.height, expanded: el === expandedBoxRef.current });
+    const row = rowAt(time);
+    setHoverRow((prev) => (prev === row ? prev : row));
+    const hover = live.current.onHoverPoint;
+    if (hover) hover(row?.latlng && row.latlng[0] && row.latlng[1] ? row.latlng : null);
+  };
+  const clearHover = () => {
+    setCursor(null);
+    setHoverRow(null);
+    live.current.onHoverPoint?.(null);
+  };
+
+  // One drag at a time, from mouse or finger: start and current x and time.
+  const dragRef = useRef<{ el: HTMLElement; startX: number; startT: number; x: number; t: number } | null>(null);
+  const beginDrag = (el: HTMLElement, clientX: number) => {
+    const { x, t: time, plot } = pointAt(el, clientX);
+    dragRef.current = { el, startX: x, startT: time, x, t: time };
+    setDragBox({ left: x, width: 0, top: plot.top, height: plot.height, expanded: el === expandedBoxRef.current });
+  };
+  const moveDrag = (clientX: number) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const { x, t: time, plot } = pointAt(d.el, clientX);
+    d.x = x;
+    d.t = time;
+    setDragBox({ left: Math.min(d.startX, x), width: Math.abs(x - d.startX), top: plot.top, height: plot.height, expanded: d.el === expandedBoxRef.current });
+  };
+  /** Ends the drag; true when it selected a stretch. */
+  const endDrag = (): boolean => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    setDragBox(null);
+    if (!d) return false;
+    const lo = Math.min(d.startT, d.t);
+    const hi = Math.max(d.startT, d.t);
+    if (Math.abs(d.x - d.startX) >= 6 && hi - lo >= 2) {
+      live.current.onSelectRange?.([lo, hi]);
+      return true;
+    }
+    return false;
+  };
+
+  // Mouse: press and drag to select; the drag goes on outside the chart until the button is released.
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0 || rows.length < 2 || isRecentTouch()) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const plotLeft = 24 + yExtra;
-    const plotRight = Math.max(plotLeft + 1, rect.width - 8);
-    const x = Math.max(plotLeft, Math.min(plotRight, e.clientX - rect.left));
-    dragPixelRef.current = { startX: x, rectLeft: rect.left, rectWidth: rect.width };
-    setDragBox({ left: x, width: 0 });
+    e.preventDefault();
+    beginDrag(e.currentTarget, e.clientX);
+    const onMove = (ev: MouseEvent) => moveDrag(ev.clientX);
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      endDrag();
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isRecentTouch() || rows.length < 2) return;
+    showHover(e.currentTarget, e.clientX);
+  };
+  const handleMouseLeave = () => {
+    if (!isRecentTouch()) clearHover();
+  };
+  const handleDoubleClick = () => {
+    if (isRecentTouch()) return;
+    dragRef.current = null;
+    setDragBox(null);
+    live.current.onResetRange?.();
   };
 
-  const handleContainerMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!dragPixelRef.current) return;
-    const { startX, rectLeft, rectWidth } = dragPixelRef.current;
-    const plotLeft = 24 + yExtra;
-    const plotRight = Math.max(plotLeft + 1, rectWidth - 8);
-    const currX = Math.max(plotLeft, Math.min(plotRight, e.clientX - rectLeft));
-    const left = Math.min(startX, currX);
-    const width = Math.abs(currX - startX);
-    setDragBox({ left, width });
-  };
-
-  // Complete drag cleanly even if mouse is released outside the chart area
-  useEffect(() => {
-    if (dragStart === null && dragBox === null) return;
-    const handleWindowMouseUp = () => commitDragSelection();
-    window.addEventListener('mouseup', handleWindowMouseUp);
-    return () => window.removeEventListener('mouseup', handleWindowMouseUp);
-  }, [dragStart, dragBox, commitDragSelection, yExtra]);
-
-  // Phone gesture: tap, then touch again and drag. The stretch runs from the
-  // second touch to where the finger lifts; a double-tap without dragging resets.
-  const onSelectRangeRef = useRef(onSelectRange);
-  const onResetRangeRef = useRef(onResetRange);
-  onSelectRangeRef.current = onSelectRange;
-  onResetRangeRef.current = onResetRange;
+  // Phone gesture: a tap shows the values there; tap, then touch again and drag to
+  // select a stretch; a double-tap without dragging resets.
   // Kept outside the effect: a re-render that re-attaches the listeners must not forget the first tap.
   const gestureRef = useRef<{
     lastTap: { time: number; x: number; y: number } | null;
     touchStart: { time: number; x: number; y: number } | null;
-    selecting: { startX: number; moved: boolean } | null;
-  }>({ lastTap: null, touchStart: null, selecting: null });
+    selecting: boolean;
+  }>({ lastTap: null, touchStart: null, selecting: false });
 
   useEffect(() => {
     if (rows.length < 2) return;
-    const tMin = rows[0].t;
-    const tMax = rows[rows.length - 1].t;
-    const plotLeft = 24 + yExtra;
-    const plotRightInset = 8;
     const DOUBLE_TAP_MS = 400;
     const DOUBLE_TAP_PX = 36;
 
@@ -204,20 +262,12 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
       if (!el) return () => {};
       const g = gestureRef.current;
 
-      const localX = (clientX: number) => {
-        const rect = el.getBoundingClientRect();
-        const right = Math.max(plotLeft + 1, rect.width - plotRightInset);
-        return Math.max(plotLeft, Math.min(right, clientX - rect.left));
-      };
-      const timeAt = (x: number) => {
-        const width = Math.max(1, el.getBoundingClientRect().width - plotLeft - plotRightInset);
-        return tMin + ((x - plotLeft) / width) * (tMax - tMin);
-      };
-
       const onStart = (e: TouchEvent) => {
         lastTouchRef.current = Date.now();
         if (e.touches.length !== 1) {
-          g.selecting = null;
+          g.selecting = false;
+          dragRef.current = null;
+          setDragBox(null);
           return;
         }
         const touch = e.touches[0];
@@ -230,13 +280,8 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
         ) {
           e.preventDefault();
           g.lastTap = null;
-          const x = localX(touch.clientX);
-          const t = timeAt(x);
-          g.selecting = { startX: x, moved: false };
-          dragRef.current = { start: t, end: t };
-          setDragStart(t);
-          setDragEnd(t);
-          setDragBox({ left: x, width: 0 });
+          g.selecting = true;
+          beginDrag(el, touch.clientX);
         }
       };
 
@@ -244,29 +289,16 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
         lastTouchRef.current = Date.now();
         if (!g.selecting || e.touches.length !== 1) return;
         e.preventDefault();
-        const x = localX(e.touches[0].clientX);
-        if (Math.abs(x - g.selecting.startX) > 4) g.selecting.moved = true;
-        const t = timeAt(x);
-        dragRef.current.end = t;
-        setDragEnd(t);
-        setDragBox({ left: Math.min(g.selecting.startX, x), width: Math.abs(x - g.selecting.startX) });
+        moveDrag(e.touches[0].clientX);
+        showHover(el, e.touches[0].clientX);
       };
 
       const onEnd = (e: TouchEvent) => {
         lastTouchRef.current = Date.now();
         if (g.selecting) {
           e.preventDefault();
-          const moved = g.selecting.moved;
-          g.selecting = null;
-          if (moved) {
-            commitDragSelection();
-          } else {
-            dragRef.current = { start: null, end: null };
-            setDragStart(null);
-            setDragEnd(null);
-            setDragBox(null);
-            onResetRangeRef.current?.();
-          }
+          g.selecting = false;
+          if (!endDrag()) live.current.onResetRange?.();
           return;
         }
         const touch = e.changedTouches[0];
@@ -277,6 +309,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
           Math.hypot(touch.clientX - g.touchStart.x, touch.clientY - g.touchStart.y) < 10
         ) {
           g.lastTap = { time: Date.now(), x: touch.clientX, y: touch.clientY };
+          showHover(el, touch.clientX);
         } else {
           g.lastTap = null;
         }
@@ -285,10 +318,8 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
 
       const onCancel = () => {
         if (g.selecting) {
-          g.selecting = null;
-          dragRef.current = { start: null, end: null };
-          setDragStart(null);
-          setDragEnd(null);
+          g.selecting = false;
+          dragRef.current = null;
           setDragBox(null);
         }
         g.touchStart = null;
@@ -312,7 +343,14 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
       detachInline();
       detachExpanded();
     };
-  }, [rows, isExpanded, commitDragSelection, yExtra]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the handlers read the latest values through refs
+  }, [rows.length > 1, isExpanded]);
+
+  // The rows change on a zoom: the old cursor would point at another moment.
+  useEffect(() => {
+    setCursor(null);
+    setHoverRow(null);
+  }, [rows]);
 
   useEffect(() => {
     if (!isExpanded) return;
@@ -327,7 +365,6 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
   }, [isExpanded]);
 
   // Value under the pointer, shown in the header instead of a floating card.
-  const [hoverRow, setHoverRow] = useState<StreamChartRow | null>(null);
   const hoverReadout =
     hoverRow && hoverRow.v !== null && hoverRow.v !== undefined ? (
       <span className="font-mono text-[11px] tabular-nums text-[#989dab] whitespace-nowrap">
@@ -345,56 +382,32 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
       </span>
     ) : null;
 
-  const startDrag = (state: MouseHandlerDataParam) => {
-    const time = activeRow(state, rows)?.t;
-    if (time === undefined) return;
-    dragRef.current = { start: time, end: time };
-    setDragStart(time);
-    setDragEnd(time);
-  };
-
-  const handlePointerMove = (state: MouseHandlerDataParam) => {
-    const row = activeRow(state, rows);
-    setHoverRow((prev) => (prev === row ? prev : row));
-    if (row && dragRef.current.start !== null) {
-      dragRef.current.end = row.t;
-      setDragEnd(row.t);
-    }
-    if (!onHoverPoint) return;
-    if (row?.latlng && row.latlng[0] && row.latlng[1]) {
-      onHoverPoint(row.latlng);
-    } else if (!state.isTooltipActive) {
-      onHoverPoint(null);
-    }
-  };
-
-  const endDrag = () => {
-    if (dragRef.current.start !== null) commitDragSelection();
-  };
-
-  const clearHover = () => {
-    setHoverRow(null);
-    onHoverPoint?.(null);
-  };
+  /** The cursor line and the selection band, over the chart. */
+  const overlays = (expanded: boolean) => (
+    <>
+      {cursor && cursor.expanded === expanded && !dragBox && (
+        <div
+          className="pointer-events-none absolute w-px bg-white/35 z-10"
+          style={{ left: `${cursor.x}px`, top: `${cursor.top}px`, height: `${cursor.height}px` }}
+        />
+      )}
+      {dragBox && dragBox.expanded === expanded && dragBox.width > 2 && (
+        <div
+          className="pointer-events-none absolute bg-[#FC5200]/20 border-x-2 border-[#FC5200] rounded-[2px] z-10"
+          style={{ left: `${dragBox.left}px`, width: `${dragBox.width}px`, top: `${dragBox.top}px`, height: `${dragBox.height}px` }}
+        />
+      )}
+    </>
+  );
 
   const renderAreaChart = (expanded: boolean) => {
     const activeGradientId = expanded ? `${gradientId}-expanded` : gradientId;
-    const selMin = dragStart !== null && dragEnd !== null ? Math.min(dragStart, dragEnd) : null;
-    const selMax = dragStart !== null && dragEnd !== null ? Math.max(dragStart, dragEnd) : null;
 
     return (
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={rows}
           margin={{ top: 6, right: 8, left: -22, bottom: 0 }}
-          onMouseDown={(state) => {
-            // On a phone one finger scrolls the page: selecting is double-tap and drag, handled above.
-            if (isRecentTouch()) return;
-            startDrag(state);
-          }}
-          onMouseMove={handlePointerMove}
-          onMouseUp={endDrag}
-          onMouseLeave={clearHover}
         >
           <defs>
             <linearGradient id={activeGradientId} x1="0" y1="0" x2="0" y2="1">
@@ -456,7 +469,8 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             />
           )}
 
-          <Tooltip content={() => null} cursor={{ stroke: 'rgba(255, 255, 255, 0.35)', strokeWidth: 1 }} isAnimationActive={false} />
+          {/* The cursor line is drawn over the chart (overlays): Recharts 3 does not show it on a tap. */}
+          <Tooltip content={() => null} cursor={false} isAnimationActive={false} />
 
           {/* Subtle background altitude silhouette */}
           {hasAltitudeBackground && (
@@ -504,20 +518,6 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             />
           )}
 
-          {/* Live click-and-drag selection band & 2 endpoint markers */}
-          {selMin !== null && selMax !== null && selMax > selMin && (
-            <>
-              <ReferenceArea
-                x1={selMin}
-                x2={selMax}
-                fill="#FC5200"
-                fillOpacity={0.22}
-                strokeOpacity={0}
-              />
-              <ReferenceLine x={selMin} stroke="#FC5200" strokeWidth={2} />
-              <ReferenceLine x={selMax} stroke="#FC5200" strokeWidth={2} />
-            </>
-          )}
         </AreaChart>
       </ResponsiveContainer>
     );
@@ -567,25 +567,13 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
         <div
           ref={inlineBoxRef}
           className="relative w-full h-[180px] sm:h-[200px] select-none cursor-crosshair"
-          onMouseDown={handleContainerMouseDown}
-          onMouseMove={handleContainerMouseMove}
-          onDoubleClick={() => {
-            if (isRecentTouch()) return;
-            dragRef.current = { start: null, end: null };
-            dragPixelRef.current = null;
-            setDragStart(null);
-            setDragEnd(null);
-            setDragBox(null);
-            onResetRange?.();
-          }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          onDoubleClick={handleDoubleClick}
         >
           {renderAreaChart(false)}
-          {dragBox && dragBox.width > 2 && (
-            <div
-              className="pointer-events-none absolute top-[6px] bottom-[24px] bg-[#FC5200]/20 border-x-2 border-[#FC5200] rounded-[2px] z-10"
-              style={{ left: `${dragBox.left}px`, width: `${dragBox.width}px` }}
-            />
-          )}
+          {overlays(false)}
         </div>
 
         {footnote && <p className="mt-2 text-[11px] text-slate-500">{footnote}</p>}
@@ -635,25 +623,13 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             <div
               ref={expandedBoxRef}
               className="relative w-full h-[65vh] min-h-[360px] select-none cursor-crosshair"
-              onMouseDown={handleContainerMouseDown}
-              onMouseMove={handleContainerMouseMove}
-              onDoubleClick={() => {
-                if (isRecentTouch()) return;
-                dragRef.current = { start: null, end: null };
-                dragPixelRef.current = null;
-                setDragStart(null);
-                setDragEnd(null);
-                setDragBox(null);
-                onResetRange?.();
-              }}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseLeave={handleMouseLeave}
+              onDoubleClick={handleDoubleClick}
             >
               {renderAreaChart(true)}
-              {dragBox && dragBox.width > 2 && (
-                <div
-                  className="pointer-events-none absolute top-[6px] bottom-[24px] bg-[#FC5200]/20 border-x-2 border-[#FC5200] rounded-[2px] z-10"
-                  style={{ left: `${dragBox.left}px`, width: `${dragBox.width}px` }}
-                />
-              )}
+              {overlays(true)}
             </div>
 
             {footnote && <p className="text-xs text-slate-400">{footnote}</p>}

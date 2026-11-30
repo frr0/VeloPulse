@@ -7,7 +7,7 @@ import type { Activity } from '../types/intervals';
 import { readActivitySeries } from '../utils/activityAnalysis';
 import { bestTimesOverDistances, DistanceBests, RECORD_DISTANCES_KM } from '../utils/rideRecords';
 import { getActivities } from './intervals/api';
-import { scopedStorageKey } from './localWorkouts';
+import { isDuplicateActivity, scopedStorageKey } from './localWorkouts';
 import { SearchContext, sportOf, streamsFor } from './savedSections';
 
 // ---------------------------------------------------------------------------
@@ -196,11 +196,20 @@ export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext
       }
     }
   }
-  // The loaded activities are richer (merged records, routes): they win.
-  const byId = new Map<string, Activity>();
-  for (const act of history) byId.set(act.id, act);
-  for (const act of loaded) byId.set(act.id, act);
-  return [...byId.values()];
+  // The loaded activities are richer (merged records, routes): they win, also
+  // over the same ride stored under the id of another source (Strava, .FIT).
+  const loadedIds = new Set(loaded.map((act) => act.id));
+  const loadedByDay = new Map<string, Activity[]>();
+  for (const act of loaded) {
+    const day = (act.start_date_local || '').slice(0, 10);
+    loadedByDay.set(day, [...(loadedByDay.get(day) ?? []), act]);
+  }
+  const extra = history.filter(
+    (act) =>
+      !loadedIds.has(act.id) &&
+      !(loadedByDay.get((act.start_date_local || '').slice(0, 10)) ?? []).some((other) => isDuplicateActivity(other, act))
+  );
+  return [...loaded, ...extra].sort((a, b) => (b.start_date_local || '').localeCompare(a.start_date_local || ''));
 }
 
 // ---------------------------------------------------------------------------

@@ -10,6 +10,7 @@ import {
   SportSettings,
   Wellness,
 } from '../../types/intervals';
+import { normalizeAthlete } from '../../utils/athleteProfile';
 import { HrZoneCustom } from '../../types';
 import { getDefaultHrZones } from '../../utils/zones';
 
@@ -81,7 +82,7 @@ async function request<T>(endpoint: string, apiKey: string): Promise<T> {
 
 export async function getAthleteProfile(apiKey: string, athleteId = '0'): Promise<Athlete> {
   const id = athleteId.trim() || '0';
-  return request<Athlete>(`/athlete/${id}`, apiKey);
+  return normalizeAthlete(await request<Athlete & Record<string, unknown>>(`/athlete/${id}`, apiKey));
 }
 
 export async function getWellnessHistory(

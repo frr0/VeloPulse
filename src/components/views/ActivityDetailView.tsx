@@ -25,6 +25,7 @@ import {
   TrendingUp,
   Waves,
   Zap,
+  ChevronDown,
 } from 'lucide-react';
 import { Activity } from '../../types/intervals';
 import { HrZoneCustom, UserSettings } from '../../types';
@@ -302,6 +303,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   // Matched on the series shown here, whose time skips the stops.
   const [focusRange, setFocusRange] = useState<[number, number] | null>(null);
   const telemetryRef = useRef<HTMLElement>(null);
+  // The intervals table starts folded: it can be long.
+  const [intervalsOpen, setIntervalsOpen] = useState(false);
 
   // An Intervals.icu interval (sample indices of the original streams) as a time range of the charts,
   // whose time axis skips the stops.
@@ -1311,14 +1314,26 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
       {/* Interval Repeats Table */}
       {currentAct.intervals && currentAct.intervals.length > 0 && (
         <section className="pt-6 border-t border-white/10 space-y-4">
-          <div className="flex items-center gap-2">
-            <Repeat className="w-4 h-4 text-[#00E5A3]" />
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-              {t('Structured Intervals (')}{currentAct.intervals.length})
-            </h3>
-          </div>
+          <button
+            type="button"
+            onClick={() => setIntervalsOpen((o) => !o)}
+            aria-expanded={intervalsOpen}
+            className="w-full flex items-center justify-between gap-2 text-left group"
+          >
+            <span className="flex items-center gap-2">
+              <Repeat className="w-4 h-4 text-[#00E5A3]" />
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+                {t('Structured Intervals (')}{currentAct.intervals.length})
+              </h3>
+            </span>
+            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-white transition-colors">
+              <span className="hidden sm:inline">{intervalsOpen ? t('Collapse') : t('Expand')}</span>
+              <ChevronDown className={`w-4 h-4 transition-transform ${intervalsOpen ? 'rotate-180 text-[#00E5A3]' : ''}`} />
+            </span>
+          </button>
 
-          <div className="divide-y divide-white/10 text-xs overflow-x-auto">
+          {intervalsOpen && (
+          <div className="divide-y divide-white/10 text-xs overflow-x-auto animate-fadeIn">
             {currentAct.intervals.map((int, idx) => {
               const range = intervalRange(int.start_index, int.end_index);
               return (
@@ -1367,6 +1382,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
               );
             })}
           </div>
+          )}
         </section>
       )}
 

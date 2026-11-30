@@ -14,6 +14,10 @@ import { useApp } from '../../context/AppContext';
 import { Activity } from '../../types/intervals';
 import { formatDistance, formatDuration } from '../../utils/formatters';
 import { ActivityCard } from '../ActivityCard';
+import { useActivityHistory } from '../../hooks/useActivityHistory';
+
+/** Activities drawn at a time: the whole history can hold thousands. */
+const PAGE = 60;
 
 import { t } from '../../i18n';
 interface ActivitiesViewProps {
@@ -23,7 +27,12 @@ interface ActivitiesViewProps {
 type SportCategory = 'ALL' | 'RIDE' | 'RUN' | 'SWIM' | 'WORKOUT';
 
 export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity }) => {
-  const { activities, useImperial, hasOlderActivities, loadMoreActivities } = useApp();
+  const { activities: loaded, useImperial, hasOlderActivities, loadMoreActivities } = useApp();
+  // The whole history, as the records see it: older activities can be found
+  // without loading them page by page first.
+  const { activities } = useActivityHistory();
+  const hasWholeHistory = activities.length > loaded.length;
+  const [shown, setShown] = useState(PAGE);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const loadOlder = () => {
     setIsLoadingOlder(true);
@@ -31,6 +40,8 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
   };
   const [filter, setFilter] = useState<SportCategory>('ALL');
   const [search, setSearch] = useState('');
+  // A new search or filter starts again from the top of the list.
+  useEffect(() => setShown(PAGE), [search, filter]);
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -218,7 +229,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
             <p className="text-xs text-slate-400 mt-1">{t('Try adjusting your search query or sport filter.')}</p>
           </div>
         ) : (
-          filteredActivities.map((act) => (
+          filteredActivities.slice(0, shown).map((act) => (
             <ActivityCard
               key={act.id}
               activity={act}
@@ -229,7 +240,19 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
         )}
       </div>
 
-      {hasOlderActivities && (
+      {filteredActivities.length > shown && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShown((n) => n + PAGE)}
+            className="px-4 py-2 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-bold text-white cursor-pointer"
+          >
+            {t('Show more ({n} left)', { n: filteredActivities.length - shown })}
+          </button>
+        </div>
+      )}
+
+      {hasOlderActivities && !hasWholeHistory && filteredActivities.length <= shown && (
         <div className="flex justify-center">
           <button
             type="button"
