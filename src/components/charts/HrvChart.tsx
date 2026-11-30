@@ -23,10 +23,10 @@ interface HrvChartProps {
   data: Wellness[];
 }
 
-type RangeOption = '14' | '30' | '90';
+type RangeOption = '14' | '30' | '90' | '180';
 
 export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
-  const [range, setRange] = useState<RangeOption>('30');
+  const [range, setRange] = useState<RangeOption>('90');
 
   // Process only real recorded HRV values with 7-day rolling average
   const chartData = useMemo(() => {
@@ -37,11 +37,10 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       .sort((a, b) => new Date(a.id).getTime() - new Date(b.id).getTime());
 
     const limit = parseInt(range, 10);
-    const sliced = sorted.slice(-limit);
-
-    return sliced.map((item, idx) => {
+    // The 7-day average looks back past the start of the range, so its first days are full weeks too.
+    return sorted.map((item, idx) => {
       const windowStart = Math.max(0, idx - 6);
-      const windowItems = sliced.slice(windowStart, idx + 1);
+      const windowItems = sorted.slice(windowStart, idx + 1);
       const avg7d =
         windowItems.reduce((acc, curr) => acc + (curr.hrv as number), 0) / windowItems.length;
 
@@ -50,7 +49,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
         hrv: item.hrv as number,
         hrv7d: Math.round(avg7d * 10) / 10,
       };
-    });
+    }).slice(-limit);
   }, [data, range]);
 
   // Baseline computation: mean +/- 0.5 std dev on real recorded values
@@ -145,7 +144,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
         {/* Range Selector (Desktop / Web only in header) */}
         {!isAndroidApp && (
           <div className="flex items-center gap-1.5">
-            {(['14', '30', '90'] as RangeOption[]).map((r) => (
+            {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
               <button
                 key={r}
                 onClick={() => setRange(r)}
@@ -312,7 +311,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
               {t('Range:')}
             </span>
             <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
-              {(['14', '30', '90'] as RangeOption[]).map((r) => (
+              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r)}

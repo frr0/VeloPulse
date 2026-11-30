@@ -136,8 +136,13 @@ export async function getActivities(
   );
 }
 
+/** One activity with the intervals Intervals.icu found in it (`icu_intervals`, copied to `intervals`). */
 export async function getActivityDetails(apiKey: string, activityId: string): Promise<Activity> {
-  return request<Activity>(`/activity/${activityId}`, apiKey);
+  const act = await request<Activity>(`/activity/${activityId}?intervals=true`, apiKey);
+  if ((!act.intervals || act.intervals.length === 0) && Array.isArray(act.icu_intervals) && act.icu_intervals.length > 0) {
+    return { ...act, intervals: act.icu_intervals };
+  }
+  return act;
 }
 
 /**
@@ -602,6 +607,27 @@ export async function getPowerCurves(
   }
 
   return { recent, season, weightKg: reportedWeightKg, simulated: false, error: null };
+}
+
+/**
+ * One power curve for any period Intervals.icu knows, e.g. `all` or
+ * `r.2025-01-01.2025-12-31`. null when the period has no power data; throws on a
+ * failed call.
+ */
+export async function getPowerCurveFor(
+  apiKey: string,
+  athleteId = '0',
+  curveId: string,
+  athleteWeightKg: number | null = null,
+  sportType = 'Ride'
+): Promise<PowerCurveSeries | null> {
+  const id = athleteId.trim() || '0';
+  const weightKg = isFiniteNumber(athleteWeightKg) && athleteWeightKg > 0 ? athleteWeightKg : null;
+  const params = new URLSearchParams({ curves: curveId, type: sportType });
+  const data = await request<unknown>(`/athlete/${id}/power-curves?${params.toString()}`, apiKey);
+  const curve = collectCurves(data, weightKg)?.[0];
+  if (!curve || curve.samples.length === 0) return null;
+  return { id: curveId, label: curveId, samples: curve.samples };
 }
 
 export async function getAthleteSportSettings(

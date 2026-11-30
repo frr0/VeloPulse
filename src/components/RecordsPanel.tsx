@@ -1,28 +1,44 @@
-import { Loader2, Mountain, Route, Trophy } from 'lucide-react';
+import { CalendarDays, ChevronDown, Loader2, Mountain, Route, Trophy } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
-import { DistanceRecord, loadActivityHistory, searchDistanceRecords } from '../services/records';
+import { usePowerCurveFor } from '../hooks/usePowerCurveFor';
+import { powerAtSecs } from '../services/intervals/api';
+import {
+  bestByDistance,
+  loadActivityHistory,
+  POWER_RECORD_SECS,
+  powerCurveIdFor,
+  RideBests,
+  searchDistanceRecords,
+} from '../services/records';
 import type { Activity } from '../types/intervals';
+import { activityToOpen, findActivity } from '../utils/activityLookup';
 import { formatDateShort, formatDistance, formatElevation } from '../utils/formatters';
 import { RECORD_DISTANCES_KM, rideTotals } from '../utils/rideRecords';
 import { formatLap, useSectionStore } from './SavedSections';
 import { StatStrip } from './StatStrip';
 
 const ACCENT = '#F59E0B';
+const POWER = '#FC5200';
 
 const speedText = (metres: number, secs: number, useImperial: boolean) => {
   const kmh = (metres / secs) * 3.6;
   return useImperial ? `${(kmh * 0.621371).toFixed(1)} mph` : `${kmh.toFixed(1)} km/h`;
 };
 
-/** "Morning ride · 12 Mar 2025": what the record row says about its activity. */
+/** "Morning ride · 12 Mar 2025": what a record row says about its activity. */
 const whereFrom = (activity: Activity) => {
   const date = activity.start_date_local ? formatDateShort(activity.start_date_local) : '';
   const year = activity.start_date_local ? new Date(activity.start_date_local).getFullYear() : null;
   const thisYear = new Date().getFullYear();
   return [activity.name, year && year !== thisYear ? `${date} ${year}` : date].filter(Boolean).join(' · ');
 };
+
+const durationLabel = (secs: number) =>
+  secs < 60 ? `${secs}s` : secs < 3600 ? `${secs / 60} min` : `${secs / 3600} h`;
+
+const yearOf = (act: Activity) => new Date(act.start_date_local).getFullYear();
 
 const Heading: React.FC<{ children: React.ReactNode; note?: React.ReactNode }> = ({ children, note }) => (
   <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
@@ -31,14 +47,20 @@ const Heading: React.FC<{ children: React.ReactNode; note?: React.ReactNode }> =
   </div>
 );
 
-/** Fitness page: best times over set distances, the longest ride, the most climbing and the km of every year. */
+/**
+ * Fitness, Records: power and speed records, longest ride, most climbing and
+ * distance, for all time or for one year. Every record opens its activity.
+ */
 export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) => void }> = ({ onSelectActivity }) => {
   const { activities, useImperial } = useApp();
   const { search } = useSectionStore();
   const [history, setHistory] = useState<Activity[] | null>(null);
-  const [records, setRecords] = useState<DistanceRecord[]>([]);
+  const [rides, setRides] = useState<RideBests[]>([]);
   const [progress, setProgress] = useState<{ checked: number; total: number } | null>(null);
   const [done, setDone] = useState(false);
+  // null: all time.
+  const [year, setYear] = useState<number | null>(null);
+  const power = usePowerCurveFor(powerCurveIdFor(year));
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +79,7 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
       history,
       search,
       (found, checked, total) => {
-        setRecords(found);
+        setRides(found);
         setProgress({ checked, total });
       },
       controller.signal
@@ -69,31 +91,60 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
     return () => controller.abort();
   }, [history, search]);
 
-  const totals = useMemo(() => rideTotals(history ?? activities), [history, activities]);
-  const open = (activity: Activity) => (onSelectActivity ? () => onSelectActivity(activity) : undefined);
-  const thisYear = new Date().getFullYear();
-  const yearKm = totals.years.find((y) => y.year === thisYear)?.km ?? 0;
+  const all = history ?? activities;
+  const allTotals = useMemo(() => rideTotals(all), [all]);
+  const years = allTotals.years.map((y) => y.year);
+  const inYear = (act: Activity) => year === null || yearOf(act) === year;
+  const totals = useMemo(() => (year === null ? allTotals : rideTotals(all.filter(inYear))), [all, allTotals, year]);
+  const records = useMemo(() => bestByDistance(rides.filter((r) => inYear(r.activity))), [rides, year]);
   const byKm = new Map(records.map((r) => [r.km, r]));
 
+  const open = (activity: Activity) => (onSelectActivity ? () => onSelectActivity(activity) : undefined);
   const kmText = (km: number) =>
     useImperial ? `${Math.round(km * 0.621371).toLocaleString()}` : `${Math.round(km).toLocaleString()}`;
   const kmUnit = useImperial ? 'mi' : 'km';
+  const periodKm = totals.years.reduce((sum, y) => sum + y.km, 0);
+  const periodRides = totals.years.reduce((sum, y) => sum + y.rides, 0);
+
+  const powerRows = power.series
+    ? POWER_RECORD_SECS.map((secs) => ({ secs, reading: powerAtSecs(power.series!.samples, secs) })).filter(
+        (r) => r.reading !== null
+      )
+    : [];
 
   return (
-    <div className="py-5 border-t border-white/10 space-y-7">
-      <div>
-        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] mb-1" style={{ color: ACCENT }}>
-          {t('Records')}
-        </h4>
-        <p className="text-xs text-[#989dab]">
-          {t('Your best rides of all time. Click a record to open its activity.')}
-        </p>
+    <div className="py-2 space-y-7">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] mb-1" style={{ color: ACCENT }}>
+            {t('Records')}
+          </h4>
+          <p className="text-xs text-[#989dab]">{t('Your best rides. Click a record to open its activity.')}</p>
+        </div>
+        <label className="relative flex items-center">
+          <CalendarDays className="absolute left-3 w-3.5 h-3.5 pointer-events-none" style={{ color: ACCENT }} />
+          <select
+            value={year ?? 'all'}
+            onChange={(e) => setYear(e.target.value === 'all' ? null : Number(e.target.value))}
+            aria-label={t('Period')}
+            className="appearance-none pl-8 pr-8 py-1.5 rounded-full border border-white/10 bg-[#11131b] hover:border-white/25 text-xs font-bold text-white outline-none focus:border-[#F59E0B]/60 cursor-pointer"
+          >
+            <option value="all">{t('All time')}</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="absolute right-2.5 w-4 h-4 text-slate-400 pointer-events-none" />
+        </label>
       </div>
 
       <StatStrip
         wide
         items={[
           {
+            key: 'longest',
             label: t('Longest ride'),
             value: totals.longest ? formatDistance(totals.longest.distance, useImperial) : '--',
             sub: totals.longest ? whereFrom(totals.longest) : t('No data'),
@@ -102,6 +153,7 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
             onClick: totals.longest ? open(totals.longest) : undefined,
           },
           {
+            key: 'climb',
             label: t('Most climbing'),
             value: totals.mostClimbing ? formatElevation(totals.mostClimbing.total_elevation_gain, useImperial) : '--',
             valueColor: '#6DD58C',
@@ -111,15 +163,58 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
             onClick: totals.mostClimbing ? open(totals.mostClimbing) : undefined,
           },
           {
-            label: t('This year'),
-            value: kmText(yearKm),
+            key: 'distance',
+            label: year === null ? t('Total distance') : t('Distance in {year}', { year }),
+            value: kmText(periodKm),
             unit: kmUnit,
-            sub: t('{n} rides', { n: totals.years.find((y) => y.year === thisYear)?.rides ?? 0 }),
+            sub: t('{n} rides', { n: periodRides }),
             icon: <Trophy className="w-4 h-4" />,
             color: ACCENT,
           },
         ]}
       />
+
+      <div>
+        <Heading
+          note={
+            power.loading ? (
+              <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                {t('Loading...')}
+              </span>
+            ) : undefined
+          }
+        >
+          {t('Power records')}
+        </Heading>
+        {!power.loading && powerRows.length === 0 ? (
+          <p className="text-xs text-slate-500">
+            {power.failed
+              ? t('Intervals.icu did not send the power records. Try again later.')
+              : t('No power data in this period.')}
+          </p>
+        ) : (
+          <StatStrip
+            wide
+            items={powerRows.map(({ secs, reading }) => {
+              const source = reading!.activityId ? findActivity(all, reading!.activityId) : null;
+              const wkg = reading!.wkg !== null ? `${reading!.interpolated ? '~' : ''}${reading!.wkg.toFixed(1)} W/kg` : '';
+              return {
+                key: `p${secs}`,
+                label: durationLabel(secs),
+                value: `${reading!.interpolated ? '~' : ''}${reading!.watts}`,
+                unit: 'W',
+                sub: [wkg, source ? whereFrom(source) : null].filter(Boolean).join(' · ') || undefined,
+                color: POWER,
+                onClick:
+                  reading!.activityId && onSelectActivity
+                    ? () => onSelectActivity(activityToOpen(all, reading!.activityId!))
+                    : undefined,
+              };
+            })}
+          />
+        )}
+      </div>
 
       <div>
         <Heading
@@ -158,17 +253,18 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
         )}
       </div>
 
-      {totals.years.length > 0 && (
+      {year === null && allTotals.years.length > 0 && (
         <div>
           <Heading>{t('Distance per year')}</Heading>
           <StatStrip
-            items={totals.years.map((y) => ({
+            items={allTotals.years.map((y) => ({
               key: `y${y.year}`,
               label: String(y.year),
               value: kmText(y.km),
               unit: kmUnit,
               sub: t('{n} rides', { n: y.rides }),
-              color: y.year === thisYear ? ACCENT : '#64748B',
+              color: y.year === new Date().getFullYear() ? ACCENT : '#64748B',
+              onClick: () => setYear(y.year),
             }))}
           />
         </div>
