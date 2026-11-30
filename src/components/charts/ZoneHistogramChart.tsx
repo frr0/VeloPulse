@@ -20,7 +20,7 @@ interface HistogramRow extends ZoneBucket {
 /**
  * Zone distribution chart showing time and percentage spent in each zone.
  */
-export const ZoneHistogramChart: React.FC<ZoneHistogramChartProps> = ({
+const ZoneHistogramChartView: React.FC<ZoneHistogramChartProps> = ({
   title,
   histogram,
   icon,
@@ -65,7 +65,7 @@ export const ZoneHistogramChart: React.FC<ZoneHistogramChartProps> = ({
               tickFormatter={(value: number) => formatElapsed(value)}
             />
             {/* Zone values are listed below the chart, so no floating card. */}
-            <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={() => null} isAnimationActive={false} />
+            <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)', stroke: 'none' }} content={() => null} isAnimationActive={false} />
             <Bar dataKey="seconds" radius={[6, 6, 0, 0]} isAnimationActive={false}>
               {rows.map((row) => (
                 <Cell key={row.zone} fill={row.color} />
@@ -107,3 +107,8 @@ export const ZoneHistogramChart: React.FC<ZoneHistogramChartProps> = ({
     </div>
   );
 };
+
+export const ZoneHistogramChart = React.memo(
+  ZoneHistogramChartView,
+  (a, b) => a.histogram === b.histogram && a.title === b.title && a.footnote === b.footnote
+);

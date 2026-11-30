@@ -14,11 +14,15 @@ import { SearchContext, sportOf, streamsFor } from './savedSections';
 // Cache: one entry per ride, kept even when empty so it is not read again
 // ---------------------------------------------------------------------------
 
-const CACHE_VERSION = 1;
+// v2: v1 cached `{}` even when stream loading failed (e.g. rate limit / network),
+// permanently hiding distance records until storage was cleared.
+const CACHE_VERSION = 2;
 const cacheKey = () => scopedStorageKey(`velopulse_distance_bests_v${CACHE_VERSION}`);
+const oldCacheKey = () => scopedStorageKey('velopulse_distance_bests_v1');
 
 function readCache(): Record<string, DistanceBests> {
   try {
+    localStorage.removeItem(oldCacheKey());
     const raw = localStorage.getItem(cacheKey());
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -94,22 +98,28 @@ export async function searchDistanceRecords(
   onProgress([...found.values()], checked, candidates.length);
 
   let next = 0;
+  let dirty = false;
   let sinceSave = 0;
   const worker = async () => {
     while (next < pending.length && !signal.aborted) {
       const act = pending[next++];
       try {
         const streams = await streamsFor(act, ctx);
-        const series = streams ? readActivitySeries(streams) : null;
-        const bests =
-          series?.latlng && series.latlng.length === series.timeSecs.length
-            ? bestTimesOverDistances(series.latlng, series.timeSecs)
-            : {};
-        cache[act.id] = bests;
-        found.set(act.id, { bests, activity: act });
-        if (++sinceSave >= 10) {
-          sinceSave = 0;
-          writeCache(cache);
+        // Streams that could not be read (rate limit, network) return null and
+        // are not remembered; confirmed-empty streams return [] and are cached.
+        if (streams !== null) {
+          const series = streams.length > 0 ? readActivitySeries(streams) : null;
+          const bests =
+            series?.latlng && series.latlng.length === series.timeSecs.length
+              ? bestTimesOverDistances(series.latlng, series.timeSecs)
+              : {};
+          cache[act.id] = bests;
+          dirty = true;
+          found.set(act.id, { bests, activity: act });
+          if (++sinceSave >= 5) {
+            sinceSave = 0;
+            writeCache(cache);
+          }
         }
       } catch {
         // network trouble: not remembered, tried again next time
@@ -119,8 +129,11 @@ export async function searchDistanceRecords(
       onProgress([...found.values()], checked, candidates.length);
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
-  writeCache(cache);
+  try {
+    await Promise.all([worker(), worker(), worker()]);
+  } finally {
+    if (dirty) writeCache(cache);
+  }
   return [...found.values()];
 }
 

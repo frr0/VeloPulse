@@ -587,7 +587,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     axisLine={{ stroke: '#383941' }}
                     unit="h"
                   />
-                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
                   <Bar dataKey="deep" stackId="stages" fill="#3B82F6" name="Deep" />
                   <Bar dataKey="rem" stackId="stages" fill="#A855F7" name="REM" />
                   <Bar dataKey="light" stackId="stages" fill="#38BDF8" name="Light" />
@@ -696,7 +696,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     unit="h"
                   />
 
-                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
 
                   <Bar dataKey="hours" radius={[4, 4, 0, 0]}>
                     {durationData.map((entry, index) => (
@@ -774,7 +774,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   unit="%"
                 />
 
-                <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
+                <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
 
                 <Bar dataKey="score" radius={[4, 4, 0, 0]}>
                   {scoreData.map((entry, index) => (

@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { StatStrip } from '../StatStrip';
 import { useApp } from '../../context/AppContext';
 import type { Activity } from '../../types/intervals';
-import { activityToOpen, findActivity } from '../../utils/activityLookup';
+import { activityToOpen } from '../../utils/activityLookup';
 import {
   Area,
   AreaChart,
@@ -292,7 +292,6 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
         className={isAndroidApp ? 'mb-4' : 'mb-6'}
         items={BENCHMARKS.map((benchmark, index) => {
           const reading = readings[index];
-          const source = reading?.activityId ? findActivity(activities, reading.activityId) : null;
           const wkgText =
             reading && reading.wkg !== null ? `${reading.interpolated ? '~' : ''}${reading.wkg.toFixed(1)} W/kg` : '--';
           return {
@@ -300,8 +299,8 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
             label: t(benchmark.title),
             value: reading ? `${reading.interpolated ? '~' : ''}${reading.watts}` : '--',
             unit: reading ? 'W' : undefined,
-            sub: source ? `${wkgText} · ${source.name}` : wkgText,
-            subColor: source ? undefined : benchmark.color,
+            sub: wkgText,
+            subColor: benchmark.color,
             color: benchmark.color,
             onClick:
               reading?.activityId && onSelectActivity

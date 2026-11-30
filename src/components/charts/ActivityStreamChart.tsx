@@ -6,7 +6,6 @@ import {
   CartesianGrid,
   ReferenceLine,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -88,7 +87,7 @@ function timeTicks(rows: StreamChartRow[]): number[] {
  * pointer or finger. Gaps stay gaps (`connectNulls={false}`), and an expand
  * button opens a full-size modal view.
  */
-export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
+const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
   title,
   unit,
   color,
@@ -172,34 +171,58 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     return Math.abs(list[lo].t - time) <= Math.abs(list[hi].t - time) ? list[lo] : list[hi];
   };
 
+  // The row last sent to the page: the page (map marker) is told only when it changes,
+  // not on every pixel, since each call re-renders the whole activity page.
+  const sentRowRef = useRef<StreamChartRow | null | undefined>(undefined);
   const showHover = (el: HTMLElement, clientX: number) => {
     const { x, t: time, plot } = pointAt(el, clientX);
     setCursor({ x, top: plot.top, height: plot.height, expanded: el === expandedBoxRef.current });
     const row = rowAt(time);
     setHoverRow((prev) => (prev === row ? prev : row));
+    if (sentRowRef.current === row) return;
+    sentRowRef.current = row;
     const hover = live.current.onHoverPoint;
     if (hover) hover(row?.latlng && row.latlng[0] && row.latlng[1] ? row.latlng : null);
   };
   const clearHover = () => {
     setCursor(null);
     setHoverRow(null);
+    if (sentRowRef.current === null) return;
+    sentRowRef.current = null;
     live.current.onHoverPoint?.(null);
   };
 
-  // One drag at a time, from mouse or finger: start and current x and time.
-  const dragRef = useRef<{ el: HTMLElement; startX: number; startT: number; x: number; t: number } | null>(null);
+  // One drag at a time, from mouse or finger: start and current x and time, with cached plot geometry.
+  const dragRef = useRef<{
+    el: HTMLElement;
+    plot: ReturnType<typeof plotOf>;
+    expanded: boolean;
+    startX: number;
+    startT: number;
+    x: number;
+    t: number;
+  } | null>(null);
+  const pointInPlot = (plot: ReturnType<typeof plotOf>, clientX: number) => {
+    const x = Math.max(plot.left, Math.min(plot.left + plot.width, clientX - plot.box.left));
+    const list = live.current.rows;
+    const t0 = list[0]?.t ?? 0;
+    const t1 = list[list.length - 1]?.t ?? 0;
+    return { x, t: t0 + ((x - plot.left) / plot.width) * (t1 - t0) };
+  };
   const beginDrag = (el: HTMLElement, clientX: number) => {
-    const { x, t: time, plot } = pointAt(el, clientX);
-    dragRef.current = { el, startX: x, startT: time, x, t: time };
-    setDragBox({ left: x, width: 0, top: plot.top, height: plot.height, expanded: el === expandedBoxRef.current });
+    const plot = plotOf(el);
+    const { x, t: time } = pointInPlot(plot, clientX);
+    const expanded = el === expandedBoxRef.current;
+    dragRef.current = { el, plot, expanded, startX: x, startT: time, x, t: time };
+    setDragBox({ left: x, width: 0, top: plot.top, height: plot.height, expanded });
   };
   const moveDrag = (clientX: number) => {
     const d = dragRef.current;
     if (!d) return;
-    const { x, t: time, plot } = pointAt(d.el, clientX);
+    const { x, t: time } = pointInPlot(d.plot, clientX);
     d.x = x;
     d.t = time;
-    setDragBox({ left: Math.min(d.startX, x), width: Math.abs(x - d.startX), top: plot.top, height: plot.height, expanded: d.el === expandedBoxRef.current });
+    setDragBox({ left: Math.min(d.startX, x), width: Math.abs(x - d.startX), top: d.plot.top, height: d.plot.height, expanded: d.expanded });
   };
   /** Ends the drag; true when it selected a stretch. */
   const endDrag = (): boolean => {
@@ -210,6 +233,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     const lo = Math.min(d.startT, d.t);
     const hi = Math.max(d.startT, d.t);
     if (Math.abs(d.x - d.startX) >= 6 && hi - lo >= 2) {
+      clearHover();
       live.current.onSelectRange?.([lo, hi]);
       return true;
     }
@@ -231,7 +255,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     window.addEventListener('mouseup', onUp);
   };
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isRecentTouch() || rows.length < 2) return;
+    if (isRecentTouch() || rows.length < 2 || dragRef.current) return;
     showHover(e.currentTarget, e.clientX);
   };
   const handleMouseLeave = () => {
@@ -287,10 +311,15 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
 
       const onMove = (e: TouchEvent) => {
         lastTouchRef.current = Date.now();
-        if (!g.selecting || e.touches.length !== 1) return;
+        if (e.touches.length !== 1) return;
+        if (!g.selecting) {
+          // A finger sliding over the chart shows the line and the values there;
+          // the page still scrolls (no preventDefault).
+          showHover(el, e.touches[0].clientX);
+          return;
+        }
         e.preventDefault();
         moveDrag(e.touches[0].clientX);
-        showHover(el, e.touches[0].clientX);
       };
 
       const onEnd = (e: TouchEvent) => {
@@ -348,8 +377,8 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
 
   // The rows change on a zoom: the old cursor would point at another moment.
   useEffect(() => {
-    setCursor(null);
-    setHoverRow(null);
+    setCursor((prev) => (prev === null ? prev : null));
+    setHoverRow((prev) => (prev === null ? prev : null));
   }, [rows]);
 
   useEffect(() => {
@@ -469,9 +498,6 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             />
           )}
 
-          {/* The cursor line is drawn over the chart (overlays): Recharts 3 does not show it on a tap. */}
-          <Tooltip content={() => null} cursor={false} isAnimationActive={false} />
-
           {/* Subtle background altitude silhouette */}
           {hasAltitudeBackground && (
             <Area
@@ -498,7 +524,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             strokeWidth={2}
             fill={`url(#${activeGradientId})`}
             dot={false}
-            activeDot={{ r: 3, fill: color, stroke: '#1F2025', strokeWidth: 1 }}
+            activeDot={false}
             isAnimationActive={false}
             connectNulls={false}
           />
@@ -522,6 +548,29 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
       </ResponsiveContainer>
     );
   };
+
+  // The Recharts drawing depends only on the data and the style, never on the cursor
+  // or the selection band: kept as is while the pointer moves, so a move costs a
+  // small overlay update instead of redrawing hundreds of points.
+  const chartKey = [
+    rows,
+    color,
+    gradientId,
+    ticks,
+    yExtra,
+    decimals,
+    title,
+    hasAltitudeBackground,
+    highlight?.color,
+    highlight?.label,
+    reference?.y,
+    reference?.color,
+    reference?.label,
+  ];
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chartKey lists what the drawing reads
+  const inlineChart = useMemo(() => renderAreaChart(false), chartKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as above, plus whether the modal is open
+  const expandedChart = useMemo(() => (isExpanded ? renderAreaChart(true) : null), [...chartKey, isExpanded]);
 
   return (
     <>
@@ -572,7 +621,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
           onMouseLeave={handleMouseLeave}
           onDoubleClick={handleDoubleClick}
         >
-          {renderAreaChart(false)}
+          {inlineChart}
           {overlays(false)}
         </div>
 
@@ -628,7 +677,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
               onMouseLeave={handleMouseLeave}
               onDoubleClick={handleDoubleClick}
             >
-              {renderAreaChart(true)}
+              {expandedChart}
               {overlays(true)}
             </div>
 
@@ -639,3 +688,28 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     </>
   );
 };
+
+/**
+ * Re-rendered only when what it shows changes. The page passes new `icon`,
+ * `highlight`, `reference` and callbacks on every render (for example when the map
+ * marker moves); the callbacks are read through a ref, so they are not compared.
+ */
+export const ActivityStreamChart = React.memo(
+  ActivityStreamChartView,
+  (a, b) =>
+    a.rows === b.rows &&
+    a.title === b.title &&
+    a.unit === b.unit &&
+    a.color === b.color &&
+    a.gradientId === b.gradientId &&
+    a.decimals === b.decimals &&
+    a.footnote === b.footnote &&
+    a.highlight?.color === b.highlight?.color &&
+    a.highlight?.label === b.highlight?.label &&
+    a.reference?.y === b.reference?.y &&
+    a.reference?.color === b.reference?.color &&
+    a.reference?.label === b.reference?.label &&
+    Boolean(a.onSelectRange) === Boolean(b.onSelectRange) &&
+    Boolean(a.onResetRange) === Boolean(b.onResetRange) &&
+    Boolean(a.onHoverPoint) === Boolean(b.onHoverPoint)
+);

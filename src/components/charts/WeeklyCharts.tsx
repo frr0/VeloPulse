@@ -141,7 +141,7 @@ export const WeeklyVolumeChart: React.FC = () => {
                     axisLine={false}
                     tickFormatter={(v: number) => (v >= 1000 ? `${fmt(v / 1000, 1)}k` : fmt(v, 0))}
                   />
-                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
                   <Bar dataKey="value" fill={active.color} fillOpacity={0.8} radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
                   <Line
                     type="monotone"
@@ -277,7 +277,7 @@ export const WeeklyZonesChart: React.FC = () => {
                     unit="h"
                     tickFormatter={(v: number) => fmt(v, 0)}
                   />
-                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
                   {Array.from({ length: zoneCount }, (_, z) => (
                     <Bar
                       key={z}

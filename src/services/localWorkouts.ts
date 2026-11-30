@@ -199,10 +199,50 @@ function mergeDuplicate(a: Activity, b: Activity): Activity {
  */
 export function dedupeActivities(activities: Activity[]): Activity[] {
   const deduped: Activity[] = [];
+  // Where to look for a duplicate: the same id, or a start in the same or a nearby
+  // time slot. Without them every activity was compared with every other one,
+  // which took seconds on a phone for a few thousand rides. A merge adds the
+  // merged ride's id and slot; old entries only bring candidates that
+  // isDuplicateActivity then rejects, so the result is the same as before.
+  const byId = new Map<string, number[]>();
+  const bySlot = new Map<number, number[]>();
+  const slotOf = (act: Activity) => {
+    const ms = act.start_date_local ? wallClockMs(act.start_date_local) : NaN;
+    return Number.isFinite(ms) ? Math.floor(ms / DUPLICATE_TIME_WINDOW_MS) : null;
+  };
+  const add = (map: Map<string | number, number[]>, key: string | number, idx: number) => {
+    const list = map.get(key);
+    if (!list) map.set(key, [idx]);
+    else if (!list.includes(idx)) list.push(idx);
+  };
+  const index = (idx: number) => {
+    const act = deduped[idx];
+    if (act.id) add(byId as Map<string | number, number[]>, act.id, idx);
+    const slot = slotOf(act);
+    if (slot !== null) add(bySlot as Map<string | number, number[]>, slot, idx);
+  };
+
   for (const act of activities) {
-    const idx = deduped.findIndex((existing) => isDuplicateActivity(existing, act));
-    if (idx === -1) deduped.push(act);
-    else deduped[idx] = mergeDuplicate(deduped[idx], act);
+    const candidates = new Set<number>(act.id ? byId.get(act.id) ?? [] : []);
+    const slot = slotOf(act);
+    if (slot !== null) {
+      for (const near of [slot - 1, slot, slot + 1]) bySlot.get(near)?.forEach((i) => candidates.add(i));
+    }
+    // The first match in list order, as a scan from the top would find.
+    let idx = -1;
+    for (const i of [...candidates].sort((x, y) => x - y)) {
+      if (isDuplicateActivity(deduped[i], act)) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx === -1) {
+      deduped.push(act);
+      index(deduped.length - 1);
+    } else {
+      deduped[idx] = mergeDuplicate(deduped[idx], act);
+      index(idx);
+    }
   }
   return deduped.sort(
     (a, b) => wallClockMs(b.start_date_local) - wallClockMs(a.start_date_local)

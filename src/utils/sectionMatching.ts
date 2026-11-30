@@ -64,10 +64,30 @@ const ENDPOINT_RADIUS_M = 40;
 /** How far from the section any of its points may be, in metres. */
 const CORRIDOR_M = 60;
 
+/** Closest point of the segment a-b to p: its position on the segment (0..1) and the distance in metres. */
+function closestOnSegment(a: LatLng, b: LatLng, p: LatLng): { t: number; d: number } {
+  // Flat projection around p: exact enough over a few hundred metres.
+  const mPerDegLat = (Math.PI / 180) * EARTH_RADIUS_M;
+  const mPerDegLng = mPerDegLat * Math.cos(toRad(p[0]));
+  const ax = (a[1] - p[1]) * mPerDegLng;
+  const ay = (a[0] - p[0]) * mPerDegLat;
+  const bx = (b[1] - p[1]) * mPerDegLng;
+  const by = (b[0] - p[0]) * mPerDegLat;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+  return { t, d: Math.hypot(ax + t * dx, ay + t * dy) };
+}
+
 /**
  * Every pass over the section in one track. The track must cross near the start,
  * then near the end, without straying from the section in between and covering
  * about the same distance (a lap of something else does not count).
+ *
+ * Distances are taken from the segments between samples, not from the samples
+ * alone: a device that records a point every few seconds (smart recording) can
+ * leave 50-80 m between two points and step over the start or the end.
  */
 export function findSectionEfforts(
   section: { points: LatLng[]; distanceM: number },
@@ -85,85 +105,90 @@ export function findSectionEfforts(
     checks.push(shape[Math.round((c * (shape.length - 1)) / (checkCount + 1))]);
   }
 
-  // Distance covered up to each sample, to compare with the section's length.
-  const along: number[] = new Array(track.length).fill(0);
-  let lastPoint: LatLng | null = null;
+  // Only the samples with a position, with their time and the distance covered.
+  const pts: LatLng[] = [];
+  const times: number[] = [];
+  const along: number[] = [];
   for (let i = 0; i < track.length; i++) {
     const p = track[i];
-    along[i] = i > 0 ? along[i - 1] : 0;
-    if (p) {
-      if (lastPoint) along[i] += distanceMeters(lastPoint, p);
-      lastPoint = p;
-    }
+    if (!p) continue;
+    along.push(pts.length > 0 ? along[along.length - 1] + distanceMeters(pts[pts.length - 1], p) : 0);
+    pts.push(p);
+    times.push(timeSecs[i]);
   }
+  const segments = pts.length - 1;
+  const at = (values: number[], seg: number, t: number) => values[seg] + t * (values[seg + 1] - values[seg]);
 
   const efforts: SectionEffort[] = [];
-  let i = 0;
-  while (i < track.length) {
-    const p = track[i];
-    if (!p || distanceMeters(p, start) > ENDPOINT_RADIUS_M) {
-      i++;
+  let s = 0;
+  while (s < segments) {
+    const hit = closestOnSegment(pts[s], pts[s + 1], start);
+    if (hit.d > ENDPOINT_RADIUS_M) {
+      s++;
       continue;
     }
-    // The closest sample of this approach to the start.
-    let startIdx = i;
-    let best = distanceMeters(p, start);
-    let k = i + 1;
-    while (k < track.length) {
-      const q = track[k];
-      if (!q) {
-        k++;
-        continue;
-      }
-      const d = distanceMeters(q, start);
-      if (d > ENDPOINT_RADIUS_M) break;
-      if (d < best) {
-        best = d;
-        startIdx = k;
+    // The closest point of this approach to the start.
+    let startSeg = s;
+    let startT = hit.t;
+    let best = hit.d;
+    let k = s + 1;
+    while (k < segments) {
+      const h = closestOnSegment(pts[k], pts[k + 1], start);
+      if (h.d > ENDPOINT_RADIUS_M) break;
+      if (h.d < best) {
+        best = h.d;
+        startSeg = k;
+        startT = h.t;
       }
       k++;
     }
+    const startAlong = at(along, startSeg, startT);
 
-    // Then the closest sample to the end, before covering far more than the section.
-    const maxAlong = along[startIdx] + section.distanceM * 1.5 + 200;
-    let endIdx = -1;
+    // Then the closest point to the end, before covering far more than the section.
+    // The end is looked for past half the section, so a loop (start = end) works too.
+    const minAlong = startAlong + section.distanceM * 0.5;
+    const maxAlong = startAlong + section.distanceM * 1.5 + 200;
+    let endSeg = -1;
+    let endT = 0;
     let endBest = Infinity;
-    for (let j = startIdx + 1; j < track.length && along[j] <= maxAlong; j++) {
-      const q = track[j];
-      if (!q) continue;
-      const d = distanceMeters(q, end);
-      if (d <= ENDPOINT_RADIUS_M && d < endBest) {
-        endBest = d;
-        endIdx = j;
-      } else if (endIdx >= 0 && d > ENDPOINT_RADIUS_M) {
+    for (let j = startSeg; j < segments && along[j] <= maxAlong; j++) {
+      const h = closestOnSegment(pts[j], pts[j + 1], end);
+      if (at(along, j, h.t) < minAlong) continue;
+      if (h.d <= ENDPOINT_RADIUS_M) {
+        if (h.d < endBest) {
+          endBest = h.d;
+          endSeg = j;
+          endT = h.t;
+        }
+      } else if (endSeg >= 0) {
         break;
       }
     }
 
-    if (endIdx > startIdx && followsSection(track, startIdx, endIdx, checks)) {
-      const covered = along[endIdx] - along[startIdx];
+    if (endSeg >= 0 && followsSection(pts, startSeg, endSeg, checks)) {
+      const covered = at(along, endSeg, endT) - startAlong;
       if (covered >= section.distanceM * 0.8 && covered <= section.distanceM * 1.25 + 100) {
+        const startSec = at(times, startSeg, startT);
         efforts.push({
-          startSec: timeSecs[startIdx],
-          durationSecs: Math.max(0, timeSecs[endIdx] - timeSecs[startIdx]),
+          startSec,
+          durationSecs: Math.max(0, at(times, endSeg, endT) - startSec),
         });
-        i = endIdx + 1;
+        s = endSeg + 1;
         continue;
       }
     }
-    i = k;
+    s = k;
   }
   return efforts;
 }
 
-/** Each check point, in order, has a track sample near it between the two indexes. */
-function followsSection(track: (LatLng | null)[], from: number, to: number, checks: LatLng[]): boolean {
-  let cursor = from;
+/** Each check point, in order, lies near the track between the two segments. */
+function followsSection(pts: LatLng[], fromSeg: number, toSeg: number, checks: LatLng[]): boolean {
+  let cursor = fromSeg;
   for (const check of checks) {
     let found = false;
-    for (let j = cursor; j <= to; j++) {
-      const q = track[j];
-      if (q && distanceMeters(q, check) <= CORRIDOR_M) {
+    for (let j = cursor; j <= toSeg; j++) {
+      if (closestOnSegment(pts[j], pts[j + 1], check).d <= CORRIDOR_M) {
         cursor = j;
         found = true;
         break;
@@ -174,11 +199,17 @@ function followsSection(track: (LatLng | null)[], from: number, to: number, chec
   return true;
 }
 
-/** Cheap check on a coarse route: does it pass near both ends of the section? */
-export function routeMayContain(route: LatLng[], section: { points: LatLng[] }, slackM = 400): boolean {
+/** Cheap check on a coarse route: does any segment pass near both ends of the section? */
+export function routeMayContain(route: LatLng[], section: { points: LatLng[] }, slackM = 1000): boolean {
+  if (route.length === 0 || section.points.length < 2) return false;
   const start = section.points[0];
   const end = section.points[section.points.length - 1];
-  return (
-    route.some((p) => distanceMeters(p, start) <= slackM) && route.some((p) => distanceMeters(p, end) <= slackM)
-  );
+  const near = (target: LatLng): boolean => {
+    if (route.length === 1) return distanceMeters(route[0], target) <= slackM;
+    for (let i = 0; i < route.length - 1; i++) {
+      if (closestOnSegment(route[i], route[i + 1], target).d <= slackM) return true;
+    }
+    return false;
+  };
+  return near(start) && near(end);
 }

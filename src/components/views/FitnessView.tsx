@@ -29,6 +29,7 @@ import { WeeklyVolumeChart, WeeklyZonesChart } from '../charts/WeeklyCharts';
 import type { Activity as ActivityItem } from '../../types/intervals';
 import { formatDateShort, getFormStatus } from '../../utils/formatters';
 import { FitnessChart } from '../FitnessChart';
+import { LazyMount } from '../LazyMount';
 import { SavedSectionsPanel, SectionFocus } from '../SavedSections';
 import { StatStrip } from '../StatStrip';
 import { RecordsPanel } from '../RecordsPanel';
@@ -469,12 +470,13 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
         </section>
       )}
 
-      {shows('forecast') && <FormForecastChart />}
-      {shows('volume') && <WeeklyVolumeChart />}
-      {shows('zones') && <WeeklyZonesChart />}
-      {shows('calendar') && <TrainingCalendar onSelectActivity={onSelectActivity} />}
+      {shows('forecast') && <LazyMount minHeight={420}><FormForecastChart /></LazyMount>}
+      {shows('volume') && <LazyMount minHeight={420}><WeeklyVolumeChart /></LazyMount>}
+      {shows('zones') && <LazyMount minHeight={420}><WeeklyZonesChart /></LazyMount>}
+      {shows('calendar') && <LazyMount minHeight={300}><TrainingCalendar onSelectActivity={onSelectActivity} /></LazyMount>}
 
       {shows('power') && (
+        <LazyMount minHeight={520}>
         <section className="space-y-8">
           <PowerCurveChart
             data={powerCurve}
@@ -521,11 +523,13 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </div>
           </Guide>
         </section>
+        </LazyMount>
       )}
 
-      {shows('efficiency') && <EfficiencyChart onSelectActivity={onSelectActivity} />}
+      {shows('efficiency') && <LazyMount minHeight={420}><EfficiencyChart onSelectActivity={onSelectActivity} /></LazyMount>}
 
       {shows('hrv') && (
+        <LazyMount minHeight={520}>
         <section className="space-y-8">
           <HrvChart data={wellness} />
           <Guide title={t('Interpreting Heart Rate Variability (rMSSD)')} color="#00E5A3">
@@ -557,9 +561,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </div>
           </Guide>
         </section>
+        </LazyMount>
       )}
 
       {shows('resting_hr') && (
+        <LazyMount minHeight={520}>
         <section className="space-y-8">
           <RestingHrChart data={wellness} defaultRHR={athlete?.restingHR ?? null} />
           <Guide title={t('Resting Pulse as a Biomarker')} color="#00B4D8">
@@ -568,9 +574,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </p>
           </Guide>
         </section>
+        </LazyMount>
       )}
 
       {shows('sleep') && (
+        <LazyMount minHeight={520}>
         <section className="space-y-8">
           <SleepChart data={wellness} />
           <Guide title={t('Sleep Debt & Athletic Restoration')} color="#818CF8">
@@ -602,6 +610,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </div>
           </Guide>
         </section>
+        </LazyMount>
       )}
 
       {shows('vo2max') && (

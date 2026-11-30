@@ -33,6 +33,8 @@ export interface SavedSection {
   distanceM: number;
   sourceActivityId: string | null;
   createdAt: string;
+  /** Compact map of already-checked activities (`activityId -> passes`), synced across devices. */
+  efforts?: Record<string, SectionEffort[]>;
 }
 
 /** Where sections are kept: the account's table, or this device. */
@@ -77,6 +79,7 @@ interface SectionRow {
   distance_m: number | string;
   source_activity_id: string | null;
   created_at: string;
+  efforts?: Record<string, SectionEffort[]> | null;
 }
 
 const fromRow = (row: SectionRow): SavedSection => ({
@@ -87,10 +90,28 @@ const fromRow = (row: SectionRow): SavedSection => ({
   distanceM: Number(row.distance_m) || 0,
   sourceActivityId: row.source_activity_id,
   createdAt: row.created_at,
+  efforts:
+    row.efforts && typeof row.efforts === 'object' && !Array.isArray(row.efforts)
+      ? row.efforts
+      : undefined,
 });
+
+// Tracks whether the deployed Supabase table already has the `efforts` jsonb column (migration 0013).
+let effortsColumnSupported = true;
 
 export async function listSections(store: SectionStore): Promise<SavedSection[]> {
   if (store.kind === 'device' || !supabase) return readDevice();
+  if (effortsColumnSupported) {
+    const { data, error } = await supabase
+      .from('saved_sections')
+      .select('id,name,sport,points,distance_m,source_activity_id,created_at,efforts')
+      .eq('user_id', store.userId)
+      .order('created_at', { ascending: false });
+    if (!error) return (data as SectionRow[]).map(fromRow);
+    // Graceful fallback before migration 0013 is applied in Supabase.
+    if (!/efforts/i.test(error.message || '')) throw error;
+    effortsColumnSupported = false;
+  }
   const { data, error } = await supabase
     .from('saved_sections')
     .select('id,name,sport,points,distance_m,source_activity_id,created_at')
@@ -98,6 +119,23 @@ export async function listSections(store: SectionStore): Promise<SavedSection[]>
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data as SectionRow[]).map(fromRow);
+}
+
+/** Saves the compact checked-activities cache onto the section row so other devices skip re-scanning. */
+async function saveSectionEfforts(store: SectionStore | undefined, sectionId: string, cache: EffortCache): Promise<void> {
+  if (!store || store.kind !== 'account' || !supabase || !effortsColumnSupported) return;
+  try {
+    const { error } = await supabase
+      .from('saved_sections')
+      .update({ efforts: cache })
+      .eq('id', sectionId)
+      .eq('user_id', store.userId);
+    if (error && /efforts/i.test(error.message || '')) {
+      effortsColumnSupported = false;
+    }
+  } catch {
+    // localStorage still keeps the cache on this device
+  }
 }
 
 export async function createSection(
@@ -143,12 +181,16 @@ export async function deleteSection(store: SectionStore, id: string): Promise<vo
 // Passes found so far, per section, so a second visit only checks new activities
 // ---------------------------------------------------------------------------
 
-const effortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_${sectionId}`);
+// v2: the first version also remembered activities whose streams could not be
+// read, as if they had no pass, and matched only the recorded points.
+const effortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_v2_${sectionId}`);
+const oldEffortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_${sectionId}`);
 
 type EffortCache = Record<string, SectionEffort[]>;
 
 function readEfforts(sectionId: string): EffortCache {
   try {
+    localStorage.removeItem(oldEffortsKey(sectionId));
     const raw = localStorage.getItem(effortsKey(sectionId));
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
@@ -168,6 +210,7 @@ function writeEfforts(sectionId: string, cache: EffortCache): void {
 function forgetEfforts(sectionId: string): void {
   try {
     localStorage.removeItem(effortsKey(sectionId));
+    localStorage.removeItem(oldEffortsKey(sectionId));
   } catch {
     // nothing to do
   }
@@ -181,6 +224,9 @@ export interface SearchContext {
   credentials: AuthCredentials | null;
   withAccount: boolean;
 }
+
+/** Activities Intervals.icu had no streams for, in this session. */
+const noIntervalsStreams = new Set<string>();
 
 /** The recorded streams of an activity, from the cheapest place that has them. */
 export async function streamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
@@ -197,10 +243,22 @@ export async function streamsFor(activity: Activity, ctx: SearchContext): Promis
       if (stored) return stored;
     }
   }
-  const intervalsRef = refs.find((ref) => ref.provider === 'intervals');
-  if (!ctx.credentials?.apiKey || !intervalsRef || isLocalVelobergActivity(activity.id)) return null;
+  if (!ctx.credentials?.apiKey || isLocalVelobergActivity(activity.id)) return null;
+  // As on the activity page: the Intervals.icu record, or else the activity's own id
+  // (Intervals.icu also knows the rides it imported from Strava or Garmin).
+  const intervalsRef = refs.find((ref) => ref.provider === 'intervals') ?? refs[0];
+  if (!intervalsRef) return null;
+  if (noIntervalsStreams.has(intervalsRef.id)) return [];
   const result = await getActivityStreams(ctx.credentials.apiKey, intervalsRef.id, [...ACTIVITY_STREAM_TYPES]);
-  if (result.status !== 'ok' || result.streams.length === 0) return null;
+  if (result.status !== 'ok') {
+    // Transient failure (rate limit / network): return null so callers do not cache empty.
+    return null;
+  }
+  if (result.streams.length === 0) {
+    // Intervals.icu confirmed this activity has no streams: return [] so callers cache it once and never re-ask.
+    noIntervalsStreams.add(intervalsRef.id);
+    return [];
+  }
   // Kept in the account, like the activity page does, so the next search is quick.
   if (ctx.withAccount) {
     saveActivityStreams(intervalsRef.provider, intervalsRef.id, result.streams).catch(() => undefined);
@@ -241,10 +299,12 @@ export async function searchEfforts(
   activities: Activity[],
   ctx: SearchContext,
   onProgress: (found: FoundEffort[], checked: number, total: number) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  store?: SectionStore
 ): Promise<FoundEffort[]> {
   const candidates = candidateActivities(section, activities);
-  const cache = readEfforts(section.id);
+  // Merge account-synced passes (from other devices) with this device's local cache.
+  const cache: EffortCache = { ...(section.efforts ?? {}), ...readEfforts(section.id) };
   const found: FoundEffort[] = [];
   const pending: Activity[] = [];
   for (const act of candidates) {
@@ -255,19 +315,32 @@ export async function searchEfforts(
   let checked = candidates.length - pending.length;
   onProgress([...found], checked, candidates.length);
 
+  if (pending.length === 0) return found;
+
   let next = 0;
+  let dirty = false;
+  let sinceSave = 0;
   const worker = async () => {
     while (next < pending.length && !signal.aborted) {
       const act = pending[next++];
       let efforts: SectionEffort[] = [];
       try {
         const streams = await streamsFor(act, ctx);
-        const series = streams ? readActivitySeries(streams) : null;
-        if (series?.latlng && series.latlng.length === series.timeSecs.length) {
-          efforts = findSectionEfforts(section, series.latlng, series.timeSecs);
+        // Streams that could not be read (rate limit, network) return null and
+        // are not remembered; confirmed-empty streams return [] and are cached.
+        if (streams !== null) {
+          const series = streams.length > 0 ? readActivitySeries(streams) : null;
+          if (series?.latlng && series.latlng.length === series.timeSecs.length) {
+            efforts = findSectionEfforts(section, series.latlng, series.timeSecs);
+          }
+          // Remembered even when empty: that activity does not need checking again.
+          cache[act.id] = efforts;
+          dirty = true;
+          if (++sinceSave >= 5) {
+            sinceSave = 0;
+            writeEfforts(section.id, cache);
+          }
         }
-        // Remembered even when empty: that activity does not need checking again.
-        cache[act.id] = efforts;
       } catch {
         // network trouble: not remembered, tried again next time
       }
@@ -277,7 +350,14 @@ export async function searchEfforts(
       onProgress([...found], checked, candidates.length);
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
-  writeEfforts(section.id, cache);
+  try {
+    await Promise.all([worker(), worker(), worker()]);
+  } finally {
+    if (dirty) {
+      writeEfforts(section.id, cache);
+      section.efforts = cache;
+      void saveSectionEfforts(store, section.id, cache);
+    }
+  }
   return found;
 }

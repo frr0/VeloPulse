@@ -61,6 +61,23 @@ export function formatHeartRate(hr?: number): string {
   return `${Math.round(hr)} bpm`;
 }
 
+/**
+ * Intl formatters, built once per locale and options. toLocaleDateString builds a new
+ * one on every call, which is slow: the Fitness charts format thousands of ticks and
+ * calendar cells, and building them each time froze the page for seconds.
+ */
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+export function dateFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const locale = getLocale();
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = formatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    formatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatDateRelative(dateStr: string): string {
   if (!dateStr) return '';
   const date = new Date(dateStr);
@@ -78,22 +95,19 @@ export function formatDateRelative(dateStr: string): string {
     date.getMonth() === yesterday.getMonth() &&
     date.getFullYear() === yesterday.getFullYear();
 
-  const timeString = date.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
+  const timeString = dateFormatter({ hour: '2-digit', minute: '2-digit' }).format(date);
 
   if (isToday) return tr('Today, {time}', { time: timeString });
   if (isYesterday) return tr('Yesterday, {time}', { time: timeString });
 
-  return date.toLocaleDateString(getLocale(), {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  return dateFormatter({ weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 }
 
 export function formatDateShort(dateStr: string): string {
   if (!dateStr) return '';
   const date = new Date(dateStr);
-  return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
+  if (Number.isNaN(date.getTime())) return '';
+  return dateFormatter({ month: 'short', day: 'numeric' }).format(date);
 }
 
 export interface FormStatus {

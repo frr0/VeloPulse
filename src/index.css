@@ -83,13 +83,12 @@ html.android-app * {
 }
 
 /* Recharts 3 makes the chart focusable (keyboard access): a tap must not draw the browser's focus
-   ring around it, nor an outline around the bar under the finger. */
+   ring around it. (The bar under the pointer gets no outline through its own cursor prop,
+   `stroke: 'none'`: a rule on .recharts-tooltip-cursor would also hide the vertical line of the
+   line charts.) */
 .recharts-wrapper:focus,
 .recharts-wrapper:focus-visible,
 .recharts-surface:focus,
 .recharts-surface:focus-visible {
   outline: none;
-}
-.recharts-tooltip-cursor {
-  stroke: none;
 }

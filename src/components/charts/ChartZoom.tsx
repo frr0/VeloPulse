@@ -36,6 +36,7 @@ export interface ChartZoom<T> {
   frame: {
     setElement: (el: HTMLDivElement | null) => void;
     band: { left: number; width: number; top: number; height: number } | null;
+    tapCursor: { x: number; top: number; height: number } | null;
   };
 }
 
@@ -71,10 +72,12 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
   const [range, setRange] = useState<{ start: number; end: number } | null>(null);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [dragBox, setDragBox] = useState<ChartZoom<T>['frame']['band']>(null);
+  const [tapCursor, setTapCursor] = useState<ChartZoom<T>['frame']['tapCursor']>(null);
   const [tapped, setTapped] = useState<ChartZoom<T>['tapped']>(null);
 
   const signature = signatureOf(allRows);
   useEffect(() => setRange(null), [signature]);
+  useEffect(() => setTapCursor(null), [range, signature]);
 
   const rows = useMemo(
     () => (range ? allRows.slice(range.start, range.end + 1) : allRows),
@@ -139,6 +142,18 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
       const i = live.current.band ? Math.floor(frac * n) : Math.round(frac * (n - 1));
       return Math.max(0, Math.min(n - 1, i));
     };
+    const xForIndex = (idx: number, p: { left: number; width: number }) => {
+      const { rows: visible, numericX: nx, xDomain: dom } = live.current;
+      const n = visible.length;
+      if (n <= 1) return p.left + p.width / 2;
+      if (nx && dom) {
+        const f = (v: number) => (nx.log ? Math.log(Math.max(v, 1e-9)) : v);
+        const span = f(dom[1]) - f(dom[0]);
+        const frac = span !== 0 ? Math.max(0, Math.min(1, (f(nx.value(visible[idx])) - f(dom[0])) / span)) : 0;
+        return p.left + frac * p.width;
+      }
+      return p.left + (idx / (n - 1)) * p.width;
+    };
     const showBox = (a: number, b: number) => {
       const p = plot();
       setDragBox({ left: Math.min(a, b), width: Math.abs(b - a), top: p.top, height: p.height });
@@ -174,6 +189,9 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
       if (drag?.moved) commit(drag.startX, drag.x);
       drag = null;
     };
+    const onElementMouseMove = () => {
+      if (!recentTouch()) setTapCursor((prev) => (prev === null ? prev : null));
+    };
     const onDoubleClick = () => {
       if (!recentTouch()) setRange(null);
     };
@@ -203,6 +221,7 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
     };
     const onTouchMove = (e: TouchEvent) => {
       lastTouch = Date.now();
+      setTapCursor((prev) => (prev === null ? prev : null));
       if (!drag || e.touches.length !== 1) return;
       e.preventDefault();
       drag.x = localX(e.touches[0].clientX);
@@ -227,10 +246,18 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
           ? { time: Date.now(), x: touch.clientX, y: touch.clientY }
           : null;
       touchStart = null;
-      // A single tap shows the values of that day in the readout.
+      // A single tap shows the values of that day in the readout and places the vertical cursor line
+      // on line/area charts (Recharts 3 only moves its tooltip cursor on move events, not taps).
       if (lastTap && live.current.rows.length > 0) {
-        const row = live.current.rows[indexAt(localX(lastTap.x))];
-        if (row !== undefined) setTapped({ row, seq: lastTap.time });
+        const idx = indexAt(localX(lastTap.x));
+        const row = live.current.rows[idx];
+        if (row !== undefined) {
+          setTapped({ row, seq: lastTap.time });
+          if (!live.current.band) {
+            const p = plot();
+            setTapCursor({ x: xForIndex(idx, p), top: p.top, height: p.height });
+          }
+        }
       }
     };
     const onTouchCancel = () => {
@@ -240,6 +267,7 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
     };
 
     element.addEventListener('mousedown', onMouseDown);
+    element.addEventListener('mousemove', onElementMouseMove);
     element.addEventListener('dblclick', onDoubleClick);
     element.addEventListener('touchstart', onTouchStart, { passive: false });
     element.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -247,6 +275,7 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
     element.addEventListener('touchcancel', onTouchCancel);
     return () => {
       element.removeEventListener('mousedown', onMouseDown);
+      element.removeEventListener('mousemove', onElementMouseMove);
       element.removeEventListener('dblclick', onDoubleClick);
       element.removeEventListener('touchstart', onTouchStart);
       element.removeEventListener('touchmove', onTouchMove);
@@ -263,7 +292,7 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
     isZoomed: range !== null,
     reset,
     tapped,
-    frame: { setElement, band: dragBox },
+    frame: { setElement, band: dragBox, tapCursor },
   };
 }
 
@@ -273,8 +302,21 @@ export const ZoomFrame: React.FC<{
   className?: string;
   children: React.ReactNode;
 }> = ({ zoom, className = '', children }) => (
-  <div ref={zoom.frame.setElement} className={`relative select-none ${className}`}>
+  <div
+    ref={zoom.frame.setElement}
+    className={`relative select-none ${zoom.frame.tapCursor ? '[&_.recharts-tooltip-cursor]:opacity-0' : ''} ${className}`}
+  >
     {children}
+    {zoom.frame.tapCursor && !zoom.frame.band && (
+      <div
+        className="pointer-events-none absolute w-px bg-white/35 z-10"
+        style={{
+          left: `${zoom.frame.tapCursor.x}px`,
+          top: `${zoom.frame.tapCursor.top}px`,
+          height: `${zoom.frame.tapCursor.height}px`,
+        }}
+      />
+    )}
     {zoom.frame.band && (
       <div
         className="absolute pointer-events-none bg-[#FC5200]/15 border-x border-[#FC5200]/70"

@@ -1073,4 +1073,5 @@ export const it: Record<string, string> = {
   "Remove": "Rimuovi",
   "Remove this one": "Rimuovi questo",
   "Remove the whole plan": "Rimuovi tutto il piano",
+  "Loading your activity history": "Carico lo storico delle attività",
 };
