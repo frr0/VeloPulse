@@ -77,8 +77,8 @@ export const LoginView: React.FC = () => {
       setLocalError(t('Please enter your email and password.'));
       return;
     }
-    if (authTab === 'signup' && password.length < 6) {
-      setLocalError(t('Password must be at least 6 characters.'));
+    if (authTab === 'signup' && password.length < 10) {
+      setLocalError(t('Password must be at least 10 characters.'));
       return;
     }
 
@@ -251,7 +251,7 @@ export const LoginView: React.FC = () => {
                       className={INPUT}
                     />
                   </Field>
-                  <Field label={t('Password')} hint={authTab === 'signup' ? t('Minimum 6 characters') : undefined}>
+                  <Field label={t('Password')} hint={authTab === 'signup' ? t('Minimum 10 characters') : undefined}>
                     <span className="relative block">
                       <input
                         type={showPassword ? 'text' : 'password'}
