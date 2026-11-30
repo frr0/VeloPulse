@@ -81,7 +81,15 @@ function intervalsFetch(endpoint: string, apiKey: string, init: RequestInit = {}
 }
 
 async function request<T>(endpoint: string, apiKey: string): Promise<T> {
-  const response = await intervalsFetch(endpoint, apiKey, { method: 'GET' });
+  let response = await intervalsFetch(endpoint, apiKey, { method: 'GET' });
+
+  // Brief backoff retry on rate-limit bursts (e.g. scanning full history streams).
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get('Retry-After'));
+    const delayMs = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 5000) : 1500;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    response = await intervalsFetch(endpoint, apiKey, { method: 'GET' });
+  }
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {

@@ -8,6 +8,18 @@ import { formatDistance, formatElevation } from '../utils/formatters';
 import { t } from '../i18n';
 export type MapStyle = 'streets' | 'satellite' | 'osm';
 
+/** Downsample a GPS track for Leaflet SVG rendering, always keeping first and last points. */
+function thinTrack(coords: [number, number][], maxPoints: number): [number, number][] {
+  if (coords.length <= maxPoints) return coords;
+  const step = (coords.length - 1) / (maxPoints - 1);
+  const out: [number, number][] = [];
+  for (let i = 0; i < maxPoints - 1; i++) {
+    out.push(coords[Math.round(i * step)]);
+  }
+  out.push(coords[coords.length - 1]);
+  return out;
+}
+
 interface TileStyle {
   name: string;
   url: string;
@@ -113,7 +125,8 @@ const MapCard: React.FC<MapCardProps> = ({
     tileLayer.addTo(map);
     tileLayerRef.current = tileLayer;
 
-    L.polyline(coordinates, {
+    const drawnRoute = thinTrack(coordinates, 1200);
+    L.polyline(drawnRoute, {
       color: '#000000',
       weight: 6,
       opacity: 0.7,
@@ -121,7 +134,7 @@ const MapCard: React.FC<MapCardProps> = ({
       lineCap: 'round',
     }).addTo(map);
 
-    const mainPolyline = L.polyline(coordinates, {
+    const mainPolyline = L.polyline(drawnRoute, {
       color: '#00E5A3',
       weight: 4,
       opacity: 0.95,
@@ -232,22 +245,20 @@ const MapCard: React.FC<MapCardProps> = ({
       return;
     }
 
-    const hoverIcon = L.divIcon({
-      className: 'custom-map-hover-marker',
-      html: `
-        <div style="position: relative; width: 22px; height: 22px; display: flex; items: center; justify-content: center;">
-          <span style="position: absolute; inset: -3px; border-radius: 9999px; background-color: #00E5A3; opacity: 0.8; animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
-          <span style="position: relative; width: 14px; height: 14px; margin: auto; border-radius: 9999px; background-color: #00E5A3; border: 2.5px solid #ffffff; box-shadow: 0 0 12px rgba(0, 229, 163, 1);"></span>
-        </div>
-      `,
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
-    });
-
     if (hoverMarkerRef.current) {
       hoverMarkerRef.current.setLatLng(hoveredCoordinate);
-      hoverMarkerRef.current.setIcon(hoverIcon);
     } else {
+      const hoverIcon = L.divIcon({
+        className: 'custom-map-hover-marker',
+        html: `
+          <div style="position: relative; width: 22px; height: 22px; display: flex; items: center; justify-content: center;">
+            <span style="position: absolute; inset: -3px; border-radius: 9999px; background-color: #00E5A3; opacity: 0.8; animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
+            <span style="position: relative; width: 14px; height: 14px; margin: auto; border-radius: 9999px; background-color: #00E5A3; border: 2.5px solid #ffffff; box-shadow: 0 0 12px rgba(0, 229, 163, 1);"></span>
+          </div>
+        `,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
       const marker = L.marker(hoveredCoordinate, {
         icon: hoverIcon,
         zIndexOffset: 2000,
@@ -290,7 +301,8 @@ const MapCard: React.FC<MapCardProps> = ({
       polylineLayerRef.current.setStyle({ opacity: 0.3 });
     }
 
-    const casing = L.polyline(highlightedSegment, {
+    const drawnSegment = thinTrack(highlightedSegment, 500);
+    const casing = L.polyline(drawnSegment, {
       color: '#000000',
       weight: 8,
       opacity: 0.75,
@@ -298,7 +310,7 @@ const MapCard: React.FC<MapCardProps> = ({
       lineCap: 'round',
     }).addTo(map);
 
-    const segmentLine = L.polyline(highlightedSegment, {
+    const segmentLine = L.polyline(drawnSegment, {
       color: '#FC5200',
       weight: 5,
       opacity: 1,
@@ -344,7 +356,7 @@ const MapCard: React.FC<MapCardProps> = ({
 
     map.fitBounds(segmentLine.getBounds(), {
       padding: [48, 48],
-      animate: true,
+      animate: false,
     });
   }, [highlightedSegment, coordinates]);
 

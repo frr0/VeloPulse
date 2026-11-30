@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { profileValues } from '../../utils/athleteProfile';
 import React, { useMemo } from 'react';
-import { activityToOpen, findActivity } from '../../utils/activityLookup';
+import { activityToOpen } from '../../utils/activityLookup';
 import { useApp } from '../../context/AppContext';
 import { Activity, CalendarEvent, Wellness } from '../../types/intervals';
 import {
@@ -637,14 +637,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   value={item.reading ? `${item.reading.interpolated ? '~' : ''}${item.reading.watts}` : '--'}
                   unit={item.reading ? 'W' : undefined}
                   sub={
-                    [
-                      item.reading && item.reading.wkg !== null
-                        ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
-                        : '--',
-                      findActivity(activities, item.reading?.activityId)?.name,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')
+                    item.reading && item.reading.wkg !== null
+                      ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
+                      : '--'
                   }
                   subColor={item.color}
                   color={item.color}

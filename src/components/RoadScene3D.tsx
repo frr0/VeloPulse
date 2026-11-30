@@ -1159,7 +1159,7 @@ function addParisLandmarks(
   scene.add(pyramid);
 }
 
-export const RoadScene3D: React.FC<RoadScene3DProps> = ({
+export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
   speedKmh,
   theme,
   quality,
@@ -1264,14 +1264,14 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = ({
     sunLight.position.set(...palette.sunPos);
     scene.add(sunLight);
 
-    const headlight = new THREE.PointLight(0xfff4d6, palette.isNight ? 2.6 : 0, 52, 1.4);
-    scene.add(headlight);
+    const headlight = palette.isNight ? new THREE.PointLight(0xfff4d6, 2.6, 52, 1.4) : null;
+    if (headlight) scene.add(headlight);
 
     // 6. Road & Ground
     const curve = createLoopCurve(world);
     const totalLoopLength = curve.getLength();
     const roadHalfWidth = world === 'newyork' ? 5.2 : world === 'paris' ? 4.8 : world === 'roma' ? 4.2 : 3.4;
-    const { roadGeo, terrainGeo } = buildRoadAndTerrain(curve, 320, roadHalfWidth, 92, world);
+    const { roadGeo, terrainGeo } = buildRoadAndTerrain(curve, isEco ? 200 : 320, roadHalfWidth, 92, world);
     track(roadGeo);
     track(terrainGeo);
 
@@ -1962,7 +1962,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = ({
         riderRight
       );
 
-      // 2. Update NPC cyclists (smoothly shift left when overtaking/being overtaken so no clipping)
+      // 2. Update NPC cyclists (cull distant ones so they cost zero draw calls or IK math)
       for (let i = 0; i < npcs.length; i++) {
         const npc = npcs[i];
         npc.distance = (npc.distance + npc.speedMps * dt) % totalLoopLength;
@@ -1970,6 +1970,10 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = ({
         let delta = npc.distance - distanceTraveled;
         if (delta > totalLoopLength * 0.5) delta -= totalLoopLength;
         if (delta < -totalLoopLength * 0.5) delta += totalLoopLength;
+
+        const isVisible = delta > -18 && delta < 190;
+        npc.rig.group.visible = isVisible;
+        if (!isVisible) continue;
 
         const targetLane = Math.abs(delta) < 24 ? -0.26 : npc.baseLane;
         npc.currentLane += (targetLane - npc.currentLane) * Math.min(1, dt * 3.0);
@@ -2013,11 +2017,13 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = ({
       sunDisc.lookAt(camera.position);
       clouds.rotation.y += dt * 0.0025;
 
-      headlight.position.set(
-        playerRig.group.position.x + riderTan.x * 6,
-        playerRig.group.position.y + 1.2,
-        playerRig.group.position.z + riderTan.z * 6
-      );
+      if (headlight) {
+        headlight.position.set(
+          playerRig.group.position.x + riderTan.x * 6,
+          playerRig.group.position.y + 1.2,
+          playerRig.group.position.z + riderTan.z * 6
+        );
+      }
 
       renderer.render(scene, camera);
     };
@@ -2036,4 +2042,4 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = ({
   }, [world, theme, quality]);
 
   return <div ref={containerRef} className="w-full h-full overflow-hidden" />;
-};
+});

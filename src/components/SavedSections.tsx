@@ -16,6 +16,7 @@ import {
 } from '../services/savedSections';
 import { getActivities } from '../services/intervals/api';
 import { loadAllActivities } from '../services/supabase/database';
+import { dedupeActivities } from '../services/localWorkouts';
 import type { Activity } from '../types/intervals';
 import { formatDateShort } from '../utils/formatters';
 import { LatLng, sectionShape } from '../utils/sectionMatching';
@@ -83,13 +84,16 @@ function useSearchHistory(): Activity[] | null {
       pending =
         store.kind === 'account'
           ? loadAllActivities(store.userId).then(async (rows) => {
-              // The account holds what was synced (from about 6 months before signing up):
-              // with Intervals.icu connected, the older rides come from there.
+              // The account holds what was synced; with Intervals.icu connected,
+              // merge the entire Intervals.icu history from the very first ride
+              // so no gap or older ride is ever missed.
               if (!credentials?.apiKey) return rows;
-              const oldest = rows.reduce((min, a) => (a.start_date_local < min ? a.start_date_local : min), '9999');
-              const older = await intervals().catch(() => [] as Activity[]);
-              return [...rows, ...older.filter((a) => a.start_date_local < oldest)];
+              const allIntervals = await intervals().catch(() => [] as Activity[]);
+              return [...rows, ...allIntervals];
             })
+            // The same ride from several sources becomes one activity, as in the
+            // app's own list: its records then say where each source keeps the streams.
+            .then(dedupeActivities)
           : intervals();
       pending.catch(() => historyCache.delete(key));
       historyCache.set(key, pending);
@@ -108,7 +112,8 @@ function useSearchHistory(): Activity[] | null {
     if (!key) return activities;
     if (!older) return null;
     const seen = new Set(activities.map((a) => String(a.id)));
-    return [...activities, ...older.filter((a) => !seen.has(String(a.id)))];
+    const extra = older.filter((a) => !seen.has(String(a.id)));
+    return extra.length > 0 ? dedupeActivities([...activities, ...extra]) : activities;
   }, [key, activities, older]);
 }
 
@@ -370,6 +375,7 @@ export const SavedSectionsPanel: React.FC<{
                     section={section}
                     activities={activities}
                     search={search}
+                    store={store}
                     useImperial={useImperial}
                     onOpenActivity={
                       onSelectActivity
@@ -399,9 +405,10 @@ const SectionHistory: React.FC<{
   section: SavedSection;
   activities: Activity[];
   search: SearchContext;
+  store: SectionStore;
   useImperial: boolean;
   onOpenActivity?: (activity: Activity, focus: SectionFocus) => void;
-}> = ({ section, activities, search, useImperial, onOpenActivity }) => {
+}> = ({ section, activities, search, store, useImperial, onOpenActivity }) => {
   const [efforts, setEfforts] = useState<FoundEffort[]>([]);
   const [progress, setProgress] = useState<{ checked: number; total: number } | null>(null);
   const [done, setDone] = useState(false);
@@ -417,14 +424,15 @@ const SectionHistory: React.FC<{
         setEfforts(found);
         setProgress({ checked, total });
       },
-      controller.signal
+      controller.signal,
+      store
     )
       .catch((err) => console.warn('Could not search the passes:', err))
       .finally(() => {
         if (!controller.signal.aborted) setDone(true);
       });
     return () => controller.abort();
-  }, [section, activities, search]);
+  }, [section, activities, search, store]);
 
   const rows = useMemo<EffortRow[]>(
     () =>
@@ -501,6 +509,7 @@ const SectionHistory: React.FC<{
                 />
                 <YAxis
                   dataKey="durationSecs"
+                  reversed
                   tickFormatter={formatLap}
                   tick={{ fill: '#7d8291', fontSize: 10 }}
                   axisLine={false}

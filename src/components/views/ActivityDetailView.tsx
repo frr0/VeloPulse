@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Activity as ActivityIcon,
   AlertTriangle,
@@ -49,6 +49,7 @@ import {
 } from '../../services/localWorkouts';
 import { loadActivityStreams, saveActivityStreams } from '../../services/supabase/database';
 import { ActivityMap } from '../ActivityMap';
+import { LazyMount } from '../LazyMount';
 import { ActivityStreamChart, StreamChartRow } from '../charts/ActivityStreamChart';
 import { ZoneHistogramChart } from '../charts/ZoneHistogramChart';
 import { getActivityRoute } from '../../utils/polyline';
@@ -106,6 +107,36 @@ interface ActivityDetailViewProps {
   focusSection?: SectionFocus | null;
 }
 
+type LatLngPoint = [number, number];
+
+/** The chart point under the cursor, readable and observable without React state. */
+function createHoverStore() {
+  let value: LatLngPoint | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set: (next: LatLngPoint | null) => {
+      if (next === value) return;
+      value = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+/** The map, the only part of the page that follows the cursor on the charts. */
+const HoverAwareMap: React.FC<
+  Omit<React.ComponentProps<typeof ActivityMap>, 'hoveredCoordinate'> & {
+    hoverStore: ReturnType<typeof createHoverStore>;
+  }
+> = ({ hoverStore, ...props }) => {
+  const hoveredCoordinate = useSyncExternalStore(hoverStore.subscribe, hoverStore.get);
+  return <ActivityMap {...props} hoveredCoordinate={hoveredCoordinate} />;
+};
+
 export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   activity,
   onBack,
@@ -124,9 +155,22 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   // activity carries none of them.
   const [series, setSeries] = useState<ActivitySeries | null>(null);
   // Coordinate hovered on one of the telemetry charts
-  const [hoveredCoordinate, setHoveredCoordinate] = useState<[number, number] | null>(null);
+  // The point under the cursor on the charts. Kept outside React state: only the
+  // map needs it, and as page state every cursor move re-rendered the whole page
+  // (zone bars, curves and every chart).
+  const hoverStore = useMemo(createHoverStore, []);
   // Synchronized drag-to-zoom time window [startSec, endSec] across all telemetry charts & map
   const [selectedTimeRange, setSelectedTimeRange] = useState<[number, number] | null>(null);
+  const applyTimeRange = useCallback((range: [number, number] | null) => {
+    startTransition(() => setSelectedTimeRange(range));
+  }, []);
+  const resetTimeRange = useCallback(() => {
+    startTransition(() => setSelectedTimeRange(null));
+  }, []);
+  const handleSelectClimbRange = useCallback((range: [number, number]) => {
+    startTransition(() => setSelectedTimeRange(range));
+    telemetryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
   // Fixed/sticky map mode while scrolling graphs; can be dismissed with 'X'
   const [isMapPinned, setIsMapPinned] = useState(true);
   const [isMapClosed, setIsMapClosed] = useState(false);
@@ -543,29 +587,32 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
     return estimateCriticalPower(curve?.samples ?? null, curve?.label ?? '');
   }, [powerCurve]);
 
-  // W'bal: computed on the full power series, then thinned for drawing. `low`
-  // repeats the value only under a quarter of the full reserve, so that stretch
-  // stands out.
-  const wbalRows = useMemo<StreamChartRow[]>(() => {
+  // W'bal: computed once on the full power series, then sliced & thinned on zoom.
+  const wbalPoints = useMemo(() => {
     if (!displaySeries?.watts || criticalPower.status !== 'ok') return [];
     const { cpWatts, wPrimeJoules } = criticalPower.estimate;
-    const points = computeWbalSeries(
+    return computeWbalSeries(
       displaySeries.timeSecs,
       displaySeries.watts,
       cpWatts,
       wPrimeJoules,
       displaySeries.intervalSecs
     );
-    if (points.length === 0) return [];
+  }, [displaySeries, criticalPower]);
+
+  // `low` repeats the value only under a quarter of the full reserve, so that stretch stands out.
+  const wbalRows = useMemo<StreamChartRow[]>(() => {
+    if (wbalPoints.length === 0 || !displaySeries || criticalPower.status !== 'ok') return [];
+    const { wPrimeJoules } = criticalPower.estimate;
 
     const startIdx = zoomSlice?.isZoomed ? zoomSlice.startIdx : 0;
-    const endIdx = zoomSlice?.isZoomed ? Math.min(points.length - 1, zoomSlice.endIdx) : points.length - 1;
+    const endIdx = zoomSlice?.isZoomed ? Math.min(wbalPoints.length - 1, zoomSlice.endIdx) : wbalPoints.length - 1;
     const sliceLen = Math.max(1, endIdx - startIdx + 1);
     const lowJoules = wPrimeJoules * WBAL_LOW_FRACTION;
     const step = Math.max(1, Math.ceil(sliceLen / MAX_CHART_POINTS));
     const rows: StreamChartRow[] = [];
     const add = (index: number) => {
-      const point = points[index];
+      const point = wbalPoints[index];
       const kilojoules = point.joules === null ? null : point.joules / 1000;
       rows.push({
         t: point.t,
@@ -576,9 +623,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
       });
     };
     for (let i = startIdx; i <= endIdx; i += step) add(i);
-    if (rows.length > 0 && rows[rows.length - 1].t !== points[endIdx].t) add(endIdx);
+    if (rows.length > 0 && rows[rows.length - 1].t !== wbalPoints[endIdx].t) add(endIdx);
     return rows;
-  }, [displaySeries, criticalPower, fullLatlngSeries, zoomSlice]);
+  }, [wbalPoints, displaySeries, criticalPower, fullLatlngSeries, zoomSlice]);
 
   const wbalMissingReason = !series?.watts
     ? t('Power stream missing: no power data was recorded for this activity.')
@@ -731,12 +778,12 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
               {/* Interactive GPS Map */}
               {hasRoute && (
                 <section>
-                  <ActivityMap
+                  <HoverAwareMap
+                    hoverStore={hoverStore}
                     activity={currentAct}
                     coordinates={route}
                     useImperial={useImperial}
                     cartoApiKey={settings?.cartoApiKey}
-                    hoveredCoordinate={hoveredCoordinate}
                     highlightedSegment={highlightedSegment}
                   />
                 </section>
@@ -1115,7 +1162,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setSelectedTimeRange(null)}
+                      onClick={resetTimeRange}
                       className="px-3 py-1 rounded-full bg-[#FC5200]/15 hover:bg-[#FC5200]/25 text-[#FC5200] font-bold text-[11px] transition-colors cursor-pointer"
                     >
                       {t('Reset Zoom')}
@@ -1137,9 +1184,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       gradientId="streamAltitude"
                       rows={altitudeRows}
                       icon={<Mountain className="w-4 h-4 text-[#6DD58C]" />}
-                      onHoverPoint={setHoveredCoordinate}
-                      onSelectRange={setSelectedTimeRange}
-                      onResetRange={() => setSelectedTimeRange(null)}
+                      onHoverPoint={hoverStore.set}
+                      onSelectRange={applyTimeRange}
+                      onResetRange={resetTimeRange}
                     />
                   )}
                   {heartrateRows.length > 0 && (
@@ -1150,9 +1197,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       gradientId="streamHeartrate"
                       rows={heartrateRows}
                       icon={<Heart className="w-4 h-4 text-[#F28B82]" />}
-                      onHoverPoint={setHoveredCoordinate}
-                      onSelectRange={setSelectedTimeRange}
-                      onResetRange={() => setSelectedTimeRange(null)}
+                      onHoverPoint={hoverStore.set}
+                      onSelectRange={applyTimeRange}
+                      onResetRange={resetTimeRange}
                     />
                   )}
                   {wattsRows.length > 0 && (
@@ -1164,9 +1211,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       rows={wattsRows}
                       icon={<Zap className="w-4 h-4 text-[#FC5200]" />}
                       footnote={t('Short dropout filter (≤ 10s): brief drops smoothed, extended stops remain at 0')}
-                      onHoverPoint={setHoveredCoordinate}
-                      onSelectRange={setSelectedTimeRange}
-                      onResetRange={() => setSelectedTimeRange(null)}
+                      onHoverPoint={hoverStore.set}
+                      onSelectRange={applyTimeRange}
+                      onResetRange={resetTimeRange}
                     />
                   )}
                   {cadenceRows.length > 0 && (
@@ -1178,9 +1225,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       rows={cadenceRows}
                       icon={<RotateCw className="w-4 h-4 text-[#A8C7FA]" />}
                       footnote={t('Short dropout filter (≤ 10s): brief drops smoothed, extended stops remain at 0')}
-                      onHoverPoint={setHoveredCoordinate}
-                      onSelectRange={setSelectedTimeRange}
-                      onResetRange={() => setSelectedTimeRange(null)}
+                      onHoverPoint={hoverStore.set}
+                      onSelectRange={applyTimeRange}
+                      onResetRange={resetTimeRange}
                     />
                   )}
                   {speedRows.length > 0 && (
@@ -1192,9 +1239,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       rows={speedRows}
                       decimals={1}
                       icon={<Gauge className="w-4 h-4 text-[#38BDF8]" />}
-                      onHoverPoint={setHoveredCoordinate}
-                      onSelectRange={setSelectedTimeRange}
-                      onResetRange={() => setSelectedTimeRange(null)}
+                      onHoverPoint={hoverStore.set}
+                      onSelectRange={applyTimeRange}
+                      onResetRange={resetTimeRange}
                     />
                   )}
                   {wbalRows.length > 0 && criticalPower.status === 'ok' && (
@@ -1215,9 +1262,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       footnote={`Computed with CP ${criticalPower.estimate.cpWatts} W and W′ ${(
                         criticalPower.estimate.wPrimeJoules / 1000
                       ).toFixed(1)} kJ estimated from your Intervals.icu power curve.`}
-                      onHoverPoint={setHoveredCoordinate}
-                      onSelectRange={setSelectedTimeRange}
-                      onResetRange={() => setSelectedTimeRange(null)}
+                      onHoverPoint={hoverStore.set}
+                      onSelectRange={applyTimeRange}
+                      onResetRange={resetTimeRange}
                     />
                   )}
                 </div>
@@ -1291,21 +1338,30 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
             )}
 
             {displaySeries && displaySeries.altitude && (
-              <ClimbsSection
-                series={displaySeries}
-                latlng={fullLatlngSeries}
-                useImperial={useImperial}
-                onSelectRange={(range) => {
-                  setSelectedTimeRange(range);
-                  telemetryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-              />
+              <LazyMount minHeight={240}>
+                <ClimbsSection
+                  series={displaySeries}
+                  latlng={fullLatlngSeries}
+                  useImperial={useImperial}
+                  onSelectRange={handleSelectClimbRange}
+                />
+              </LazyMount>
             )}
-            {series?.watts && <RidePowerCurveSection timeSecs={series.timeSecs} watts={series.watts} />}
+            {series?.watts && (
+              <LazyMount minHeight={240}>
+                <RidePowerCurveSection timeSecs={series.timeSecs} watts={series.watts} />
+              </LazyMount>
+            )}
             {displaySeries && smoothedWatts && displaySeries.heartrate && (
-              <PowerHrSection timeSecs={displaySeries.timeSecs} watts={smoothedWatts} heartrate={displaySeries.heartrate} />
+              <LazyMount minHeight={260}>
+                <PowerHrSection timeSecs={displaySeries.timeSecs} watts={smoothedWatts} heartrate={displaySeries.heartrate} />
+              </LazyMount>
             )}
-            {displaySeries?.cadence && <CadenceSection timeSecs={displaySeries.timeSecs} cadence={displaySeries.cadence} />}
+            {displaySeries?.cadence && (
+              <LazyMount minHeight={200}>
+                <CadenceSection timeSecs={displaySeries.timeSecs} cadence={displaySeries.cadence} />
+              </LazyMount>
+            )}
             <WeatherSection activity={currentAct} useImperial={useImperial} />
           </div>
         </div>

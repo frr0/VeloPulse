@@ -69,6 +69,16 @@ describe('findSectionEfforts', () => {
     expect(findSectionEfforts(section, detour, detour.map((_, i) => i))).toHaveLength(0);
   });
 
+  it('finds a pass recorded with sparse points (smart recording)', () => {
+    // One point every 100 m, none of them within 40 m of either end.
+    const track = line(north(origin, 50), 1900, 100);
+    const time = track.map((_, i) => i * 10); // 10 m/s
+    const efforts = findSectionEfforts(section, track, time);
+    expect(efforts).toHaveLength(1);
+    expect(efforts[0].startSec).toBeCloseTo(45, 0);
+    expect(efforts[0].durationSecs).toBeCloseTo(100, 0);
+  });
+
   it('skips samples without GPS', () => {
     const track: (LatLng | null)[] = line(origin, 2000);
     track[80] = null;
@@ -82,5 +92,13 @@ describe('routeMayContain', () => {
     const section = sectionShape(line(origin, 1000));
     expect(routeMayContain(line(origin, 3000, 200), section)).toBe(true);
     expect(routeMayContain(line(north(origin, 5000), 3000, 200), section)).toBe(false);
+  });
+
+  it('matches a coarse summary polyline whose vertices are far apart', () => {
+    const section = sectionShape(line(north(origin, 800), 400));
+    // Two vertices 3 km apart: neither vertex is within 500 m of the section,
+    // but the segment between them runs right through it.
+    const coarseRoute: LatLng[] = [origin, north(origin, 3000)];
+    expect(routeMayContain(coarseRoute, section)).toBe(true);
   });
 });

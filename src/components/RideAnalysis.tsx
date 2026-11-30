@@ -75,7 +75,7 @@ export const ClimbsSection: React.FC<{
   latlng: ([number, number] | null)[] | null;
   useImperial: boolean;
   onSelectRange: (range: [number, number]) => void;
-}> = ({ series, latlng, useImperial, onSelectRange }) => {
+}> = React.memo(({ series, latlng, useImperial, onSelectRange }) => {
   const { profile, climbs } = useMemo(() => {
     if (!series.altitude) return { profile: [] as ProfilePoint[], climbs: [] as Climb[] };
     const distance = cumulativeDistance(series.timeSecs, latlng, series.speed);
@@ -225,13 +225,13 @@ export const ClimbsSection: React.FC<{
       </p>
     </section>
   );
-};
+});
 
 // ---------------------------------------------------------------------------
 // Ride power curve against the best
 // ---------------------------------------------------------------------------
 
-export const RidePowerCurveSection: React.FC<{ timeSecs: number[]; watts: NumericSeries }> = ({ timeSecs, watts }) => {
+export const RidePowerCurveSection: React.FC<{ timeSecs: number[]; watts: NumericSeries }> = React.memo(({ timeSecs, watts }) => {
   const { powerCurve } = useApp();
   const ride = useMemo(() => meanMaxPower(timeSecs, watts), [timeSecs, watts]);
   const best = powerCurve.season ?? powerCurve.recent;
@@ -291,13 +291,13 @@ export const RidePowerCurveSection: React.FC<{ timeSecs: number[]; watts: Numeri
       )}
     </section>
   );
-};
+});
 
 // ---------------------------------------------------------------------------
 // Power against heart rate
 // ---------------------------------------------------------------------------
 
-export const PowerHrSection: React.FC<{ timeSecs: number[]; watts: NumericSeries; heartrate: NumericSeries }> = ({
+export const PowerHrSection: React.FC<{ timeSecs: number[]; watts: NumericSeries; heartrate: NumericSeries }> = React.memo(({
   timeSecs,
   watts,
   heartrate,
@@ -362,13 +362,13 @@ export const PowerHrSection: React.FC<{ timeSecs: number[]; watts: NumericSeries
       </p>
     </section>
   );
-};
+});
 
 // ---------------------------------------------------------------------------
 // Cadence distribution
 // ---------------------------------------------------------------------------
 
-export const CadenceSection: React.FC<{ timeSecs: number[]; cadence: NumericSeries }> = ({ timeSecs, cadence }) => {
+export const CadenceSection: React.FC<{ timeSecs: number[]; cadence: NumericSeries }> = React.memo(({ timeSecs, cadence }) => {
   const dist = useMemo(() => cadenceDistribution(timeSecs, cadence), [timeSecs, cadence]);
   const rows = dist.bands.map((b) => ({
     label: b.from === 40 ? '<50' : b.from === 120 ? '120+' : `${b.from}`,
@@ -410,7 +410,7 @@ export const CadenceSection: React.FC<{ timeSecs: number[]; cadence: NumericSeri
       </p>
     </section>
   );
-};
+});
 
 // ---------------------------------------------------------------------------
 // Weather
@@ -418,7 +418,7 @@ export const CadenceSection: React.FC<{ timeSecs: number[]; cadence: NumericSeri
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
-export const WeatherSection: React.FC<{ activity: Activity; useImperial: boolean }> = ({ activity, useImperial }) => {
+export const WeatherSection: React.FC<{ activity: Activity; useImperial: boolean }> = React.memo(({ activity, useImperial }) => {
   const a = activity;
   const has = [a.average_weather_temp, a.average_wind_speed, a.headwind_percent, a.average_clouds].some(
     (v) => typeof v === 'number'
@@ -472,4 +472,4 @@ export const WeatherSection: React.FC<{ activity: Activity; useImperial: boolean
       )}
     </section>
   );
-};
+});

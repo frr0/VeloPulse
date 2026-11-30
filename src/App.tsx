@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, startTransition, useState, useEffect, useRef } from 'react';
 import { BluetoothModal } from './components/BluetoothModal';
 import { LoginView } from './components/LoginView';
 import { Navbar, NavTab } from './components/Navbar';
@@ -25,20 +25,26 @@ import { t, useLang } from './i18n';
 
 // Each view is loaded the first time it is shown, so that the sign-in screen
 // and the dashboard do not download the charts, the map, the FIT SDK and three.js.
+const loadActivityDetailView = () => import('./components/views/ActivityDetailView');
+const loadActivitiesView = () => import('./components/views/ActivitiesView');
+const loadCalendarView = () => import('./components/views/CalendarView');
+const loadFitnessView = () => import('./components/views/FitnessView');
+const loadProfileView = () => import('./components/views/ProfileView');
+
 const ActivityDetailView = lazy(() =>
-  import('./components/views/ActivityDetailView').then((m) => ({ default: m.ActivityDetailView }))
+  loadActivityDetailView().then((m) => ({ default: m.ActivityDetailView }))
 );
 const ActivitiesView = lazy(() =>
-  import('./components/views/ActivitiesView').then((m) => ({ default: m.ActivitiesView }))
+  loadActivitiesView().then((m) => ({ default: m.ActivitiesView }))
 );
-const CalendarView = lazy(() => import('./components/views/CalendarView').then((m) => ({ default: m.CalendarView })));
+const CalendarView = lazy(() => loadCalendarView().then((m) => ({ default: m.CalendarView })));
 // The first view after sign-in. Its code (and the charts library) is fetched as
 // soon as a session is known, while the account data is still loading, instead
 // of after it.
 const loadDashboardView = () => import('./components/views/DashboardView');
 const DashboardView = lazy(() => loadDashboardView().then((m) => ({ default: m.DashboardView })));
-const FitnessView = lazy(() => import('./components/views/FitnessView').then((m) => ({ default: m.FitnessView })));
-const ProfileView = lazy(() => import('./components/views/ProfileView').then((m) => ({ default: m.ProfileView })));
+const FitnessView = lazy(() => loadFitnessView().then((m) => ({ default: m.FitnessView })));
+const ProfileView = lazy(() => loadProfileView().then((m) => ({ default: m.ProfileView })));
 const RideStudioView = lazy(() =>
   import('./components/views/RideStudioView').then((m) => ({ default: m.RideStudioView }))
 );
@@ -70,7 +76,25 @@ function MainApp() {
   const hasSession = Boolean(authUser || credentials);
 
   useEffect(() => {
-    if (hasSession) void loadDashboardView();
+    if (!hasSession) return;
+    void loadDashboardView();
+    // Warm the other navigation views once the browser is idle so tab switches do not wait on chunk loads.
+    // RideStudioView (three.js) stays on-demand.
+    const warm = () => {
+      void loadActivitiesView();
+      void loadFitnessView();
+      void loadCalendarView();
+      void loadActivityDetailView();
+      void loadProfileView();
+    };
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (ric && cic) {
+      const id = ric(warm, { timeout: 2500 });
+      return () => cic(id);
+    }
+    const timer = window.setTimeout(warm, 1200);
+    return () => window.clearTimeout(timer);
   }, [hasSession]);
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [returnTab, setReturnTab] = useState<NavTab>('activities');
@@ -80,25 +104,31 @@ function MainApp() {
   const [activityFocus, setActivityFocus] = useState<SectionFocus | null>(null);
 
   const handleSelectActivity = (activity: Activity, focus?: SectionFocus) => {
-    setReturnTab(currentTab);
-    // Back on Fitness the remembered filter applies, not the block the dashboard pointed at.
-    setFitnessFocus(null);
-    setSelectedActivity(activity);
-    setActivityFocus(focus ?? null);
+    startTransition(() => {
+      setReturnTab(currentTab);
+      // Back on Fitness the remembered filter applies, not the block the dashboard pointed at.
+      setFitnessFocus(null);
+      setSelectedActivity(activity);
+      setActivityFocus(focus ?? null);
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackFromActivity = () => {
-    setSelectedActivity(null);
-    setActivityFocus(null);
-    setCurrentTab(returnTab);
+    startTransition(() => {
+      setSelectedActivity(null);
+      setActivityFocus(null);
+      setCurrentTab(returnTab);
+    });
   };
 
   const handleSelectTab = (tab: NavTab) => {
-    setSelectedActivity(null);
-    setActivityFocus(null);
-    if (tab === 'fitness') setFitnessFocus(null);
-    setCurrentTab(tab);
+    startTransition(() => {
+      setSelectedActivity(null);
+      setActivityFocus(null);
+      if (tab === 'fitness') setFitnessFocus(null);
+      setCurrentTab(tab);
+    });
   };
 
   // User Settings state
@@ -176,8 +206,10 @@ function MainApp() {
   const [isRoadViewActive, setIsRoadViewActive] = useState(false);
 
   const handleNavigateToFitness = (subTab?: AnalyticsTab) => {
-    setFitnessFocus(subTab ? { tab: subTab, seq: Date.now() } : null);
-    setCurrentTab('fitness');
+    startTransition(() => {
+      setFitnessFocus(subTab ? { tab: subTab, seq: Date.now() } : null);
+      setCurrentTab('fitness');
+    });
   };
 
   const handleRideCalendarWorkout = (event: CalendarEvent) => {

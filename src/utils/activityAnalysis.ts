@@ -308,8 +308,8 @@ export interface ChartPoint {
   latlng?: [number, number] | null;
 }
 
-/** Points a chart draws at most. Above this the page slows down on a phone. */
-export const MAX_CHART_POINTS = 900;
+/** Points a chart draws at most. Zooming slices the raw stream before thinning, so detail appears when zoomed in. */
+export const MAX_CHART_POINTS = 450;
 
 /**
  * Dropout & momentary pause threshold (in seconds).
