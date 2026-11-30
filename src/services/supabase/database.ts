@@ -95,7 +95,9 @@ const WELLNESS_COLUMNS =
   'readiness,vo2max,soreness,fatigue,stress,mood,comments,raw_data';
 
 const CALENDAR_COLUMNS =
-  'id,external_id,start_date_local,name,type,category,moving_time_s,load,description,completed';
+  'id,external_id,start_date_local,name,type,category,moving_time_s,load,description,completed,' +
+  // Library workouts keep their workout and plan in raw_data; only those keys are read.
+  'workout_id:raw_data->>workout_id,plan_id:raw_data->>plan_id,plan_name:raw_data->>plan_name';
 
 const num = (value: unknown) => (value != null ? Number(value) : undefined);
 
@@ -184,6 +186,9 @@ function mapRowToCalendarEvent(row: Record<string, any>): CalendarEvent {
     load: num(row.load),
     description: row.description ?? undefined,
     completed: row.completed ?? undefined,
+    workout_id: row.workout_id ?? undefined,
+    plan_id: row.plan_id ?? undefined,
+    plan_name: row.plan_name ?? undefined,
   };
 }
 
