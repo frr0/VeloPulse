@@ -7,8 +7,8 @@ import type { StravaConnection, SupabaseAdmin } from '../supabase';
 const STRAVA_API = 'https://www.strava.com/api/v3';
 const STRAVA_TOKEN_URL = 'https://www.strava.com/oauth/token';
 
-/** Only what the app needs: activities, including private ones. No profile scope. */
-export const STRAVA_SCOPE = 'read,activity:read_all';
+/** Activities, including private ones, and the profile (weight and FTP). */
+export const STRAVA_SCOPE = 'read,activity:read_all,profile:read_all';
 
 export interface StravaTokens {
   access_token: string;
@@ -101,6 +101,41 @@ export async function getActivity(token: string, id: string): Promise<Record<str
   if (res.status === 404 || res.status === 403) return null;
   if (!res.ok) throw new Error(`Strava API error (${res.status})`);
   return (await res.json()) as Record<string, any>;
+}
+
+/** The profile values the app uses, from Strava's `/athlete`. */
+export interface StravaProfile {
+  weight_kg?: number;
+  ftp?: number;
+  full_name?: string;
+  city?: string;
+  country?: string;
+  avatar_url?: string;
+}
+
+const positive = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
+const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
+export function toStravaProfile(raw: Record<string, any>): StravaProfile {
+  const name = [text(raw.firstname), text(raw.lastname)].filter(Boolean).join(' ');
+  const out: StravaProfile = {
+    weight_kg: positive(raw.weight),
+    ftp: positive(raw.ftp),
+    full_name: name || undefined,
+    city: text(raw.city),
+    country: text(raw.country),
+    avatar_url: text(raw.profile_medium) ?? text(raw.profile),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as StravaProfile;
+}
+
+/** The athlete's profile, or null without the profile scope. */
+export async function getAthleteProfile(token: string): Promise<StravaProfile | null> {
+  const res = await stravaGet(token, '/athlete');
+  if (res.status === 403 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`Strava API error (${res.status})`);
+  return toStravaProfile((await res.json()) as Record<string, any>);
 }
 
 /** Revokes the app's access on Strava. Best effort: failures are ignored. */

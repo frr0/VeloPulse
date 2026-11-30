@@ -43,17 +43,27 @@ function requireSupabase() {
   return supabase;
 }
 
-function mapProfileToAthlete(profile: DbProfile | null, fallbackEmail?: string | null): Athlete {
+/**
+ * The athlete of the account: the profile row (filled from Intervals.icu),
+ * then what Strava shares for the values Intervals.icu does not have.
+ */
+function mapProfileToAthlete(
+  profile: DbProfile | null,
+  fallbackEmail?: string | null,
+  connections: ProviderConnection[] = []
+): Athlete {
+  const strava = connections.find((c) => c.provider === 'strava')?.athlete_profile ?? null;
+  const n = (v: unknown) => (v != null && Number(v) > 0 ? Number(v) : undefined);
   return {
     id: profile?.id || '0',
-    name: profile?.full_name || fallbackEmail?.split('@')[0] || 'Athlete',
-    profile_medium: profile?.avatar_url || undefined,
-    city: profile?.city || undefined,
-    country: profile?.country || undefined,
-    weight: profile?.weight_kg ?? undefined,
-    restingHR: profile?.resting_hr ?? undefined,
-    maxHR: profile?.max_hr ?? undefined,
-    ftp: profile?.ftp ?? undefined,
+    name: profile?.full_name || strava?.full_name || fallbackEmail?.split('@')[0] || 'Athlete',
+    profile_medium: profile?.avatar_url || strava?.avatar_url || undefined,
+    city: profile?.city || strava?.city || undefined,
+    country: profile?.country || strava?.country || undefined,
+    weight: n(profile?.weight_kg) ?? n(strava?.weight_kg),
+    restingHR: n(profile?.resting_hr),
+    maxHR: n(profile?.max_hr),
+    ftp: n(profile?.ftp) ?? n(strava?.ftp),
     vo2max: profile?.vo2max ?? undefined,
     sportSettings: Array.isArray(profile?.sport_settings)
       ? (profile?.sport_settings as SportSettings[])
@@ -62,7 +72,22 @@ function mapProfileToAthlete(profile: DbProfile | null, fallbackEmail?: string |
 }
 
 const PROVIDER_CONNECTION_COLUMNS =
-  'id,user_id,provider,status,external_athlete_id,api_key,last_synced_at,last_error,updated_at';
+  'id,user_id,provider,status,external_athlete_id,api_key,scope,last_synced_at,last_error,updated_at';
+
+/**
+ * The connections of a user, with the profile Strava shares. Explicit columns:
+ * OAuth tokens are not readable from the browser. Until the database has the
+ * `athlete_profile` column (migration 0007), the connections come without it.
+ */
+async function queryConnections(userId: string) {
+  const client = requireSupabase();
+  const res = await client
+    .from('provider_connections')
+    .select(`${PROVIDER_CONNECTION_COLUMNS},athlete_profile`)
+    .eq('user_id', userId);
+  if (!res.error) return res;
+  return client.from('provider_connections').select(PROVIDER_CONNECTION_COLUMNS).eq('user_id', userId);
+}
 
 /**
  * Activity columns read by the app. `raw_data` is never read whole: only the few
@@ -225,11 +250,7 @@ export async function loadUserBundle(
   const [profileRes, connectionsRes, activitiesRes, wellnessRes, eventsRes, powerCurveRes] =
     await Promise.all([
       client.from('profiles').select('*').eq('id', userId).maybeSingle(),
-      client
-        .from('provider_connections')
-        // Explicit columns: OAuth tokens are not readable from the browser.
-        .select(PROVIDER_CONNECTION_COLUMNS)
-        .eq('user_id', userId),
+      queryConnections(userId),
       // The same ride can be stored once per source and is merged on display.
       // Fitness (CTL/ATL) and the power curve come from their own tables, so they
       // do not depend on how many activities are loaded.
@@ -239,7 +260,8 @@ export async function loadUserBundle(
         .select(WELLNESS_COLUMNS)
         .eq('user_id', userId)
         .order('date', { ascending: false })
-        .limit(120),
+        // A year and a bit: the daily charts go back 180 days, and "All" further.
+        .limit(400),
       client
         .from('calendar_events')
         .select(CALENDAR_COLUMNS)
@@ -275,7 +297,7 @@ export async function loadUserBundle(
 
   return {
     profile,
-    athlete: mapProfileToAthlete(profile, userEmail),
+    athlete: mapProfileToAthlete(profile, userEmail, connections),
     connections,
     activities,
     activityRows: activityData.length,
@@ -341,11 +363,12 @@ export async function connectAndSyncIntervals(
     avatar_url: fetchedAthlete?.profile_medium || undefined,
     city: fetchedAthlete?.city || undefined,
     country: fetchedAthlete?.country || undefined,
-    ftp: fetchedAthlete?.ftp ? Math.round(fetchedAthlete.ftp) : undefined,
-    weight_kg: fetchedAthlete?.weight ?? undefined,
-    max_hr: fetchedAthlete?.maxHR ? Math.round(fetchedAthlete.maxHR) : undefined,
-    resting_hr: fetchedAthlete?.restingHR ? Math.round(fetchedAthlete.restingHR) : undefined,
-    vo2max: fetchedAthlete?.vo2max ?? undefined,
+    // null where Intervals.icu has no value: never an old value or a made-up one.
+    ftp: fetchedAthlete?.ftp ? Math.round(fetchedAthlete.ftp) : null,
+    weight_kg: fetchedAthlete?.weight ?? null,
+    max_hr: fetchedAthlete?.maxHR ? Math.round(fetchedAthlete.maxHR) : null,
+    resting_hr: fetchedAthlete?.restingHR ? Math.round(fetchedAthlete.restingHR) : null,
+    vo2max: fetchedAthlete?.vo2max ?? null,
     sport_settings: fetchedAthlete?.sportSettings ?? [],
   });
 

@@ -296,8 +296,13 @@ export const DataSourcesCard: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('Imports your activity summaries and routes. Disconnecting revokes access and deletes all Strava data.')}
+                {t('Imports your activity summaries and routes, and weight and FTP from your profile. Disconnecting revokes access and deletes all Strava data.')}
               </p>
+              {stravaConn && stravaConn.scope && !stravaConn.scope.split(',').includes('profile:read_all') && (
+                <p className="text-xs text-[#FC5200] mt-1">
+                  {t('To import weight and FTP too, disconnect and connect Strava again, and allow access to your profile.')}
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-2">

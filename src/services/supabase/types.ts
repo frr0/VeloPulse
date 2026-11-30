@@ -7,9 +7,20 @@ export interface ProviderConnection {
   status: 'connected' | 'disconnected' | 'error';
   external_athlete_id: string | null;
   api_key: string | null;
+  /** OAuth scopes granted (Strava). */
+  scope?: string | null;
   last_synced_at: string | null;
   last_error: string | null;
   updated_at: string;
+  /** Profile values Strava shares (weight, FTP, name, place, picture). */
+  athlete_profile?: {
+    weight_kg?: number;
+    ftp?: number;
+    full_name?: string;
+    city?: string;
+    country?: string;
+    avatar_url?: string;
+  } | null;
 }
 
 export interface DbProfile {

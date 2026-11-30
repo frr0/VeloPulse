@@ -346,3 +346,12 @@ describe('phone app OAuth', () => {
     expect((await preflight('https://evil.example')).status).toBe(403);
   });
 });
+
+describe('Strava profile', () => {
+  it('keeps weight, FTP, name, place and picture', async () => {
+    const { toStravaProfile } = await import('../strava/api');
+    expect(
+      toStravaProfile({ firstname: 'Ada', lastname: 'L', weight: 70.5, ftp: 0, city: 'Verona', country: '', profile_medium: 'https://x/p.jpg' })
+    ).toEqual({ weight_kg: 70.5, full_name: 'Ada L', city: 'Verona', avatar_url: 'https://x/p.jpg' });
+  });
+});

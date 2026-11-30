@@ -147,6 +147,9 @@ Steps:
 
 1. Apply `supabase/migrations/0002_protect_oauth_tokens.sql` (tokens become unreadable from the browser)
    and `supabase/migrations/0003_unique_strava_athlete.sql` (one Strava athlete per account).
+   `supabase/migrations/0007_profile_sources.sql` adds `athlete_profile` to the Strava connection
+   (weight and FTP from the `profile:read_all` scope, deleted with the connection) and removes the
+   made-up profile defaults (250 W, 75 kg, 190/55 bpm).
    Strava tokens are also encrypted (AES-256-GCM) by the Worker with `STRAVA_TOKEN_KEY`, which never
    reaches Supabase: the dashboard and database dumps only show `v1:…` ciphertext. Losing or rotating
    the key only means users have to press "Connect Strava" again.
