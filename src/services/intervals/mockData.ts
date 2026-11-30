@@ -175,6 +175,17 @@ export const MOCK_WELLNESS: Wellness[] = generateMockWellness();
 export const DEMO_OUTDOOR_POLYLINE =
   'sgmuGg{paAmGoRoC{RU{RzAkR~DuQpGuPpIsOzJmNvKmMbLkL~KsKvK{JhKkJzJyIlJmIfJ{H`JiHbJwGdJ}FjJeFnJiEpJsDlJaDbJsCrIqC~HwCbHkDfGeEhFgFpEoGzDsHlDsIfDkJjDoJxDgJlEiIdFwG`GwE|GgCvHq@jIf@xIvB|I`ExIrFpIrG`IvGnHbGxGxEdGxCtFjAhFGbF{AbFgDfFeFpFoGzFeHhGcHpGkG|GaF`HkDbHmB`Ho@|GFxGr@tGnArG|AvGtA~G~@nHZ`IOzI}@xJiBtKkCrLcDjMkD~MaDjNgCpN}AjNg@~MRlMrAvLvC|KrE`KjGjJzHtI`J`I`KnHzK`HrLpGhMzF`N~ExNzDxOhCxPlAzQD`SoA~SmDxTqGlUqJpUmMhU}OtT}QpSgSbRwSlPoSpNkRrLoPxJ_NhI_K~GuGdGkDvFaAvF^bGnBvGnDtH~EpIxFpJ`GnKzFfLhFxLnEhMnDpMrCxMrB|M|AbNhAhNx@pNl@|Nb@jOXtOJ~OEbP]~Oy@rO}AzNeCxMmDjLwEvJ}F|H_HdGwHpEeIfDoIjCiI`CaIhCqHdD}GpEiGhGwFhIkFhKeFdMeFtNoFrO_GvOqGdOkHxMcIrKyI|HoJtE{JhBcKAgKiBcK_EyJcGoJqHaJiIwIkIkIyHeI}G_IwF_IsE}HsDaI_D}H{C{HgDsHgEcHuFoGoHuFsJsEyLoD{NgCuPeBaRaA_Sc@iSMeS?qRDoQFePAwNKgMW}Ke@wJq@yIy@cI_AqHaAgHcA_HeAwGkAoGwA_GmBqFmCyE{DcEsFiDyHsCeKaCyMyBgP{BsRiCsTeDaVoEyVaGyV{H}U}JiT{L{QyN{NkPgKsQ';
 
+/** Earlier demo rides of the act_100 loop: how long ago, and how much slower than act_100. */
+export const DEMO_LOOP_REPEATS: { id: string; daysAgo: number; timeFactor: number }[] = [
+  { id: 'act_090', daysAgo: 9, timeFactor: 1.02 },
+  { id: 'act_089', daysAgo: 17, timeFactor: 1.05 },
+  { id: 'act_088', daysAgo: 26, timeFactor: 1.07 },
+  { id: 'act_087', daysAgo: 38, timeFactor: 1.08 },
+  { id: 'act_086', daysAgo: 52, timeFactor: 1.14 },
+  { id: 'act_085', daysAgo: 66, timeFactor: 1.12 },
+  { id: 'act_084', daysAgo: 80, timeFactor: 1.16 },
+];
+
 export const MOCK_ACTIVITIES: Activity[] = [
   // Sample outdoor ride of the demonstration account (RF-014). Distance,
   // elevation gain, average/max power and heart rate, average cadence and
@@ -344,6 +355,26 @@ export const MOCK_ACTIVITIES: Activity[] = [
     rpe: 8,
     description: 'Demanding ladder session right at threshold power. Heavy legs in the last 6 minute block.',
   },
+  // Earlier rides of the same loop, so a stretch saved on it in the demo has
+  // a history of passes. Their streams are the act_100 streams stretched in
+  // time (mockStreams.ts, DEMO_LOOP_REPEATS): slower weeks ago, faster lately.
+  ...DEMO_LOOP_REPEATS.map(({ id, daysAgo, timeFactor }) => ({
+    id,
+    name: 'Valpolicella Hills Loop',
+    type: 'Ride',
+    start_date_local: new Date(Date.now() - daysAgo * 86400 * 1000 - 3 * 3600 * 1000).toISOString(),
+    distance: 48750,
+    moving_time: Math.round(6540 * timeFactor),
+    elapsed_time: Math.round(6980 * timeFactor),
+    total_elevation_gain: 748,
+    average_speed: Math.round((7.45 / timeFactor) * 100) / 100,
+    average_heartrate: 148,
+    average_watts: Math.round(196 / timeFactor),
+    icu_training_load: Math.round(102 / timeFactor),
+    indoor: false,
+    start_latlng: [45.62058, 10.905] as [number, number],
+    map: { summary_polyline: DEMO_OUTDOOR_POLYLINE },
+  })),
 ];
 
 export const MOCK_CALENDAR_EVENTS: CalendarEvent[] = [

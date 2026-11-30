@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Activity, Wellness } from '../../types/intervals';
+import { Activity, CalendarEvent, Wellness } from '../../types/intervals';
 import {
   formatDistance,
   formatDuration,
@@ -43,12 +43,15 @@ interface DashboardViewProps {
   onNavigateTab: (tab: any) => void;
   onNavigateAnalytics?: (tab: AnalyticsTab) => void;
   onOpenBluetooth?: () => void;
+  /** Loads a planned session into the Studio (same path as the Plan page). */
+  onRideWorkout?: (event: CalendarEvent) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectActivity,
   onNavigateTab,
   onNavigateAnalytics,
+  onRideWorkout,
 }) => {
   const {
     isSupabaseMode,
@@ -524,7 +527,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <button
-            onClick={() => onNavigateTab('ride')}
+            onClick={() => (onRideWorkout ? onRideWorkout(todayEvent) : onNavigateTab('ride'))}
             className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#00E5A3]/10 hover:bg-[#00E5A3]/20 text-xs font-bold text-[#00E5A3] shrink-0 transition-all"
           >
             <Zap className="w-3.5 h-3.5 fill-current" />

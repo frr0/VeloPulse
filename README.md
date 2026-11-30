@@ -44,11 +44,11 @@ Italian: the IT / EN switch in the header changes the language with one click.
 <p align="center">
   <img src="docs/screenshots/mobile-today.jpg" width="23%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, then the daily biometrics" />
   &nbsp;
-  <img src="docs/screenshots/mobile-ride.jpg" width="23%" alt="Phone app - data-only ride cockpit with live power, cadence, heart rate and speed" />
+  <img src="docs/screenshots/mobile-stretch-select.jpg" width="23%" alt="Phone app - a stretch selected on the activity charts, named and ready to save" />
   &nbsp;
-  <img src="docs/screenshots/mobile-fitness.jpg" width="23%" alt="Phone app - Fitness and Form chart with CTL, ATL and TSB" />
+  <img src="docs/screenshots/mobile-stretch-history.jpg" width="23%" alt="Phone app - a saved stretch in Fitness with the time of every pass" />
   &nbsp;
-  <img src="docs/screenshots/mobile-activity-map.jpg" width="23%" alt="Phone app - activity detail with GPS map and summary metrics" />
+  <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="Phone app - workout library with power profiles, duration and TSS" />
 </p>
 
 ## Getting started
@@ -66,8 +66,8 @@ On Linux, Chrome needs Web Bluetooth enabled at `chrome://flags/#enable-web-blue
 
 ### Ride studio and smart trainer control
 
-Full-screen 3D road with a frameless HUD, automatic FTMS ERG control, 12 built-in workouts plus any
-Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
+Full-screen 3D road with a frameless HUD, automatic FTMS ERG control, 36 built-in workouts plus any
+Zwift `.zwo` file, a library of training plans, pedal-to-start, and a `.fit` export with a virtual GPS route.
 
 <details>
 <summary>All studio features</summary>
@@ -84,7 +84,7 @@ Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
   * **Smart Trainer (FTMS & Cycling Power)**: connects via Bluetooth FTMS (`0x1826`) or Cycling Power (`0x1818`). Live instantaneous power (W), 3-second smoothing, cadence (RPM), and hardware flywheel speed.
   * **Pedal-to-Start**: simply start pedaling on your trainer to launch the session automatically—no need to reach for the Start button. Stopping pedaling never auto-stops your workout; Pause, Resume, and Finish remain strictly manual.
   * **Dedicated Sensors & Simulator**: Bluetooth Cadence (`0x1816`), Heart Rate (`0x180D`), and a built-in **Virtual Simulator** for testing without hardware.
-* **12 Built-In Structured Workouts & Zwift `.zwo` Runner**:
+* **36 Built-In Structured Workouts & Zwift `.zwo` Runner**:
   * Redesigned **Workout Library** with category filters (*Recovery*, *Endurance*, *Sweet Spot*, *Threshold*, *VO2 Max*, *Sprint*, *Test*), live SVG power-profile sparklines, duration/TSS/IF badges, and drag-and-drop `.zwo` upload.
   * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
 * **Virtual GPS `.FIT` Export, Permanent Storage & Intervals.icu Upload**:
@@ -102,6 +102,31 @@ Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
 
 Every activity opens with its route map, synchronized power, heart rate, speed, cadence and altitude
 charts, zone histograms, W'bal and aerobic decoupling.
+
+### Saved stretches
+
+<p align="center">
+  <img src="docs/screenshots/web-stretch-select.jpg" alt="Activity page - a stretch selected on the charts, drawn in orange on the map, with a name to save it" width="49%" />
+  <img src="docs/screenshots/web-stretch-history.jpg" alt="Fitness - a saved stretch with the time of every pass by date" width="49%" />
+</p>
+
+Drag across any activity chart (on the phone: double-tap and drag) and the stretch turns orange on
+the map and the charts, with its power, heart rate and speed. Save it with a name: Veloberg looks for
+it in all your GPS rides and, at the bottom of Fitness, charts the time of every pass by date, with
+the best one highlighted.
+
+### Workout library and training plans
+
+<p align="center">
+  <img src="docs/screenshots/web-workout-library.jpg" alt="Workout library - category filters and cards with power profile, duration and estimated TSS" width="49%" />
+  <img src="docs/screenshots/web-training-plan.jpg" alt="Training plan - FTP Builder, 8 weeks, with every session day by day" width="49%" />
+</p>
+
+In **Plan**, *Add workout* and *Add training plan* open a library of 24 structured workouts (recovery,
+endurance, sweet spot, threshold, VO2 max, sprint, FTP tests) and 4 plans: Aerobic Base (4 weeks),
+Sweet Spot Build (6), FTP Builder (8) and VO2 Max Block (3). A workout goes on the day you pick, a
+plan from the Monday you pick; *Ride in Studio*, on Plan or on Today, loads its exact structure with
+ERG control. Sessions can be removed one by one or with the rest of their plan.
 
 <details>
 <summary>All activity features</summary>
@@ -150,7 +175,9 @@ click away from the studio.
   * Longitudinal tracking for VO2max, HRV ($rMSSD$), Resting Heart Rate, and Sleep Duration/Quality—displaying only recorded values with zero fabricated fallbacks.
 * **Calendar & Workout Planner**:
   * View scheduled workouts with planned TSS and targets.
-  * **"Ride in Studio"** button: instantly converts any scheduled workout into ERG intervals and loads it directly into the Smart Trainer HUD.
+  * Add workouts and whole training plans from the built-in library.
+  * **"Ride in Studio"** button (on Plan and on Today): loads the scheduled workout as ERG intervals directly into the Smart Trainer HUD.
+* **Zoom on every chart**: drag across any Fitness chart (double-tap and drag on the phone) to zoom on a period.
 
 </details>
 
