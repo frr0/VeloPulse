@@ -11,6 +11,7 @@
  */
 import { decryptToken, encryptToken, isEncrypted } from './crypto';
 import type { ConfiguredEnv } from './env';
+import { verifySupabaseJwt } from './jwt';
 
 export interface StravaConnection {
   user_id: string;
@@ -83,7 +84,17 @@ export class SupabaseAdmin {
     return res;
   }
 
-  /** Verifies a Supabase session JWT and returns the user id, or null. */
+  /**
+   * Like userIdFromJwt, but checks the signature here when it can, without a
+   * request to Supabase Auth. A token stays accepted until it expires even after
+   * sign-out, so use it only for reading the user's own data.
+   */
+  async userIdFromJwtForRead(jwt: string): Promise<string | null> {
+    const local = await verifySupabaseJwt(jwt, this.env.SUPABASE_URL);
+    return local === undefined ? this.userIdFromJwt(jwt) : local;
+  }
+
+  /** Verifies a Supabase session JWT with Supabase Auth and returns the user id, or null. */
   async userIdFromJwt(jwt: string): Promise<string | null> {
     const res = await fetch(`${this.env.SUPABASE_URL}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${jwt}`, apikey: this.env.SUPABASE_SERVICE_ROLE_KEY },
