@@ -1,0 +1,439 @@
+import { Bookmark, Check, ChevronDown, Loader2, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useApp } from '../context/AppContext';
+import { t } from '../i18n';
+import {
+  createSection,
+  deleteSection,
+  FoundEffort,
+  listSections,
+  SavedSection,
+  SearchContext,
+  searchEfforts,
+  SectionStore,
+  sportOf,
+} from '../services/savedSections';
+import type { Activity } from '../types/intervals';
+import { formatDateShort } from '../utils/formatters';
+import { LatLng, sectionShape } from '../utils/sectionMatching';
+import { useChartZoom, ZoomFrame } from './charts/ChartZoom';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './charts/ChartReadout';
+
+const ACCENT = '#FC5200';
+
+/** Stopwatch style: 9:05, or 1:02:30 past the hour. */
+export function formatLap(totalSecs: number): string {
+  const secs = Math.max(0, Math.round(totalSecs));
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+const formatKm = (metres: number, useImperial: boolean) =>
+  useImperial ? `${(metres / 1609.344).toFixed(2)} mi` : `${(metres / 1000).toFixed(2)} km`;
+
+const formatSpeed = (metres: number, secs: number, useImperial: boolean) => {
+  if (secs <= 0) return '--';
+  const kmh = (metres / secs) * 3.6;
+  return useImperial ? `${(kmh * 0.621371).toFixed(1)} mph` : `${kmh.toFixed(1)} km/h`;
+};
+
+/** With an account the sections follow the user to every device; otherwise they stay on this one. */
+function useSectionStore(): { store: SectionStore; search: SearchContext } {
+  const { isSupabaseMode, authUser, credentials } = useApp();
+  const withAccount = Boolean(isSupabaseMode && authUser && !credentials?.isDemo);
+  return useMemo(
+    () => ({
+      store: withAccount && authUser ? { kind: 'account', userId: authUser.id } : { kind: 'device' },
+      search: { credentials, withAccount },
+    }),
+    [withAccount, authUser, credentials]
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Under the charts of an activity: save the selected stretch
+// ---------------------------------------------------------------------------
+
+export const SaveSectionBar: React.FC<{
+  activity: Activity;
+  points: LatLng[];
+  useImperial?: boolean;
+}> = ({ activity, points, useImperial = false }) => {
+  const { store } = useSectionStore();
+  const shape = useMemo(() => sectionShape(points), [points]);
+  const [name, setName] = useState('');
+  const [state, setState] = useState<'idle' | 'naming' | 'saving' | 'saved' | 'error'>('idle');
+
+  // A new selection starts over.
+  useEffect(() => {
+    setState('idle');
+    setName('');
+  }, [points]);
+
+  if (shape.points.length < 2 || shape.distanceM < 100) return null;
+
+  const save = async () => {
+    setState('saving');
+    try {
+      await createSection(store, {
+        name: name.trim() || activity.name || t('Saved stretches'),
+        sport: sportOf(activity.type),
+        points: shape.points,
+        distanceM: shape.distanceM,
+        sourceActivityId: activity.id ?? null,
+      });
+      setState('saved');
+    } catch (err) {
+      console.warn('Could not save the section:', err);
+      setState('error');
+    }
+  };
+
+  if (state === 'saved') {
+    return (
+      <div className="flex items-center gap-2 text-xs text-[#00E5A3] font-semibold py-1">
+        <Check className="w-4 h-4" />
+        <span>{t('Saved. You find it in Fitness, at the bottom.')}</span>
+      </div>
+    );
+  }
+
+  if (state === 'idle') {
+    return (
+      <button
+        type="button"
+        onClick={() => setState('naming')}
+        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#FC5200]/40 text-[#FC5200] hover:bg-[#FC5200]/10 text-xs font-bold transition-colors"
+      >
+        <Bookmark className="w-3.5 h-3.5" />
+        <span>{t('Save this stretch')}</span>
+        <span className="font-mono text-[11px] text-[#FC5200]/80">{formatKm(shape.distanceM, useImperial)}</span>
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+      className="flex items-center gap-2 flex-wrap"
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        maxLength={120}
+        placeholder={t('Name, e.g. Climb to the church')}
+        className="flex-1 min-w-[180px] bg-[#11131b] border border-white/10 focus:border-[#FC5200]/60 outline-none rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-slate-500"
+      />
+      <button
+        type="submit"
+        disabled={state === 'saving'}
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FC5200] hover:bg-[#ff6a1f] text-black text-xs font-bold disabled:opacity-60"
+      >
+        {state === 'saving' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+        <span>{t('Save')}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setState('idle')}
+        className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-400 hover:text-white"
+      >
+        {t('Cancel')}
+      </button>
+      {state === 'error' && (
+        <span className="basis-full text-[11px] text-red-400">{t('Could not save. Try again later.')}</span>
+      )}
+    </form>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Fitness page: the saved stretches and the time of every pass
+// ---------------------------------------------------------------------------
+
+export const SavedSectionsPanel: React.FC = () => {
+  const { activities, useImperial } = useApp();
+  const { store, search } = useSectionStore();
+  const [sections, setSections] = useState<SavedSection[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listSections(store)
+      .then((list) => !cancelled && setSections(list))
+      .catch((err) => {
+        console.warn('Could not load the saved sections:', err);
+        if (!cancelled) {
+          setSections([]);
+          setLoadError(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [store]);
+
+  const remove = useCallback(
+    async (id: string) => {
+      setConfirmDelete(null);
+      try {
+        await deleteSection(store, id);
+        setSections((prev) => (prev ? prev.filter((s) => s.id !== id) : prev));
+        setOpenId((prev) => (prev === id ? null : prev));
+      } catch (err) {
+        console.warn('Could not delete the section:', err);
+      }
+    },
+    [store]
+  );
+
+  return (
+    <div className="py-5 border-t border-white/10">
+      <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200] mb-1">
+        {t('Saved stretches')}
+      </h4>
+      <p className="text-xs text-[#989dab] mb-4">
+        {t('Select a stretch on the charts of an activity and save it: here you see the time of every pass.')}
+      </p>
+
+      {sections === null ? (
+        <div className="flex items-center gap-2 text-xs text-slate-400">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <span>{t('Loading...')}</span>
+        </div>
+      ) : loadError ? (
+        <p className="text-xs text-red-400">{t('Could not load the saved stretches.')}</p>
+      ) : sections.length === 0 ? (
+        <p className="text-xs text-slate-500">{t('No saved stretches yet.')}</p>
+      ) : (
+        <div className="border-t border-white/10">
+          {sections.map((section) => {
+            const isOpen = openId === section.id;
+            return (
+              <div key={section.id} className="border-b border-white/10">
+                <div className="flex items-center gap-3 py-3">
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(isOpen ? null : section.id)}
+                    className="flex-1 min-w-0 flex items-center justify-between gap-3 text-left group"
+                    aria-expanded={isOpen}
+                  >
+                    <div className="min-w-0 pl-3 border-l-2" style={{ borderLeftColor: `${ACCENT}99` }}>
+                      <span className="block text-sm font-bold text-white truncate group-hover:text-[#FC5200] transition-colors">
+                        {section.name}
+                      </span>
+                      <span className="block text-[11px] font-mono text-[#989dab]">
+                        {formatKm(section.distanceM, useImperial)} · {t('saved')} {formatDateShort(section.createdAt)}
+                      </span>
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 transition-transform ${
+                        isOpen ? 'rotate-180 text-[#FC5200]' : 'text-slate-500'
+                      }`}
+                    />
+                  </button>
+                  {confirmDelete === section.id ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void remove(section.id)}
+                        className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 text-[11px] font-bold"
+                      >
+                        {t('Delete')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(null)}
+                        className="px-2 py-1 text-[11px] font-semibold text-slate-400"
+                      >
+                        {t('Cancel')}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(section.id)}
+                      title={t('Delete')}
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+                {isOpen && (
+                  <SectionHistory section={section} activities={activities} search={search} useImperial={useImperial} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface EffortRow {
+  ts: number;
+  durationSecs: number;
+  effort: FoundEffort;
+}
+
+const SectionHistory: React.FC<{
+  section: SavedSection;
+  activities: Activity[];
+  search: SearchContext;
+  useImperial: boolean;
+}> = ({ section, activities, search, useImperial }) => {
+  const [efforts, setEfforts] = useState<FoundEffort[]>([]);
+  const [progress, setProgress] = useState<{ checked: number; total: number } | null>(null);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setDone(false);
+    searchEfforts(
+      section,
+      activities,
+      search,
+      (found, checked, total) => {
+        setEfforts(found);
+        setProgress({ checked, total });
+      },
+      controller.signal
+    )
+      .catch((err) => console.warn('Could not search the passes:', err))
+      .finally(() => {
+        if (!controller.signal.aborted) setDone(true);
+      });
+    return () => controller.abort();
+  }, [section, activities, search]);
+
+  const rows = useMemo<EffortRow[]>(
+    () =>
+      efforts
+        .map((effort) => ({
+          ts: new Date(effort.activity.start_date_local).getTime() + effort.startSec * 1000,
+          durationSecs: effort.durationSecs,
+          effort,
+        }))
+        .filter((row) => Number.isFinite(row.ts))
+        .sort((a, b) => a.ts - b.ts),
+    [efforts]
+  );
+  const zoom = useChartZoom(rows, { numericX: { value: (row) => row.ts } });
+  const best = rows.length > 0 ? Math.min(...rows.map((r) => r.durationSecs)) : null;
+  const readout = useChartReadout<EffortRow>(rows[rows.length - 1] ?? null);
+  const point = readout.point;
+
+  const dateLabel = (ts: number) => formatDateShort(new Date(ts).toISOString());
+
+  return (
+    <div className="pb-5 pl-3 animate-fadeIn">
+      {!done && progress && (
+        <div className="flex items-center gap-2 text-[11px] text-slate-400 mb-3">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <span>
+            {t('Searching your activities')} {progress.checked}/{progress.total}
+          </span>
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        done && (
+          <p className="text-xs text-slate-500">
+            {t('No passes found. Only activities with a recorded GPS track can be checked.')}
+          </p>
+        )
+      ) : (
+        <>
+          <ChartReadout
+            className="mb-2"
+            label={point ? dateLabel(point.ts) : undefined}
+            items={
+              point
+                ? [
+                    { label: t('Time'), value: formatLap(point.durationSecs), color: ACCENT },
+                    { label: t('Speed'), value: formatSpeed(section.distanceM, point.durationSecs, useImperial) },
+                  ]
+                : []
+            }
+          />
+          <div className="h-48 sm:h-56">
+            <ZoomFrame zoom={zoom} className="w-full h-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={zoom.rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} {...readout.chartProps}>
+                <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <XAxis
+                  dataKey="ts"
+                  type="number"
+                  scale="time"
+                  domain={
+                    rows.length === 1
+                      ? [rows[0].ts - 86400000 * 3, rows[0].ts + 86400000 * 3]
+                      : zoom.xDomain ?? ['dataMin', 'dataMax']
+                  }
+                  tickFormatter={dateLabel}
+                  tick={{ fill: '#7d8291', fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                  minTickGap={24}
+                />
+                <YAxis
+                  dataKey="durationSecs"
+                  tickFormatter={formatLap}
+                  tick={{ fill: '#7d8291', fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={46}
+                  domain={['dataMin - 30', 'dataMax + 30']}
+                />
+                <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} />
+                <Line
+                  type="monotone"
+                  dataKey="durationSecs"
+                  stroke={ACCENT}
+                  strokeWidth={2}
+                  dot={{ r: 3.5, fill: ACCENT, strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: '#fff', stroke: ACCENT, strokeWidth: 2 }}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+            </ZoomFrame>
+          </div>
+
+          <div className="mt-3 flex flex-col">
+            {[...rows].reverse().map((row) => (
+              <div
+                key={`${row.effort.activity.id}-${row.effort.startSec}`}
+                className="flex items-center justify-between gap-3 py-1.5 border-b border-white/[0.05] last:border-0 text-xs"
+              >
+                <div className="min-w-0 flex items-center gap-3">
+                  <span className="font-mono text-[#989dab] shrink-0 w-14">{dateLabel(row.ts)}</span>
+                  <span className="text-slate-300 truncate">{row.effort.activity.name}</span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0 font-mono">
+                  <span className="text-[#989dab] hidden sm:inline">
+                    {formatSpeed(section.distanceM, row.durationSecs, useImperial)}
+                  </span>
+                  <span className={`font-bold ${row.durationSecs === best ? 'text-[#FC5200]' : 'text-white'}`}>
+                    {formatLap(row.durationSecs)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};

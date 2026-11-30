@@ -2,13 +2,17 @@ import {
   Activity as PulseIcon,
   Calendar,
   ChevronRight,
+  Clock,
   Droplet,
+  Flame,
   Footprints,
   Gauge,
   Heart,
   HeartPulse,
+  Mountain,
   Moon,
   Percent,
+  Route,
   Scale,
   TrendingUp,
   Wind,
@@ -25,7 +29,7 @@ import {
   getFormStatus,
 } from '../../utils/formatters';
 import { ActivityCard } from '../ActivityCard';
-import { MetricCard } from '../MetricCard';
+import { StatRow } from '../StatRow';
 import { RecoveryRing } from '../RecoveryRing';
 import { WeeklyLoadBar } from '../WeeklyLoadBar';
 import { AnalyticsTab } from './FitnessView';
@@ -228,15 +232,67 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       : null;
 
 
-  // All daily biometrics in one grid: on the phone it sits above the 7-day load.
+  // All daily biometrics, one thin row each.
+  const goAnalytics = (tab: AnalyticsTab) =>
+    onNavigateAnalytics ? onNavigateAnalytics(tab) : onNavigateTab('fitness');
+  const wellnessRows = [
+    {
+      key: 'sleep',
+      label: t('Sleep'),
+      value: latestWellness?.sleepSecs ? formatDuration(latestWellness.sleepSecs) : '--',
+      sub: latestWellness?.sleepScore
+        ? t('{n}% Sleep Score', { n: latestWellness.sleepScore })
+        : latestWellness?.sleepSecs
+        ? t('Recorded')
+        : t('No data'),
+      icon: <Moon className="w-4 h-4" />,
+      color: '#818CF8',
+      tab: 'sleep' as AnalyticsTab,
+    },
+    {
+      key: 'hrv',
+      label: t('HRV (rMSSD)'),
+      value: latestWellness?.hrv ? `${latestWellness.hrv}` : '--',
+      unit: latestWellness?.hrv ? 'ms' : undefined,
+      sub: latestWellness?.hrv ? t('Recorded rMSSD') : t('No data'),
+      icon: <Heart className="w-4 h-4" />,
+      color: '#00E5A3',
+      tab: 'hrv' as AnalyticsTab,
+    },
+    {
+      key: 'rhr',
+      label: t('Resting HR'),
+      value: rhrValue !== null ? `${rhrValue}` : '--',
+      unit: rhrValue !== null ? 'bpm' : undefined,
+      sub: rhrValue !== null ? t('Resting pulse') : t('No data'),
+      icon: <PulseIcon className="w-4 h-4" />,
+      color: '#00B4D8',
+      tab: 'resting_hr' as AnalyticsTab,
+    },
+    {
+      key: 'vo2',
+      label: t('VO2 Max'),
+      value: vo2Value !== null ? `${vo2Value}` : '--',
+      unit: vo2Value !== null ? 'ml/kg' : undefined,
+      sub: vo2Value !== null ? t('Recorded VO2 Max') : t('No data'),
+      icon: <TrendingUp className="w-4 h-4" />,
+      color: '#A855F7',
+      tab: 'vo2max' as AnalyticsTab,
+    },
+    ...extraBiometrics.map((item) => ({
+      ...item,
+      tab: (item.key === 'eftp' ? 'fitness' : item.key === 'sleepingHr' ? 'sleep' : 'body') as AnalyticsTab,
+    })),
+  ];
+
   const wellnessSection = (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className={`flex items-center justify-between gap-x-4 gap-y-1 flex-wrap ${isAndroidApp ? 'mb-6' : 'mb-5'}`}>
         <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
           {t('Daily Wellness & Biometrics')}
         </h4>
         <button
-          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('all') : onNavigateTab('fitness'))}
+          onClick={() => goAnalytics('all')}
           className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
         >
           <span>{t('All Biometrics & Graphs')}</span>
@@ -244,73 +300,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
-        <MetricCard
-          label={t('Sleep')}
-          value={
-            latestWellness?.sleepSecs
-              ? formatDuration(latestWellness.sleepSecs)
-              : '--'
-          }
-          subValue={
-            latestWellness?.sleepScore
-              ? t('{n}% Sleep Score', { n: latestWellness.sleepScore })
-              : latestWellness?.sleepSecs
-              ? t('Recorded')
-              : t('No data')
-          }
-          icon={<Moon className="w-4 h-4" />}
-          accentColor="#818CF8"
-          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('sleep') : onNavigateTab('fitness'))}
-        />
-
-        <MetricCard
-          label={t('HRV (rMSSD)')}
-          value={latestWellness?.hrv ? `${latestWellness.hrv}` : '--'}
-          unit={latestWellness?.hrv ? 'ms' : undefined}
-          subValue={latestWellness?.hrv ? t('Recorded rMSSD') : t('No data')}
-          icon={<Heart className="w-4 h-4" />}
-          accentColor="#00E5A3"
-          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('hrv') : onNavigateTab('fitness'))}
-        />
-
-        <MetricCard
-          label={t('Resting HR')}
-          value={rhrValue !== null ? rhrValue : '--'}
-          unit={rhrValue !== null ? 'bpm' : undefined}
-          subValue={rhrValue !== null ? t('Resting pulse') : t('No data')}
-          icon={<PulseIcon className="w-4 h-4" />}
-          accentColor="#00B4D8"
-          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('resting_hr') : onNavigateTab('fitness'))}
-        />
-
-        <MetricCard
-          label={t('VO2 Max')}
-          value={vo2Value !== null ? `${vo2Value}` : '--'}
-          unit={vo2Value !== null ? 'ml/kg' : undefined}
-          subValue={vo2Value !== null ? t('Recorded VO2 Max') : t('No data')}
-          icon={<TrendingUp className="w-4 h-4" />}
-          accentColor="#A855F7"
-          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('vo2max') : onNavigateTab('fitness'))}
-        />
-
-        {extraBiometrics.map((item) => (
-          <MetricCard
-            key={item.key}
-            label={item.label}
-            value={item.value}
-            unit={item.unit}
-            subValue={item.sub}
-            icon={item.icon}
-            accentColor={item.color}
-            onClick={() =>
-              onNavigateAnalytics
-                ? onNavigateAnalytics(item.key === 'eftp' ? 'fitness' : item.key === 'sleepingHr' ? 'sleep' : 'body')
-                : onNavigateTab('fitness')
-            }
+      <div className={isAndroidApp ? 'grid grid-cols-2 gap-x-4 gap-y-3' : 'flex flex-col gap-3'}>
+        {wellnessRows.map((row) => (
+          <StatRow
+            key={row.key}
+            label={row.label}
+            value={row.value}
+            unit={row.unit}
+            sub={row.sub}
+            icon={row.icon}
+            color={row.color}
+            layout={isAndroidApp ? 'stacked' : 'row'}
+            onClick={() => goAnalytics(row.tab)}
           />
         ))}
-
       </div>
     </div>
   );
@@ -530,125 +533,101 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {!isAndroidApp && wellnessSection}
-
-      {/* Last 30 Days Volume & Threshold Band (web only) */}
+      {/* Web: biometrics, 30-day volume and power bests side by side, one thin row per value. */}
       {!isAndroidApp && (
-      <section className="pt-8 border-t border-white/10">
-        <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-          <div className="flex items-center gap-3">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-              {t('Last 30 Days Volume')}
-            </h4>
-            {athlete?.ftp && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FC5200]/15 text-[#FC5200] font-mono">
-                {t('FTP')} {athlete.ftp} W{ftpWkg ? ` · ${ftpWkg} W/kg` : ''}
-              </span>
-            )}
-          </div>
-          <span className="text-xs text-[#989dab] font-mono">
-            {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
-          </span>
-        </div>
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-12 gap-y-10 items-start">
+        {wellnessSection}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
-          <div className="pl-4 border-l-2 border-[#00E5A3]/70">
-            <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              {t('Distance')}
-            </span>
-            <span className="text-2xl sm:text-3xl font-black font-mono text-white tabular-nums block leading-none">
-              {formatDistance(summary30d.distance, useImperial)}
-            </span>
-            <span className="text-xs text-[#989dab] mt-1.5 block">{t('30-day total')}</span>
-          </div>
-
-          <div className="pl-4 border-l-2 border-[#38BDF8]/70">
-            <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              {t('Moving Time')}
-            </span>
-            <span className="text-2xl sm:text-3xl font-black font-mono text-white tabular-nums block leading-none">
-              {formatDuration(summary30d.duration)}
-            </span>
-            <span className="text-xs text-[#989dab] mt-1.5 block">
-              ~{formatDuration(summary30d.avgWeeklySecs)} {t('/ week')}
-            </span>
-          </div>
-
-          <div className="pl-4 border-l-2 border-[#6DD58C]/70">
-            <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              {t('Elevation Gain')}
-            </span>
-            <span className="text-2xl sm:text-3xl font-black font-mono text-[#6DD58C] tabular-nums block leading-none">
-              {formatElevation(summary30d.elevation, useImperial)}
-            </span>
-            <span className="text-xs text-[#989dab] mt-1.5 block">{t('Climbed in 30d')}</span>
-          </div>
-
-          <div className="pl-4 border-l-2 border-[#FC5200]/70">
-            <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
-              {t('Training Load')}
-            </span>
-            <span className="text-2xl sm:text-3xl font-black font-mono text-[#FC5200] tabular-nums block leading-none">
-              {summary30d.load}
-            </span>
-            <span className="text-xs text-[#989dab] mt-1.5 block">{t('Total TSS')}</span>
-          </div>
-        </div>
-      </section>
-      )}
-
-      {/* Power Bests Strip (web only, when power curve data is available) */}
-      {!isAndroidApp && powerBests && (
-        <section className="pt-8 border-t border-white/10">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2.5">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200]">
-                {t('Power Bests')}
+        <div>
+          <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
+            <div className="flex items-center gap-3">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+                {t('Last 30 Days Volume')}
               </h4>
-              <span className="text-[11px] text-[#989dab]">{t(powerBests.label)}</span>
+              {athlete?.ftp && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FC5200]/15 text-[#FC5200] font-mono">
+                  {t('FTP')} {athlete.ftp} W{ftpWkg ? ` · ${ftpWkg} W/kg` : ''}
+                </span>
+              )}
             </div>
-            <button
-              onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('power') : onNavigateTab('fitness'))}
-              className="text-xs font-semibold text-[#989dab] hover:text-[#FC5200] transition-colors flex items-center gap-1"
-            >
-              <span>{t('Power Curve')}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+            <span className="text-xs text-[#989dab] font-mono">
+              {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-6">
-            {powerBests.items.map((item, idx) => (
-              <div
-                key={item.secs}
-                onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('power') : onNavigateTab('fitness'))}
-                className={`pl-3.5 border-l-2 cursor-pointer group transition-colors ${
-                  idx === powerBests.items.length - 1 ? 'col-span-2 sm:col-span-1' : ''
-                }`}
-                style={{ borderColor: `${item.color}99` }}
-              >
-                <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-widest block">
-                  {item.label}
-                </span>
-                <span className="text-2xl font-black font-mono text-white group-hover:text-[#00E5A3] transition-colors tabular-nums block mt-0.5">
-                  {item.reading ? (
-                    <>
-                      {item.reading.interpolated ? '~' : ''}
-                      {item.reading.watts}
-                      <span className="text-xs font-semibold text-slate-400 ml-1">W</span>
-                    </>
-                  ) : (
-                    '--'
-                  )}
-                </span>
-                <span className="text-[11px] font-semibold" style={{ color: item.color }}>
-                  {item.reading && item.reading.wkg !== null
-                    ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
-                    : '--'}
-                </span>
-              </div>
-            ))}
+          <div className="flex flex-col gap-3">
+            <StatRow
+              label={t('Distance')}
+              value={formatDistance(summary30d.distance, useImperial)}
+              sub={t('30-day total')}
+              icon={<Route className="w-4 h-4" />}
+              color="#00E5A3"
+            />
+            <StatRow
+              label={t('Moving Time')}
+              value={formatDuration(summary30d.duration)}
+              sub={`~${formatDuration(summary30d.avgWeeklySecs)} ${t('/ week')}`}
+              icon={<Clock className="w-4 h-4" />}
+              color="#38BDF8"
+            />
+            <StatRow
+              label={t('Elevation Gain')}
+              value={formatElevation(summary30d.elevation, useImperial)}
+              valueColor="#6DD58C"
+              sub={t('Climbed in 30d')}
+              icon={<Mountain className="w-4 h-4" />}
+              color="#6DD58C"
+            />
+            <StatRow
+              label={t('Training Load')}
+              value={summary30d.load}
+              valueColor="#FC5200"
+              sub={t('Total TSS')}
+              icon={<Flame className="w-4 h-4" />}
+              color="#FC5200"
+            />
           </div>
-        </section>
+        </div>
+
+        {powerBests && (
+          <div>
+            <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
+              <div className="flex items-center gap-2.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200]">
+                  {t('Power Bests')}
+                </h4>
+                <span className="text-[11px] text-[#989dab]">{t(powerBests.label)}</span>
+              </div>
+              <button
+                onClick={() => goAnalytics('power')}
+                className="text-xs font-semibold text-[#989dab] hover:text-[#FC5200] transition-colors flex items-center gap-1"
+              >
+                <span>{t('Power Curve')}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {powerBests.items.map((item) => (
+                <StatRow
+                  key={item.secs}
+                  label={item.label}
+                  value={item.reading ? `${item.reading.interpolated ? '~' : ''}${item.reading.watts}` : '--'}
+                  unit={item.reading ? 'W' : undefined}
+                  sub={
+                    item.reading && item.reading.wkg !== null
+                      ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
+                      : '--'
+                  }
+                  subColor={item.color}
+                  color={item.color}
+                  onClick={() => goAnalytics('power')}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
       )}
 
       {/* Recent Activities (Latest 5 Hairline Rows) */}

@@ -198,6 +198,11 @@ export interface CalendarEvent {
   load?: number;
   description?: string;
   completed?: boolean;
+  /** Set on workouts added from the Veloberg library: the workout to ride in the Studio. */
+  workout_id?: string;
+  /** Set when the workout belongs to a plan added from the library. */
+  plan_id?: string;
+  plan_name?: string;
 }
 
 export interface AuthCredentials {

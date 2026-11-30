@@ -13,6 +13,7 @@ import {
 import { getLang, getLocale, t } from '../../i18n';
 import { formatDateShort } from '../../utils/formatters';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, ReadoutItem, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 
 /** One day of a daily series. `value` is null on days without a recording. */
 export interface TrendRow {
@@ -82,6 +83,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const values = plotRows.map((r) => r.value).filter((v): v is number => v !== null);
   const latestRow = [...plotRows].reverse().find((r) => r.value !== null) ?? null;
   const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  const zoom = useChartZoom(plotRows, { band: kind === 'bar' });
   const { point, chartProps } = useChartReadout<PlotRow>(latestRow);
 
   const barColor = (v: number | null) =>
@@ -144,8 +146,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       <ChartReadout className="mb-2" label={point ? formatDateShort(point.id) : undefined} items={readoutItems} />
 
       <div className="w-full h-[200px] sm:h-[230px]">
+        <ZoomFrame zoom={zoom} className="w-full h-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={plotRows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
+          <ComposedChart data={zoom.rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
             <XAxis
               dataKey="id"
               tickFormatter={(v) => formatDateShort(v)}
@@ -208,6 +211,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             )}
           </ComposedChart>
         </ResponsiveContainer>
+        </ZoomFrame>
       </div>
       {reference && <p className="mt-2 text-[11px] text-[#7d8291]">{reference.label}</p>}
     </div>

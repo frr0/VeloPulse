@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { addPlanned, loadDevicePlanned, PlannedDraft, PlannedStore, removePlanned } from '../services/plannedWorkouts';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -86,6 +87,10 @@ interface AppContextType {
   hasOlderActivities: boolean;
   loadMoreActivities: () => Promise<void>;
   events: CalendarEvent[];
+  /** Adds workouts from the Veloberg library to the calendar. */
+  addPlannedWorkouts: (drafts: PlannedDraft[]) => Promise<void>;
+  /** Removes workouts that were added from the library. */
+  removePlannedWorkouts: (ids: string[]) => Promise<void>;
   powerCurve: PowerCurveData;
   isPowerCurveLoading: boolean;
   latestWellness: Wellness | null;
@@ -207,6 +212,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [wellness, setWellness] = useState<Wellness[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  // Library workouts kept on this device (demo, or no account).
+  const [devicePlanned, setDevicePlanned] = useState<CalendarEvent[]>([]);
   const [hasOlderActivities, setHasOlderActivities] = useState(false);
   // Database rows loaded so far: the offset of the next page.
   const activityRowsRef = useRef(0);
@@ -847,6 +854,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [activities]);
 
+  // Library workouts: in the account's calendar table, or on this device.
+  const withAccount = Boolean(isSupabaseMode && authUser && !credentials?.isDemo);
+  const plannedStore: PlannedStore = withAccount && authUser ? { kind: 'account', userId: authUser.id } : { kind: 'device' };
+  useEffect(() => {
+    setDevicePlanned(withAccount || !credentials ? [] : loadDevicePlanned());
+  }, [withAccount, credentials, authUser]);
+
+  const allEvents = useMemo(
+    () => (devicePlanned.length > 0 ? [...events, ...devicePlanned] : events),
+    [events, devicePlanned]
+  );
+
+  const addPlannedWorkouts = async (drafts: PlannedDraft[]) => {
+    const added = await addPlanned(plannedStore, drafts);
+    if (plannedStore.kind === 'account') setEvents((prev) => [...prev, ...added]);
+    else setDevicePlanned(loadDevicePlanned());
+  };
+
+  const removePlannedWorkouts = async (ids: string[]) => {
+    await removePlanned(plannedStore, ids);
+    const gone = new Set(ids);
+    if (plannedStore.kind === 'account') setEvents((prev) => prev.filter((ev) => !gone.has(String(ev.id))));
+    else setDevicePlanned(loadDevicePlanned());
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -859,7 +891,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activities,
         hasOlderActivities: Boolean(authUser) && hasOlderActivities,
         loadMoreActivities,
-        events,
+        events: allEvents,
+        addPlannedWorkouts,
+        removePlannedWorkouts,
         powerCurve,
         isPowerCurveLoading,
         latestWellness,

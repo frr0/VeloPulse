@@ -14,6 +14,8 @@ import {
   UserSettings,
 } from './types';
 import { convertCalendarEventToWorkout } from './utils/workoutConverter';
+import { findLibraryWorkout, workoutToZwo } from './services/workout/library';
+import { parseZwoWorkout } from './services/workout/zwoParser';
 import { getDefaultHrZones } from './utils/zones';
 import { sportSettingsToHrZones } from './services/intervals/api';
 import { isAndroid } from './utils/platform';
@@ -163,7 +165,11 @@ function MainApp() {
   };
 
   const handleRideCalendarWorkout = (event: CalendarEvent) => {
-    const converted = convertCalendarEventToWorkout(event, settings.ftp);
+    // A library workout rides its real structure; anything else is shaped from its name and length.
+    const fromLibrary = findLibraryWorkout(event.workout_id);
+    const converted = fromLibrary
+      ? parseZwoWorkout(workoutToZwo(fromLibrary), settings.ftp)
+      : convertCalendarEventToWorkout(event, settings.ftp);
     setActiveWorkoutFromCalendar(converted);
     setCurrentTab('ride');
   };

@@ -16,6 +16,7 @@ import { isAndroid } from '../../utils/platform';
 
 import { t } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface Vo2MaxChartProps {
   data: Wellness[];
   currentVo2Max?: number | null;
@@ -44,6 +45,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       vo2max: d.vo2max as number,
     }));
   }, [data, range]);
+  const zoom = useChartZoom(chartData);
   const readout = useChartReadout<{ id: string; vo2max: number }>(chartData[chartData.length - 1] ?? null);
 
 
@@ -196,9 +198,10 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {chartData.length > 0 ? (
+          <ZoomFrame zoom={zoom} className="w-full h-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
-              data={chartData}
+              data={zoom.rows}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
              {...readout.chartProps}>
               <defs>
@@ -248,6 +251,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
               />
             </AreaChart>
           </ResponsiveContainer>
+          </ZoomFrame>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <Award className="w-5 h-5 text-slate-500" />

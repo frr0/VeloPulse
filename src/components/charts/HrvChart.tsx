@@ -17,6 +17,7 @@ import { isAndroid } from '../../utils/platform';
 
 import { t, getLang } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface HrvChartProps {
   data: Wellness[];
 }
@@ -104,6 +105,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       hrvStatus: status,
     };
   }, [chartData, getLang()]);
+  const zoom = useChartZoom(chartData);
   const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(chartData[chartData.length - 1] ?? null);
 
 
@@ -263,9 +265,10 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {chartData.length > 0 ? (
+          <ZoomFrame zoom={zoom} className="w-full h-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
-              data={chartData}
+              data={zoom.rows}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
              {...readout.chartProps}>
               <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
@@ -318,6 +321,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
               />
             </ComposedChart>
           </ResponsiveContainer>
+          </ZoomFrame>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <Heart className="w-5 h-5 text-slate-500" />

@@ -21,6 +21,7 @@ import { isAndroid } from '../../utils/platform';
 
 import { t } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface PowerCurveChartProps {
   data: PowerCurveData;
   ftp: number | null;
@@ -175,6 +176,13 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
     activeMetric === 'watts' ? `${Math.round(value)}` : value.toFixed(1);
 
   const unitLabel = activeMetric === 'watts' ? 'W' : 'W/kg';
+  const zoom = useChartZoom(chartRows, {
+    numericX: { value: (row) => row.secs, domain: xDomain as [number, number], log: true },
+  });
+  const zoomTicks = useMemo(
+    () => (zoom.xDomain ? AXIS_TICKS.filter((tick) => tick >= zoom.xDomain![0] && tick <= zoom.xDomain![1]) : xTicks),
+    [zoom.xDomain, xTicks]
+  );
   const readout = useChartReadout<ChartRow>(
     chartRows.find((row) => row.secs === 1200) ?? chartRows[chartRows.length - 1] ?? null
   );
@@ -382,9 +390,10 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {hasChartData ? (
+          <ZoomFrame zoom={zoom} className="w-full h-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
-              data={chartRows}
+              data={zoom.rows}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
               {...readout.chartProps}
             >
@@ -405,8 +414,8 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
                 dataKey="secs"
                 type="number"
                 scale="log"
-                domain={xDomain}
-                ticks={xTicks}
+                domain={zoom.xDomain ?? xDomain}
+                ticks={zoomTicks}
                 tickFormatter={formatDurationLabel}
                 allowDataOverflow
                 stroke="#64748B"
@@ -469,6 +478,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
               )}
             </AreaChart>
           </ResponsiveContainer>
+          </ZoomFrame>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-2 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <AlertTriangle className="w-5 h-5 text-[#F59E0B]" />
