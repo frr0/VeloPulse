@@ -2,17 +2,25 @@ import {
   Activity as PulseIcon,
   Calendar,
   ChevronRight,
+  Droplet,
+  Footprints,
+  Gauge,
   Heart,
+  HeartPulse,
   Moon,
+  Percent,
+  Scale,
   TrendingUp,
+  Wind,
   Zap,
 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Activity } from '../../types/intervals';
+import { Activity, Wellness } from '../../types/intervals';
 import {
   formatDistance,
   formatDuration,
+  formatDateShort,
   formatElevation,
   getFormStatus,
 } from '../../utils/formatters';
@@ -44,6 +52,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     athlete,
     latestWellness,
     activities,
+    wellness,
     events,
     recoveryScore,
     powerCurve,
@@ -115,6 +124,72 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return items.some((i) => i.reading !== null) ? { label: series.label, items } : null;
   }, [powerCurve, getLang()]);
 
+  // Further daily biometrics: each one is the latest value recorded in the last
+  // two weeks, since devices sync them on different days. Missing ones are left out.
+  const extraBiometrics = useMemo(() => {
+    const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+    const days = [...wellness]
+      .filter((w) => {
+        const ts = new Date(w.id).getTime();
+        return Number.isFinite(ts) && ts >= cutoff;
+      })
+      .sort((a, b) => (a.id < b.id ? 1 : -1));
+    const latest = <T,>(pick: (w: Wellness) => T | null | undefined) => {
+      for (const day of days) {
+        const value = pick(day);
+        if (value !== null && value !== undefined && (typeof value !== 'number' || value > 0)) {
+          return { value, day: day.id };
+        }
+      }
+      return null;
+    };
+    const when = (day: string) => (day === todayStr ? t('Today') : formatDateShort(day));
+
+    const items: {
+      key: string;
+      label: string;
+      value: string;
+      unit?: string;
+      sub: string;
+      icon: React.ReactNode;
+      color: string;
+    }[] = [];
+
+    const weight = latest((w) => w.weight);
+    if (weight) {
+      items.push({ key: 'weight', label: t('Weight'), value: weight.value.toFixed(1), unit: 'kg', sub: when(weight.day), icon: <Scale className="w-4 h-4" />, color: '#F59E0B' });
+    }
+    const bodyFat = latest((w) => w.bodyFat);
+    if (bodyFat) {
+      items.push({ key: 'bodyFat', label: t('Body fat'), value: bodyFat.value.toFixed(1), unit: '%', sub: when(bodyFat.day), icon: <Percent className="w-4 h-4" />, color: '#FB923C' });
+    }
+    const spO2 = latest((w) => w.spO2);
+    if (spO2) {
+      items.push({ key: 'spO2', label: t('SpO2'), value: `${Math.round(spO2.value)}`, unit: '%', sub: when(spO2.day), icon: <Droplet className="w-4 h-4" />, color: '#F43F5E' });
+    }
+    const respiration = latest((w) => w.respiration);
+    if (respiration) {
+      items.push({ key: 'respiration', label: t('Respiration'), value: respiration.value.toFixed(1), unit: t('br/min'), sub: when(respiration.day), icon: <Wind className="w-4 h-4" />, color: '#2DD4BF' });
+    }
+    const pressure = latest((w) => (w.systolic && w.diastolic ? `${w.systolic}/${w.diastolic}` : null));
+    if (pressure) {
+      items.push({ key: 'pressure', label: t('Blood pressure'), value: pressure.value, unit: 'mmHg', sub: when(pressure.day), icon: <Gauge className="w-4 h-4" />, color: '#E879F9' });
+    }
+    const sleepingHr = latest((w) => w.avgSleepingHR);
+    if (sleepingHr) {
+      items.push({ key: 'sleepingHr', label: t('Sleeping HR'), value: `${Math.round(sleepingHr.value)}`, unit: 'bpm', sub: when(sleepingHr.day), icon: <HeartPulse className="w-4 h-4" />, color: '#60A5FA' });
+    }
+    const steps = latest((w) => w.steps);
+    if (steps) {
+      items.push({ key: 'steps', label: t('Steps'), value: Math.round(steps.value).toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-US'), sub: when(steps.day), icon: <Footprints className="w-4 h-4" />, color: '#00E5A3' });
+    }
+    const eftp = latest((w) => w.sportInfo?.find((info) => info.type === 'Ride')?.eftp);
+    if (eftp) {
+      items.push({ key: 'eftp', label: t('eFTP'), value: `${Math.round(eftp.value)}`, unit: 'W', sub: when(eftp.day), icon: <Zap className="w-4 h-4" />, color: '#FC5200' });
+    }
+    return items;
+  }, [wellness, todayStr, getLang()]);
+
   const isAndroidApp = isAndroid();
 
   // Fitness, fatigue and form, shared by the phone column and the web row.
@@ -157,6 +232,76 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       ? (athlete.ftp / athlete.weight).toFixed(2)
       : null;
 
+
+  // Sleep, HRV, resting HR and VO2 max: on the phone they sit above the 7-day load.
+  const wellnessSection = (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+          {t('Daily Wellness & Biometrics')}
+        </h4>
+        <button
+          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('all') : onNavigateTab('fitness'))}
+          className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
+        >
+          <span>{t('All Biometrics & Graphs')}</span>
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
+        <MetricCard
+          label={t('Sleep')}
+          value={
+            latestWellness?.sleepSecs
+              ? formatDuration(latestWellness.sleepSecs)
+              : '--'
+          }
+          subValue={
+            latestWellness?.sleepScore
+              ? t('{n}% Sleep Score', { n: latestWellness.sleepScore })
+              : latestWellness?.sleepSecs
+              ? t('Recorded')
+              : t('No data')
+          }
+          icon={<Moon className="w-4 h-4" />}
+          accentColor="#818CF8"
+          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('sleep') : onNavigateTab('fitness'))}
+        />
+
+        <MetricCard
+          label={t('HRV (rMSSD)')}
+          value={latestWellness?.hrv ? `${latestWellness.hrv}` : '--'}
+          unit={latestWellness?.hrv ? 'ms' : undefined}
+          subValue={latestWellness?.hrv ? t('Recorded rMSSD') : t('No data')}
+          icon={<Heart className="w-4 h-4" />}
+          accentColor="#00E5A3"
+          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('hrv') : onNavigateTab('fitness'))}
+        />
+
+        <MetricCard
+          label={t('Resting HR')}
+          value={rhrValue !== null ? rhrValue : '--'}
+          unit={rhrValue !== null ? 'bpm' : undefined}
+          subValue={rhrValue !== null ? t('Resting pulse') : t('No data')}
+          icon={<PulseIcon className="w-4 h-4" />}
+          accentColor="#00B4D8"
+          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('resting_hr') : onNavigateTab('fitness'))}
+        />
+
+        <MetricCard
+          label={t('VO2 Max')}
+          value={vo2Value !== null ? `${vo2Value}` : '--'}
+          unit={vo2Value !== null ? 'ml/kg' : undefined}
+          subValue={vo2Value !== null ? t('Recorded VO2 Max') : t('No data')}
+          icon={<TrendingUp className="w-4 h-4" />}
+          accentColor="#A855F7"
+          onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('vo2max') : onNavigateTab('fitness'))}
+        />
+
+      </div>
+    </div>
+  );
 
   return (
     <div className={`${isAndroidApp ? 'space-y-8' : 'space-y-10'} animate-fadeIn`}>
@@ -202,14 +347,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* Phone: a smaller ring on the left, the three load numbers stacked on the right. */}
           <div className="flex items-center gap-5">
-            <div className="shrink-0">
+            <div className="shrink-0 pl-2">
               <RecoveryRing score={recoveryScore} size={156} strokeWidth={11} />
             </div>
             <div className="flex-1 min-w-0 flex flex-col gap-3.5">
               {fitnessTriplet.map((item) => (
                 <div
                   key={item.key}
-                  className="pl-3 border-l-2 flex items-baseline justify-between gap-2"
+                  className="pl-4 pr-3 border-l-2 flex items-baseline justify-between gap-2"
                   style={{ borderLeftColor: item.border }}
                 >
                   <div className="min-w-0">
@@ -243,8 +388,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ? t('Moderate readiness. Stick to aerobic baseline workouts or sweetspot.')
               : t('Elevated physiological fatigue. Prioritize sleep, nutrition, and active recovery.')}
           </p>
-
-          <WeeklyLoadBar activities={activities} />
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-10 border-b border-white/10">
@@ -334,6 +477,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
+      {isAndroidApp && (
+        <>
+          {wellnessSection}
+          <WeeklyLoadBar activities={activities} />
+        </>
+      )}
+
       {/* Today's Planned Workout Strip (editorial hairline style) */}
       {todayEvent && (
         <div className="pl-4 border-l-2 border-[#00E5A3] py-2 pb-8 border-b border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -372,72 +522,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {/* Daily Wellness Biometrics Grid (editorial borderless blocks) */}
-      <div>
-        <div className="flex items-center justify-between mb-6">
-          <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-            {t('Daily Wellness & Biometrics')}
-          </h4>
-          <button
-            onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('all') : onNavigateTab('fitness'))}
-            className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
-          >
-            <span>{t('All Biometrics & Graphs')}</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
-          <MetricCard
-            label={t('Sleep')}
-            value={
-              latestWellness?.sleepSecs
-                ? formatDuration(latestWellness.sleepSecs)
-                : '--'
-            }
-            subValue={
-              latestWellness?.sleepScore
-                ? t('{n}% Sleep Score', { n: latestWellness.sleepScore })
-                : latestWellness?.sleepSecs
-                ? t('Recorded')
-                : t('No data')
-            }
-            icon={<Moon className="w-4 h-4" />}
-            accentColor="#818CF8"
-            onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('sleep') : onNavigateTab('fitness'))}
-          />
-
-          <MetricCard
-            label={t('HRV (rMSSD)')}
-            value={latestWellness?.hrv ? `${latestWellness.hrv}` : '--'}
-            unit={latestWellness?.hrv ? 'ms' : undefined}
-            subValue={latestWellness?.hrv ? t('Recorded rMSSD') : t('No data')}
-            icon={<Heart className="w-4 h-4" />}
-            accentColor="#00E5A3"
-            onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('hrv') : onNavigateTab('fitness'))}
-          />
-
-          <MetricCard
-            label={t('Resting HR')}
-            value={rhrValue !== null ? rhrValue : '--'}
-            unit={rhrValue !== null ? 'bpm' : undefined}
-            subValue={rhrValue !== null ? t('Resting pulse') : t('No data')}
-            icon={<PulseIcon className="w-4 h-4" />}
-            accentColor="#00B4D8"
-            onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('resting_hr') : onNavigateTab('fitness'))}
-          />
-
-          <MetricCard
-            label={t('VO2 Max')}
-            value={vo2Value !== null ? `${vo2Value}` : '--'}
-            unit={vo2Value !== null ? 'ml/kg' : undefined}
-            subValue={vo2Value !== null ? t('Recorded VO2 Max') : t('No data')}
-            icon={<TrendingUp className="w-4 h-4" />}
-            accentColor="#A855F7"
-            onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('vo2max') : onNavigateTab('fitness'))}
-          />
-        </div>
-      </div>
+      {!isAndroidApp && wellnessSection}
 
       {/* Last 30 Days Volume & Threshold Band (web only) */}
       {!isAndroidApp && (
@@ -553,6 +638,42 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     : '--'}
                 </span>
               </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Further biometrics, only the ones recorded in the last two weeks */}
+      {extraBiometrics.length > 0 && (
+        <section className="pt-8 border-t border-white/10">
+          <div className="flex items-center justify-between mb-6">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+              {t('More Biometrics')}
+            </h4>
+            <button
+              onClick={() => (onNavigateAnalytics ? onNavigateAnalytics('body') : onNavigateTab('fitness'))}
+              className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
+            >
+              <span>{t('Trends')}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
+            {extraBiometrics.map((item) => (
+              <MetricCard
+                key={item.key}
+                label={item.label}
+                value={item.value}
+                unit={item.unit}
+                subValue={item.sub}
+                icon={item.icon}
+                accentColor={item.color}
+                onClick={() =>
+                  onNavigateAnalytics
+                    ? onNavigateAnalytics(item.key === 'eftp' ? 'fitness' : item.key === 'sleepingHr' ? 'sleep' : 'body')
+                    : onNavigateTab('fitness')
+                }
+              />
             ))}
           </div>
         </section>
