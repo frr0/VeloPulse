@@ -9,7 +9,6 @@ import {
   Heart,
   Info,
   Layers,
-  ListOrdered,
   Moon,
   TrendingUp,
   Trophy,
@@ -18,7 +17,7 @@ import {
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Activity as ActivityItem } from '../../types/intervals';
-import { formatDateShort, formatDuration, getFormStatus } from '../../utils/formatters';
+import { getFormStatus } from '../../utils/formatters';
 import { FitnessChart } from '../FitnessChart';
 import { SavedSectionsPanel, SectionFocus } from '../SavedSections';
 import { StatStrip } from '../StatStrip';
@@ -43,19 +42,22 @@ export type AnalyticsTab =
   | 'sleep'
   | 'vo2max'
   | 'body'
-  | 'log'
   | 'records'
   | 'stretches';
 
-type SectionId = Exclude<AnalyticsTab, 'all'>;
+/** The three parts of the page: the charts (with their filter), the records, the saved stretches. */
+type FitnessPart = 'charts' | 'records' | 'stretches';
+type SectionId = Exclude<AnalyticsTab, 'all' | 'records' | 'stretches'>;
 
 const FILTER_KEY = 'velopulse_fitness_filter';
+const PART_KEY = 'velopulse_fitness_part';
 
+/** null: every chart; an empty list: none. */
 function loadFilter(): SectionId[] | null {
   try {
     const raw = localStorage.getItem(FILTER_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) && parsed.length > 0 ? (parsed as SectionId[]) : null;
+    return Array.isArray(parsed) ? (parsed as SectionId[]) : null;
   } catch {
     return null;
   }
@@ -67,6 +69,15 @@ function saveFilter(filter: SectionId[] | null) {
     else localStorage.removeItem(FILTER_KEY);
   } catch {
     // storage unavailable: the filter just lasts for this visit
+  }
+}
+
+function loadPart(): FitnessPart {
+  try {
+    const raw = localStorage.getItem(PART_KEY);
+    return raw === 'records' || raw === 'stretches' ? raw : 'charts';
+  } catch {
+    return 'charts';
   }
 }
 
@@ -113,15 +124,24 @@ interface FitnessViewProps {
 
 export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelectActivity }) => {
   const { wellness, athlete, powerCurve, isPowerCurveLoading } = useApp();
-  // null: every block is shown.
+  const focusPart: FitnessPart | null =
+    focus === 'records' || focus === 'stretches' ? focus : focus ? 'charts' : null;
+  const [view, setView] = useState<FitnessPart>(() => focusPart ?? loadPart());
+  // null: every chart is shown; an empty list: none.
   const [filter, setFilter] = useState<SectionId[] | null>(() =>
-    focus && focus !== 'all' ? [focus] : focus === 'all' ? null : loadFilter()
+    focusPart === 'charts' && focus !== 'all' ? [focus as SectionId] : focus === 'all' ? null : loadFilter()
   );
-  const [isWellnessHistoryOpen, setIsWellnessHistoryOpen] = useState(false);
 
   useEffect(() => {
     saveFilter(filter);
   }, [filter]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(PART_KEY, view);
+    } catch {
+      // storage unavailable
+    }
+  }, [view]);
 
   useEffect(() => {
     if (focus) window.scrollTo({ top: 0 });
@@ -160,25 +180,31 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
     ...(showBody
       ? [{ id: 'body' as const, label: t('Activity & Body'), icon: Footprints, color: '#00E5A3' }]
       : []),
-    { id: 'log', label: t('Wellness log'), icon: ListOrdered, color: '#94A3B8' },
-    { id: 'records', label: t('Records'), icon: Trophy, color: '#F59E0B' },
-    { id: 'stretches', label: t('Saved stretches'), icon: Bookmark, color: '#FC5200' },
   ];
 
   // A remembered filter may name a block that is not there any more (no body data).
   const available = sections.map((s) => s.id);
   const activeFilter = filter ? filter.filter((id) => available.includes(id)) : null;
-  const isAll = !activeFilter || activeFilter.length === 0;
-  const shows = (id: SectionId) => isAll || activeFilter!.includes(id);
+  const isAll = !activeFilter || activeFilter.length === available.length;
+  const isNone = !isAll && activeFilter!.length === 0;
+  const shows = (id: SectionId) => view === 'charts' && (isAll || activeFilter!.includes(id));
+  const ticked = (id: SectionId) => isAll || activeFilter!.includes(id);
 
-  // Ticking a box adds or removes a block; "Only" keeps just that one.
+  // Ticking a box adds or removes a chart; "Only" keeps just that one; "All charts" ticks or clears all.
   const toggle = (id: SectionId) => {
     setFilter(() => {
       const current = isAll ? available : activeFilter!;
       const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
-      return next.length === 0 || next.length === available.length ? null : next;
+      return next.length === available.length ? null : next;
     });
   };
+  const toggleAll = () => setFilter(isAll ? [] : null);
+
+  const parts: { id: FitnessPart; label: string; icon: React.ElementType; color: string }[] = [
+    { id: 'charts', label: t('Charts'), icon: TrendingUp, color: '#00E5A3' },
+    { id: 'records', label: t('Records'), icon: Trophy, color: '#F59E0B' },
+    { id: 'stretches', label: t('Stretches'), icon: Bookmark, color: '#FC5200' },
+  ];
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -198,9 +224,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
     };
   }, [menuOpen]);
 
-  const shown = sections.filter((s) => shows(s.id));
+  const shown = sections.filter((s) => ticked(s.id));
   const filterLabel = isAll
     ? t('All charts')
+    : isNone
+    ? t('No charts')
     : shown.length === 1
     ? shown[0].label
     : t('{n} of {total} shown', { n: shown.length, total: sections.length });
@@ -212,6 +240,32 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
       {/* Filter: every block is on the page; the menu narrows it down. */}
       <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 bg-[#090a0e]/90 backdrop-blur-md border-b border-white/10">
         <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center shrink-0 p-0.5 rounded-full border border-white/10 bg-[#11131b]" role="tablist">
+            {parts.map((part) => {
+              const Icon = part.icon;
+              const active = view === part.id;
+              return (
+                <button
+                  key={part.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setView(part.id);
+                    setMenuOpen(false);
+                  }}
+                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
+                    active ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" style={{ color: active ? part.color : undefined }} />
+                  <span>{part.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {view === 'charts' && (
           <div ref={menuRef} className="relative min-w-0">
             <button
               type="button"
@@ -226,21 +280,14 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                 className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${menuOpen ? 'rotate-180' : ''}`}
               />
             </button>
-            {!isAll && (
-              <button
-                type="button"
-                onClick={() => setFilter(null)}
-                className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-[11px] font-bold text-slate-400 hover:text-white whitespace-nowrap"
-              >
-                {t('Show all')}
-              </button>
-            )}
 
             {menuOpen && (
-              <div className="absolute left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#11131b] shadow-2xl shadow-black/60 p-1.5 animate-fadeIn">
+              <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#11131b] shadow-2xl shadow-black/60 p-1.5 animate-fadeIn">
                 <button
                   type="button"
-                  onClick={() => setFilter(null)}
+                  role="menuitemcheckbox"
+                  aria-checked={isAll}
+                  onClick={toggleAll}
                   className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs font-bold hover:bg-white/[0.05]"
                 >
                   <span
@@ -256,7 +303,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                 <div className="my-1 border-t border-white/10" />
                 {sections.map((section) => {
                   const Icon = section.icon;
-                  const on = shows(section.id);
+                  const on = ticked(section.id);
                   return (
                     <div key={section.id} className="flex items-center rounded-xl hover:bg-white/[0.05] group">
                       <button
@@ -293,7 +340,9 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
               </div>
             )}
           </div>
-          <p className="hidden sm:block text-[11px] text-slate-500 text-right">
+          )}
+          </div>
+          <p className={`hidden ${view === 'charts' ? 'lg:block' : ''} text-[11px] text-slate-500 text-right`}>
             {isMobile()
               ? t('Double-tap and drag on any chart to zoom a segment')
               : t('Click & drag on any chart to zoom a segment')}
@@ -562,85 +611,15 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
         </section>
       )}
 
-      {shows('log') && (
-        <div className="py-5 border-t border-white/10">
-          <button
-            type="button"
-            onClick={() => setIsWellnessHistoryOpen((prev) => !prev)}
-            className="w-full flex items-center justify-between text-left group transition-colors"
-            aria-expanded={isWellnessHistoryOpen}
-          >
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 group-hover:text-white transition-colors">
-              {t('Daily Wellness & Biometrics Log History (')}{sortedWellness.length} {t('records)')}
-            </h4>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-[#00E5A3] transition-colors">
-              <span className="hidden sm:inline">{isWellnessHistoryOpen ? t('Collapse') : t('Expand')}</span>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${
-                  isWellnessHistoryOpen ? 'rotate-180 text-[#00E5A3]' : 'text-slate-400'
-                }`}
-              />
-            </div>
-          </button>
-
-          {isWellnessHistoryOpen && (
-            <div className="mt-4 pt-3 border-t border-white/10 overflow-x-auto animate-fadeIn">
-              <table className="w-full text-xs text-left">
-                <thead className="text-slate-400 uppercase text-[10px] font-bold border-b border-white/10">
-                  <tr>
-                    <th className="py-2.5 px-3">{t('Date')}</th>
-                    <th className="py-2.5 px-3">{t('Fitness (CTL)')}</th>
-                    <th className="py-2.5 px-3">{t('Fatigue (ATL)')}</th>
-                    <th className="py-2.5 px-3">{t('Form (TSB)')}</th>
-                    <th className="py-2.5 px-3">{t('HRV')}</th>
-                    <th className="py-2.5 px-3">{t('Sleep')}</th>
-                    <th className="py-2.5 px-3">{t('Sleep Score')}</th>
-                    <th className="py-2.5 px-3">{t('Rest HR')}</th>
-                    <th className="py-2.5 px-3">{t('VO2 Max')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06]">
-                  {sortedWellness.slice(0, 15).map((w) => {
-                    const itemTsb = w.tsb ?? (w.ctl && w.atl ? w.ctl - w.atl : 0);
-                    const st = getFormStatus(itemTsb);
-                    return (
-                      <tr key={w.id} className="hover:bg-white/[0.03] transition-colors">
-                        <td className="py-2.5 px-3 font-bold text-white">{formatDateShort(w.id)}</td>
-                        <td className="py-2.5 px-3 text-[#38BDF8] font-bold tabular-nums">
-                          {w.ctl !== undefined && w.ctl !== null ? Math.round(Number(w.ctl)) : '--'}
-                        </td>
-                        <td className="py-2.5 px-3 text-[#A855F7] font-bold tabular-nums">
-                          {w.atl !== undefined && w.atl !== null ? Math.round(Number(w.atl)) : '--'}
-                        </td>
-                        <td className="py-2.5 px-3 font-bold tabular-nums" style={{ color: st.color }}>
-                          {itemTsb > 0 ? `+${Math.round(itemTsb)}` : Math.round(itemTsb)}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-300 tabular-nums">{w.hrv ? `${w.hrv} ms` : '--'}</td>
-                        <td className="py-2.5 px-3 text-slate-300 tabular-nums">
-                          {w.sleepSecs ? formatDuration(w.sleepSecs) : '--'}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-300 tabular-nums">
-                          {w.sleepScore ? `${w.sleepScore}%` : '--'}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-300 tabular-nums">
-                          {w.restingHR ? `${w.restingHR} bpm` : '--'}
-                        </td>
-                        <td className="py-2.5 px-3 text-[#A855F7] font-bold tabular-nums">
-                          {w.vo2max ? `${w.vo2max}` : '--'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+      {view === 'charts' && isNone && (
+        <p className="py-10 text-center text-sm text-slate-400">
+          {t('No chart selected. Pick some from the menu above.')}
+        </p>
       )}
 
-      {shows('records') && <RecordsPanel onSelectActivity={onSelectActivity} />}
+      {view === 'records' && <RecordsPanel onSelectActivity={onSelectActivity} />}
 
-      {shows('stretches') && <SavedSectionsPanel onSelectActivity={onSelectActivity} />}
+      {view === 'stretches' && <SavedSectionsPanel onSelectActivity={onSelectActivity} />}
     </div>
   );
 };

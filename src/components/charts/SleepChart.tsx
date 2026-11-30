@@ -6,6 +6,8 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
+  Line,
   ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
@@ -25,7 +27,7 @@ interface SleepChartProps {
 }
 
 type SleepTab = 'duration' | 'score' | 'stages';
-type RangeOption = '14' | '30' | '90';
+type RangeOption = '14' | '30' | '90' | '180';
 
 interface SleepStageEntry {
   secs: number;
@@ -46,7 +48,9 @@ interface SleepRow {
   id: string;
   hours: number | null;
   hoursFormatted: string | null;
+  hours7d: number | null;
   score: number | null;
+  score7d: number | null;
   sleepQuality?: number;
   stages: SleepStages | null;
 }
@@ -63,7 +67,7 @@ function formatSecs(secs: number): string {
 
 export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
   const [activeTab, setActiveTab] = useState<SleepTab>('duration');
-  const [range, setRange] = useState<RangeOption>('30');
+  const [range, setRange] = useState<RangeOption>('90');
   const [selectedNightIndex, setSelectedNightIndex] = useState<number | null>(null);
   const targetHours = 8.0;
 
@@ -75,9 +79,23 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       .sort((a, b) => new Date(a.id).getTime() - new Date(b.id).getTime());
 
     const limit = parseInt(range, 10);
-    const sliced = sorted.slice(-limit);
 
-    return sliced.map((item) => {
+    // 7-day averages of duration and score (the nights with a value in the last 7 days),
+    // over the full history so the first days of the range are full weeks too.
+    const avg7 = (idx: number, pick: (w: Wellness) => number | null | undefined) => {
+      const end = new Date(sorted[idx].id).getTime();
+      const values: number[] = [];
+      for (let k = idx; k >= 0; k--) {
+        if (end - new Date(sorted[k].id).getTime() >= 7 * 86400000) break;
+        const v = pick(sorted[k]);
+        if (isPositiveNumber(v)) values.push(v as number);
+      }
+      return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    };
+
+    return sorted.map((item, idx) => {
+      const hours7dRaw = avg7(idx, (w) => (isPositiveNumber(w.sleepSecs) ? (w.sleepSecs as number) / 3600 : null));
+      const score7dRaw = avg7(idx, (w) => w.sleepScore);
       const hasDuration = isPositiveNumber(item.sleepSecs);
       const rawHours = hasDuration ? (item.sleepSecs as number) / 3600 : null;
       const hours = rawHours !== null ? Math.round(rawHours * 10) / 10 : null;
@@ -124,11 +142,13 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         id: item.id,
         hours,
         hoursFormatted,
+        hours7d: hours7dRaw !== null ? Math.round(hours7dRaw * 10) / 10 : null,
         score,
+        score7d: score7dRaw !== null ? Math.round(score7dRaw) : null,
         sleepQuality: item.sleepQuality,
         stages,
       };
-    });
+    }).slice(-limit);
   }, [data, range]);
 
   const durationData = useMemo(
@@ -290,7 +310,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             <span className="h-4 w-[1px] bg-white/10" />
 
             <div className="flex items-center gap-1">
-              {(['14', '30', '90'] as RangeOption[]).map((r) => (
+              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r)}
@@ -593,6 +613,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             label={formatDateShort(durationReadout.point.id)}
             items={[
               { label: t('Duration'), value: durationReadout.point.hoursFormatted, color: '#818CF8' },
+              ...(durationReadout.point.hours7d !== null
+                ? [{ label: t('7-Day Avg'), value: `${Math.floor(durationReadout.point.hours7d)}h ${Math.round((durationReadout.point.hours7d % 1) * 60)}m`, color: '#94A3B8' }]
+                : []),
               ...(durationReadout.point.score !== null
                 ? [{ label: t('Score'), value: `${durationReadout.point.score}%`, color: '#00E5A3' }]
                 : []),
@@ -614,6 +637,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             label={formatDateShort(scoreReadout.point.id)}
             items={[
               { label: t('Score'), value: `${scoreReadout.point.score}%`, color: '#00E5A3' },
+              ...(scoreReadout.point.score7d !== null
+                ? [{ label: t('7-Day Avg'), value: `${scoreReadout.point.score7d}%`, color: '#94A3B8' }]
+                : []),
               ...(scoreReadout.point.hoursFormatted
                 ? [{ label: t('Duration'), value: scoreReadout.point.hoursFormatted }]
                 : []),
@@ -625,7 +651,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             durationData.length > 0 ? (
               <ZoomFrame zoom={durationZoom} className="w-full h-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart
+                <ComposedChart
                   data={durationZoom.rows}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                   {...durationReadout.chartProps}
@@ -677,7 +703,18 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                       <Cell key={`cell-${index}`} fill={getDurationColor(entry.hours)} />
                     ))}
                   </Bar>
-                </BarChart>
+                  <Line
+                    type="monotone"
+                    dataKey="hours7d"
+                    stroke="#E2E8F0"
+                    strokeWidth={2}
+                    strokeDasharray="5 3"
+                    dot={false}
+                    activeDot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                </ComposedChart>
               </ResponsiveContainer>
               </ZoomFrame>
             ) : (
@@ -692,7 +729,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
           ) : scoreData.length > 0 ? (
             <ZoomFrame zoom={scoreZoom} className="w-full h-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
+              <ComposedChart
                 data={scoreZoom.rows}
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 {...scoreReadout.chartProps}
@@ -744,7 +781,18 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     <Cell key={`cell-score-${index}`} fill={getScoreColor(entry.score)} />
                   ))}
                 </Bar>
-              </BarChart>
+                  <Line
+                    type="monotone"
+                    dataKey="score7d"
+                    stroke="#E2E8F0"
+                    strokeWidth={2}
+                    strokeDasharray="5 3"
+                    dot={false}
+                    activeDot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+              </ComposedChart>
             </ResponsiveContainer>
             </ZoomFrame>
           ) : (
@@ -800,7 +848,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </div>
 
             <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
-              {(['14', '30', '90'] as RangeOption[]).map((r) => (
+              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r)}

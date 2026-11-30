@@ -24,13 +24,13 @@ interface RestingHrChartProps {
   defaultRHR?: number | null;
 }
 
-type RangeOption = '14' | '30' | '90';
+type RangeOption = '14' | '30' | '90' | '180';
 
 export const RestingHrChart: React.FC<RestingHrChartProps> = ({
   data,
   defaultRHR = null,
 }) => {
-  const [range, setRange] = useState<RangeOption>('30');
+  const [range, setRange] = useState<RangeOption>('90');
 
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return [];
@@ -40,11 +40,10 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       .sort((a, b) => new Date(a.id).getTime() - new Date(b.id).getTime());
 
     const limit = parseInt(range, 10);
-    const sliced = sorted.slice(-limit);
-
-    return sliced.map((item, idx) => {
+    // The 7-day average looks back past the start of the range, so its first days are full weeks too.
+    return sorted.map((item, idx) => {
       const windowStart = Math.max(0, idx - 6);
-      const windowItems = sliced.slice(windowStart, idx + 1);
+      const windowItems = sorted.slice(windowStart, idx + 1);
       const avg7d =
         windowItems.reduce((acc, curr) => acc + (curr.restingHR as number), 0) /
         windowItems.length;
@@ -54,7 +53,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
         restingHR: item.restingHR as number,
         rhr7d: Math.round(avg7d * 10) / 10,
       };
-    });
+    }).slice(-limit);
   }, [data, range]);
 
   const { latestRhr, lowestRhr, avg7d, overallAvg, rhrAlert } = useMemo(() => {
@@ -132,7 +131,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
         {/* Range Selector (hidden on Android header, placed below) */}
         {!isAndroidApp && (
           <div className="flex items-center gap-1.5">
-            {(['14', '30', '90'] as RangeOption[]).map((r) => (
+            {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
               <button
                 key={r}
                 onClick={() => setRange(r)}
@@ -285,7 +284,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
               {t('Range:')}
             </span>
             <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
-              {(['14', '30', '90'] as RangeOption[]).map((r) => (
+              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r)}

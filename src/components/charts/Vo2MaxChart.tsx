@@ -29,7 +29,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
   data,
   currentVo2Max = null,
 }) => {
-  const [range, setRange] = useState<RangeOption>('30');
+  const [range, setRange] = useState<RangeOption>('90');
 
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return [];

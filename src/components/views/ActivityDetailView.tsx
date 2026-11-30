@@ -36,7 +36,7 @@ import {
   ActivityStream,
 } from '../../services/intervals/api';
 import { SaveSectionBar, SectionFocus } from '../SavedSections';
-import { findSectionEfforts } from '../../utils/sectionMatching';
+import { distanceMeters, findSectionEfforts } from '../../utils/sectionMatching';
 import { getDemoActivityStreams } from '../../services/intervals/mockStreams';
 import {
   cacheActivityStreamsLocally,
@@ -367,15 +367,69 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
     };
     const startSec = activeTimeSecs[0];
     const endSec = activeTimeSecs[activeTimeSecs.length - 1];
+    const durationSecs = Math.max(0, endSec - startSec);
+    const avgSpeed = avgOf(displaySeries.speed);
+
+    // Distance along the GPS track; without one, from the average speed.
+    let distanceM: number | null = null;
+    if (fullLatlngSeries) {
+      let sum = 0;
+      let prev: [number, number] | null = null;
+      for (let i = startIdx; i <= endIdx; i++) {
+        const p = fullLatlngSeries[i];
+        if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
+        if (prev) sum += distanceMeters(prev, p);
+        prev = p;
+      }
+      if (sum > 0) distanceM = sum;
+    }
+    if (distanceM === null && avgSpeed !== null && durationSecs > 0) distanceM = (avgSpeed / 3.6) * durationSecs;
+
+    // Climbing and descent, ignoring altimeter noise under 2 m.
+    let gainM: number | null = null;
+    let lossM: number | null = null;
+    const alt = displaySeries.altitude;
+    if (alt) {
+      let ref: number | null = null;
+      let gain = 0;
+      let loss = 0;
+      for (let i = startIdx; i <= endIdx; i++) {
+        const v = alt[i];
+        if (v === null || v === undefined || !Number.isFinite(v)) continue;
+        if (ref === null) ref = v;
+        else if (v - ref >= 2) {
+          gain += v - ref;
+          ref = v;
+        } else if (ref - v >= 2) {
+          loss += ref - v;
+          ref = v;
+        }
+      }
+      if (ref !== null) {
+        gainM = gain;
+        lossM = loss;
+      }
+    }
+    const firstAlt = alt?.slice(startIdx, endIdx + 1).find((v) => v !== null && Number.isFinite(v)) ?? null;
+    const lastAlt = alt?.slice(startIdx, endIdx + 1).reverse().find((v) => v !== null && Number.isFinite(v)) ?? null;
+    const gradePct =
+      distanceM && distanceM > 50 && firstAlt !== null && lastAlt !== null
+        ? ((lastAlt - firstAlt) / distanceM) * 100
+        : null;
+
     return {
       startSec,
       endSec,
-      durationSecs: Math.max(0, endSec - startSec),
+      durationSecs,
+      distanceM,
+      gainM,
+      lossM,
+      gradePct,
       avgWatts: avgOf(smoothedWatts),
       avgHr: avgOf(displaySeries.heartrate),
-      avgSpeed: avgOf(displaySeries.speed),
+      avgSpeed,
     };
-  }, [zoomSlice, displaySeries, activeTimeSecs, smoothedWatts]);
+  }, [zoomSlice, displaySeries, activeTimeSecs, smoothedWatts, fullLatlngSeries]);
 
   // Charts over time: sliced to zoom window BEFORE thinning so zooming reveals full resolution!
   const altitudeRows = useMemo<StreamChartRow[]>(
@@ -975,6 +1029,25 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                           <span className="text-slate-400">({formatDuration(Math.round(selectionStats.durationSecs))})</span>
                         </span>
                       </div>
+                      {selectionStats.distanceM !== null && (
+                        <span className="font-mono font-bold text-white">
+                          {formatDistance(selectionStats.distanceM, useImperial)}
+                        </span>
+                      )}
+                      {selectionStats.gainM !== null && (
+                        <span className="font-mono font-bold text-[#6DD58C]">
+                          +{formatElevation(selectionStats.gainM, useImperial)}
+                          {selectionStats.lossM !== null && selectionStats.lossM >= 1 && (
+                            <span className="text-slate-400"> / -{formatElevation(selectionStats.lossM, useImperial)}</span>
+                          )}
+                        </span>
+                      )}
+                      {selectionStats.gradePct !== null && (
+                        <span className="font-mono font-bold text-[#6DD58C]">
+                          {selectionStats.gradePct >= 0 ? '' : '-'}
+                          {Math.abs(selectionStats.gradePct).toFixed(1)}%
+                        </span>
+                      )}
                       {selectionStats.avgWatts !== null && (
                         <span className="font-mono font-bold text-[#FC5200]">
                           {Math.round(selectionStats.avgWatts)} W

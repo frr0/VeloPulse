@@ -52,9 +52,16 @@ export function speedCandidates(activities: Activity[]): Activity[] {
   });
 }
 
-function bestByDistance(found: Map<string, { bests: DistanceBests; activity: Activity }>): DistanceRecord[] {
+/** The best times of one ride. */
+export interface RideBests {
+  bests: DistanceBests;
+  activity: Activity;
+}
+
+/** The record of every distance among these rides (e.g. only the rides of one year). */
+export function bestByDistance(found: Iterable<RideBests>): DistanceRecord[] {
   const records = new Map<number, DistanceRecord>();
-  for (const { bests, activity } of found.values()) {
+  for (const { bests, activity } of found) {
     for (const [kmText, secs] of Object.entries(bests)) {
       const km = Number(kmText);
       const current = records.get(km);
@@ -71,12 +78,12 @@ function bestByDistance(found: Map<string, { bests: DistanceBests; activity: Act
 export async function searchDistanceRecords(
   activities: Activity[],
   ctx: SearchContext,
-  onProgress: (records: DistanceRecord[], checked: number, total: number) => void,
+  onProgress: (rides: RideBests[], checked: number, total: number) => void,
   signal: AbortSignal
-): Promise<DistanceRecord[]> {
+): Promise<RideBests[]> {
   const candidates = speedCandidates(activities);
   const cache = readCache();
-  const found = new Map<string, { bests: DistanceBests; activity: Activity }>();
+  const found = new Map<string, RideBests>();
   const pending: Activity[] = [];
   for (const act of candidates) {
     const known = cache[act.id];
@@ -84,7 +91,7 @@ export async function searchDistanceRecords(
     else pending.push(act);
   }
   let checked = candidates.length - pending.length;
-  onProgress(bestByDistance(found), checked, candidates.length);
+  onProgress([...found.values()], checked, candidates.length);
 
   let next = 0;
   let sinceSave = 0;
@@ -109,12 +116,12 @@ export async function searchDistanceRecords(
       }
       if (signal.aborted) return;
       checked++;
-      onProgress(bestByDistance(found), checked, candidates.length);
+      onProgress([...found.values()], checked, candidates.length);
     }
   };
   await Promise.all([worker(), worker(), worker()]);
   writeCache(cache);
-  return bestByDistance(found);
+  return [...found.values()];
 }
 
 // ---------------------------------------------------------------------------
@@ -177,3 +184,13 @@ export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext
   for (const act of loaded) byId.set(act.id, act);
   return [...byId.values()];
 }
+
+// ---------------------------------------------------------------------------
+// Power records of a period
+// ---------------------------------------------------------------------------
+
+/** Durations of the power records, in seconds. */
+export const POWER_RECORD_SECS = [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600];
+
+/** Intervals.icu curve id: every ride ever, or one calendar year. */
+export const powerCurveIdFor = (year: number | null) => (year === null ? 'all' : `r.${year}-01-01.${year}-12-31`);
