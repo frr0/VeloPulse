@@ -1,5 +1,5 @@
-import { Bookmark, Check, ChevronDown, Loader2, Trash2 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Bookmark, Check, ChevronDown, ChevronRight, Loader2, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
@@ -158,12 +158,43 @@ export const SaveSectionBar: React.FC<{
 // Fitness page: the saved stretches and the time of every pass
 // ---------------------------------------------------------------------------
 
-export const SavedSectionsPanel: React.FC = () => {
+/** A pass to select when an activity is opened from the list of passes. */
+export interface SectionFocus {
+  points: LatLng[];
+  distanceM: number;
+  /** Which pass of that activity, counting from the start (a loop can pass twice). */
+  passIndex: number;
+}
+
+// The stretch left open when an activity is opened from it: back on Fitness it is open again.
+let returnToSectionId: string | null = null;
+
+export const SavedSectionsPanel: React.FC<{
+  onSelectActivity?: (activity: Activity, focus?: SectionFocus) => void;
+}> = ({ onSelectActivity }) => {
   const { activities, useImperial } = useApp();
   const { store, search } = useSectionStore();
   const [sections, setSections] = useState<SavedSection[] | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => returnToSectionId);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Back from an activity: bring the stretch it was opened from into view.
+  useEffect(() => {
+    if (!returnToSectionId || !sections) return;
+    returnToSectionId = null;
+    const el = panelRef.current?.querySelector(`[data-section-id="${openId}"]`);
+    el?.scrollIntoView({ block: 'start' });
+  }, [sections, openId]);
+
+  const openActivity = useCallback(
+    (sectionId: string, activity: Activity, focus: SectionFocus) => {
+      if (!onSelectActivity) return;
+      returnToSectionId = sectionId;
+      onSelectActivity(activity, focus);
+    },
+    [onSelectActivity]
+  );
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
@@ -197,7 +228,7 @@ export const SavedSectionsPanel: React.FC = () => {
   );
 
   return (
-    <div className="py-5 border-t border-white/10">
+    <div ref={panelRef} className="py-5 border-t border-white/10">
       <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200] mb-1">
         {t('Saved stretches')}
       </h4>
@@ -219,7 +250,7 @@ export const SavedSectionsPanel: React.FC = () => {
           {sections.map((section) => {
             const isOpen = openId === section.id;
             return (
-              <div key={section.id} className="border-b border-white/10">
+              <div key={section.id} data-section-id={section.id} className="border-b border-white/10 scroll-mt-32">
                 <div className="flex items-center gap-3 py-3">
                   <button
                     type="button"
@@ -270,7 +301,17 @@ export const SavedSectionsPanel: React.FC = () => {
                   )}
                 </div>
                 {isOpen && (
-                  <SectionHistory section={section} activities={activities} search={search} useImperial={useImperial} />
+                  <SectionHistory
+                    section={section}
+                    activities={activities}
+                    search={search}
+                    useImperial={useImperial}
+                    onOpenActivity={
+                      onSelectActivity
+                        ? (activity, focus) => openActivity(section.id, activity, focus)
+                        : undefined
+                    }
+                  />
                 )}
               </div>
             );
@@ -285,6 +326,8 @@ interface EffortRow {
   ts: number;
   durationSecs: number;
   effort: FoundEffort;
+  /** Which pass of its activity, counting from the start. */
+  passIndex: number;
 }
 
 const SectionHistory: React.FC<{
@@ -292,7 +335,8 @@ const SectionHistory: React.FC<{
   activities: Activity[];
   search: SearchContext;
   useImperial: boolean;
-}> = ({ section, activities, search, useImperial }) => {
+  onOpenActivity?: (activity: Activity, focus: SectionFocus) => void;
+}> = ({ section, activities, search, useImperial, onOpenActivity }) => {
   const [efforts, setEfforts] = useState<FoundEffort[]>([]);
   const [progress, setProgress] = useState<{ checked: number; total: number } | null>(null);
   const [done, setDone] = useState(false);
@@ -324,6 +368,9 @@ const SectionHistory: React.FC<{
           ts: new Date(effort.activity.start_date_local).getTime() + effort.startSec * 1000,
           durationSecs: effort.durationSecs,
           effort,
+          passIndex: efforts.filter(
+            (other) => other.activity.id === effort.activity.id && other.startSec < effort.startSec
+          ).length,
         }))
         .filter((row) => Number.isFinite(row.ts))
         .sort((a, b) => a.ts - b.ts),
@@ -413,13 +460,25 @@ const SectionHistory: React.FC<{
 
           <div className="mt-3 flex flex-col">
             {[...rows].reverse().map((row) => (
-              <div
+              <button
+                type="button"
                 key={`${row.effort.activity.id}-${row.effort.startSec}`}
-                className="flex items-center justify-between gap-3 py-1.5 border-b border-white/[0.05] last:border-0 text-xs"
+                disabled={!onOpenActivity}
+                title={onOpenActivity ? t('Open the activity') : undefined}
+                onClick={() =>
+                  onOpenActivity?.(row.effort.activity, {
+                    points: section.points,
+                    distanceM: section.distanceM,
+                    passIndex: row.passIndex,
+                  })
+                }
+                className="group w-full text-left flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-0 text-xs enabled:hover:bg-white/[0.03] enabled:cursor-pointer -mx-2 px-2 rounded-md transition-colors"
               >
                 <div className="min-w-0 flex items-center gap-3">
                   <span className="font-mono text-[#989dab] shrink-0 w-14">{dateLabel(row.ts)}</span>
-                  <span className="text-slate-300 truncate">{row.effort.activity.name}</span>
+                  <span className="text-slate-300 truncate group-enabled:group-hover:text-[#FC5200] transition-colors">
+                    {row.effort.activity.name}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0 font-mono">
                   <span className="text-[#989dab] hidden sm:inline">
@@ -428,8 +487,11 @@ const SectionHistory: React.FC<{
                   <span className={`font-bold ${row.durationSecs === best ? 'text-[#FC5200]' : 'text-white'}`}>
                     {formatLap(row.durationSecs)}
                   </span>
+                  {onOpenActivity && (
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#FC5200] transition-colors" />
+                  )}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </>

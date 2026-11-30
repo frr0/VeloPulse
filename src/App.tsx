@@ -4,6 +4,7 @@ import { LoginView } from './components/LoginView';
 import { Navbar, NavTab } from './components/Navbar';
 import { SettingsModal } from './components/SettingsModal';
 import type { AnalyticsTab } from './components/views/FitnessView';
+import type { SectionFocus } from './components/SavedSections';
 import { AppProvider, useApp } from './context/AppContext';
 import { BluetoothManager } from './services/bluetooth/bluetoothManager';
 import {
@@ -66,22 +67,30 @@ function MainApp() {
   const { credentials, athlete, isLoading, useImperial } = useApp();
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [returnTab, setReturnTab] = useState<NavTab>('activities');
-  const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>('fitness');
+  // The block of Fitness to show when coming from a number on the dashboard; null keeps the user's filter.
+  const [fitnessFocus, setFitnessFocus] = useState<{ tab: AnalyticsTab; seq: number } | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [activityFocus, setActivityFocus] = useState<SectionFocus | null>(null);
 
-  const handleSelectActivity = (activity: Activity) => {
+  const handleSelectActivity = (activity: Activity, focus?: SectionFocus) => {
     setReturnTab(currentTab);
+    // Back on Fitness the remembered filter applies, not the block the dashboard pointed at.
+    setFitnessFocus(null);
     setSelectedActivity(activity);
+    setActivityFocus(focus ?? null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackFromActivity = () => {
     setSelectedActivity(null);
+    setActivityFocus(null);
     setCurrentTab(returnTab);
   };
 
   const handleSelectTab = (tab: NavTab) => {
     setSelectedActivity(null);
+    setActivityFocus(null);
+    if (tab === 'fitness') setFitnessFocus(null);
     setCurrentTab(tab);
   };
 
@@ -160,7 +169,7 @@ function MainApp() {
   const [isRoadViewActive, setIsRoadViewActive] = useState(false);
 
   const handleNavigateToFitness = (subTab?: AnalyticsTab) => {
-    if (subTab) setAnalyticsTab(subTab);
+    setFitnessFocus(subTab ? { tab: subTab, seq: Date.now() } : null);
     setCurrentTab('fitness');
   };
 
@@ -214,9 +223,12 @@ function MainApp() {
           <ActivityDetailView
             activity={selectedActivity}
             onBack={handleBackFromActivity}
-            returnTabName={returnTab === 'dashboard' ? t('Dashboard') : t('Activities')}
+            returnTabName={
+              returnTab === 'dashboard' ? t('Dashboard') : returnTab === 'fitness' ? t('Fitness') : t('Activities')
+            }
             useImperial={useImperial}
             settings={settings}
+            focusSection={activityFocus}
           />
         ) : (
           <>
@@ -248,7 +260,11 @@ function MainApp() {
             )}
 
             {currentTab === 'fitness' && (
-              <FitnessView key={analyticsTab} initialTab={analyticsTab} />
+              <FitnessView
+                key={fitnessFocus?.seq ?? 'fitness'}
+                focus={fitnessFocus?.tab ?? null}
+                onSelectActivity={handleSelectActivity}
+              />
             )}
 
             {currentTab === 'activities' && (
