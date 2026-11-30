@@ -300,7 +300,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </button>
       </div>
 
-      <div className={`flex flex-col ${isAndroidApp ? 'gap-3.5' : 'gap-3'}`}>
+      <div className={isAndroidApp ? 'grid grid-cols-2 gap-x-4 gap-y-4' : 'flex flex-col gap-3'}>
         {wellnessRows.map((row) => (
           <StatRow
             key={row.key}
@@ -310,7 +310,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             sub={row.sub}
             icon={row.icon}
             color={row.color}
-            size={isAndroidApp ? 'lg' : 'md'}
+            layout={isAndroidApp ? 'stacked' : 'row'}
             onClick={() => goAnalytics(row.tab)}
           />
         ))}

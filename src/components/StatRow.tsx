@@ -12,8 +12,8 @@ interface StatRowProps {
   /** Colour of the sub line; grey when omitted. */
   subColor?: string;
   onClick?: () => void;
-  /** 'lg' matches the Fitness / Fatigue / Form rows of the phone Today page. */
-  size?: 'md' | 'lg';
+  /** 'stacked' puts the number under the label, for narrow phone columns. */
+  layout?: 'row' | 'stacked';
 }
 
 // One metric on a single thin row: label and note on the left, the number on the right.
@@ -27,43 +27,78 @@ export const StatRow: React.FC<StatRowProps> = ({
   valueColor,
   subColor,
   onClick,
-  size = 'md',
-}) => (
-  <div
-    onClick={onClick}
-    className={`pl-3 pr-1 border-l-2 flex items-center justify-between gap-3 ${
-      onClick ? 'cursor-pointer group hover:bg-white/[0.03] rounded-r-lg' : ''
-    }`}
-    style={{ borderLeftColor: `${color}99` }}
-  >
-    <div className="min-w-0">
-      <div className="flex items-center gap-1.5">
-        {icon && (
-          <span className="shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5" style={{ color }}>
-            {icon}
+  layout = 'row',
+}) => {
+  const unitEl = unit && (
+    <span className="text-xs font-bold text-[#989dab] ml-1 tracking-normal">{unit}</span>
+  );
+  if (layout === 'stacked') {
+    return (
+      <div
+        onClick={onClick}
+        className={`pl-3 border-l-2 min-w-0 ${onClick ? 'cursor-pointer group' : ''}`}
+        style={{ borderLeftColor: `${color}99` }}
+      >
+        <div className="flex items-center gap-1.5">
+          {icon && (
+            <span className="shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5" style={{ color }}>
+              {icon}
+            </span>
+          )}
+          <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] truncate">
+            {label}
+          </span>
+        </div>
+        <div
+          className="mt-1 text-xl font-black font-mono tracking-tight leading-none tabular-nums truncate"
+          style={{ color: valueColor ?? '#fff' }}
+        >
+          {value}
+          {unitEl}
+        </div>
+        {sub && (
+          <span className="block text-[10px] leading-tight mt-1 truncate" style={{ color: subColor ?? '#7c8191' }}>
+            {sub}
           </span>
         )}
-        <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] truncate group-hover:text-white transition-colors">
-          {label}
-        </span>
       </div>
-      {sub && (
-        <span
-          className="block text-[11px] leading-tight mt-0.5 truncate"
-          style={{ color: subColor ?? '#7c8191' }}
-        >
-          {sub}
-        </span>
-      )}
-    </div>
-    <span
-      className={`shrink-0 font-black font-mono tracking-tight leading-none tabular-nums ${
-        size === 'lg' ? 'text-3xl' : 'text-2xl'
+    );
+  }
+  return (
+    <div
+      onClick={onClick}
+      className={`pl-3 pr-1 border-l-2 flex items-center justify-between gap-3 ${
+        onClick ? 'cursor-pointer group hover:bg-white/[0.03] rounded-r-lg' : ''
       }`}
-      style={{ color: valueColor ?? '#fff' }}
+      style={{ borderLeftColor: `${color}99` }}
     >
-      {value}
-      {unit && <span className="text-xs font-bold text-[#989dab] ml-1 tracking-normal">{unit}</span>}
-    </span>
-  </div>
-);
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          {icon && (
+            <span className="shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5" style={{ color }}>
+              {icon}
+            </span>
+          )}
+          <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] truncate group-hover:text-white transition-colors">
+            {label}
+          </span>
+        </div>
+        {sub && (
+          <span
+            className="block text-[11px] leading-tight mt-0.5 truncate"
+            style={{ color: subColor ?? '#7c8191' }}
+          >
+            {sub}
+          </span>
+        )}
+      </div>
+      <span
+        className="shrink-0 text-2xl font-black font-mono tracking-tight leading-none tabular-nums"
+        style={{ color: valueColor ?? '#fff' }}
+      >
+        {value}
+        {unitEl}
+      </span>
+    </div>
+  );
+};
