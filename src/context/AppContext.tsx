@@ -68,6 +68,7 @@ import {
   Wellness,
 } from '../types/intervals';
 import { computeRecoveryScore } from '../utils/formatters';
+import { clearCachedBundles, readCachedBundle, writeCachedBundle } from '../services/bundleCache';
 
 import { t } from '../i18n';
 export interface AuthUserSummary {
@@ -224,8 +225,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [useImperial, setUseImperial] = useState<boolean>(false);
+  // The user whose data is loaded (or loading). Supabase reports the same session
+  // several times (initial session, token refresh every hour, app back in front):
+  // only a different user needs the data read again.
+  const hydratedUserRef = useRef<string | null>(null);
 
-  const applySupabaseBundle = (bundle: UserDatabaseBundle, userId: string) => {
+  /** Shows `bundle`; a bundle fresh from the database is also kept on this device. */
+  const applySupabaseBundle = (bundle: UserDatabaseBundle, userId: string, fromCache = false) => {
+    if (!fromCache) void writeCachedBundle(userId, bundle);
     setProviderConnections(bundle.connections);
     setAthlete(bundle.athlete);
     setWellness(bundle.wellness);
@@ -254,21 +261,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isSupabaseMode) {
       let active = true;
 
+      const isCurrent = (userId: string) => active && hydratedUserRef.current === userId;
+
       const hydrateSession = async (userId: string, email?: string) => {
+        if (hydratedUserRef.current === userId) return;
+        hydratedUserRef.current = userId;
+
+        // The data of the last visit opens the app at once; the database read
+        // below then replaces it.
+        const cached = await readCachedBundle(userId);
+        if (!isCurrent(userId)) return;
+        if (cached) {
+          applySupabaseBundle(cached, userId, true);
+          setIsLoading(false);
+          setIsRefreshing(true);
+        }
+
         try {
           const bundle = await loadUserBundle(userId, email);
-          if (!active) return;
+          if (!isCurrent(userId)) return;
           applySupabaseBundle(bundle, userId);
         } catch (err: any) {
-          if (!active) return;
+          if (!isCurrent(userId)) return;
           console.error('Failed to load Supabase bundle:', err);
           setError(err?.message || t('Unable to load data from the database.'));
           // Still grant access to the app shell so user can manage connections
-          setCredentials({ apiKey: '', athleteId: userId, isDemo: false });
+          if (!cached) setCredentials({ apiKey: '', athleteId: userId, isDemo: false });
         } finally {
-          if (active) setIsLoading(false);
+          if (isCurrent(userId)) {
+            setIsLoading(false);
+            setIsRefreshing(false);
+          }
         }
       };
+
+      // Keeps the same object for the same user, so a token refresh re-renders nothing.
+      const setSameOrNewUser = (user: AuthUserSummary) =>
+        setAuthUser((prev) => (prev && prev.id === user.id && prev.email === user.email ? prev : user));
 
       const wantsDemo =
         typeof window !== 'undefined' &&
@@ -292,7 +321,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!active) return;
         if (user) {
           setLocalDataOwner(user.id);
-          setAuthUser(user);
+          setSameOrNewUser(user);
           hydrateSession(user.id, user.email);
         } else {
           setLocalDataOwner(null);
@@ -306,9 +335,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!active) return;
         if (user) {
           setLocalDataOwner(user.id);
-          setAuthUser(user);
+          setSameOrNewUser(user);
           hydrateSession(user.id, user.email);
         } else {
+          // Signed out (here, on another tab, or the session expired): no data of
+          // that account stays on the device.
+          hydratedUserRef.current = null;
+          void clearCachedBundles();
           setLocalDataOwner(null);
           setAuthUser(null);
           setProviderConnections([]);
@@ -693,6 +726,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(STORAGE_KEYS.ACTIVITIES);
     localStorage.removeItem(STORAGE_KEYS.EVENTS);
     localStorage.removeItem(STORAGE_KEYS.POWER_CURVE);
+    hydratedUserRef.current = null;
+    void clearCachedBundles();
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);
