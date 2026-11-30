@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Veloberg | Indoor cycling and training analysis</title>
+    <title>Veloberg | Training analysis and indoor cycling</title>
     <meta
       name="description"
-      content="Veloberg: a web app and an Android and iPhone app for indoor rides with your smart trainer and for studying power, zones, maps and recovery."
+      content="Veloberg: a web app and an Android and iPhone app to study your training (fitness, records, activities, maps and saved stretches) and to ride structured workouts on your smart trainer."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090a0e" />
@@ -13,12 +13,12 @@
     <link rel="canonical" href="https://veloberg.cc/" />
     <meta property="og:url" content="https://veloberg.cc/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Veloberg | Indoor cycling and training analysis" />
+    <meta property="og:title" content="Veloberg | Training analysis and indoor cycling" />
     <meta
       property="og:description"
-      content="Lightweight 3D virtual roads, frameless HUD, Bluetooth smart trainer ERG control, interactive GPS maps, and deep cycling analytics in one app."
+      content="Fitness and form, records, activity maps and charts, saved stretches, training plans, and an indoor studio for your smart trainer, on the web and on the phone."
     />
-    <meta property="og:image" content="https://veloberg.cc/screenshots/web-ride.jpg" />
+    <meta property="og:image" content="https://veloberg.cc/screenshots/web-today.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
 
     <link
@@ -26,7 +26,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23131826'/><path d='M5 6.5L12 18.5L19 6.5' fill='none' stroke='%23F1F5F9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/><path d='M9.5 10.5L12 14.5L14.5 10.5' fill='none' stroke='%2338BDF8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
     />
-    <link rel="stylesheet" href="css/style.css?v=5" />
+    <link rel="stylesheet" href="css/style.css?v=6" />
   </head>
   <body>
     <a class="skip-link" href="#content" data-i18n="skip">Skip to content</a>
@@ -55,9 +55,10 @@
           Menu
         </button>
         <nav class="main-nav" id="nav-menu" aria-label="Main navigation">
-          <a href="#studio" data-i18n="nav.studio">3D Studio</a>
-          <a href="#analytics" data-i18n="nav.analytics">Analytics</a>
-          <a href="#mobile" data-i18n="nav.mobile">Web &amp; Phone</a>
+          <a href="#fitness" data-i18n="nav.fitness">Fitness</a>
+          <a href="#activities" data-i18n="nav.activities">Activities</a>
+          <a href="#mobile" data-i18n="nav.mobile">Phone app</a>
+          <a href="#studio" data-i18n="nav.studio">Studio</a>
           <div class="nav-auth nav-auth-menu">
             <a href="https://app.veloberg.cc/?mode=signin" data-i18n="nav.login">Log in</a>
             <a href="https://app.veloberg.cc/?mode=signup" class="nav-accent" data-i18n="nav.signup">Sign up</a>
@@ -75,24 +76,26 @@
     </header>
 
     <main id="content">
-      <!-- HERO: Centered atmospheric showcase (no bulky buttons) -->
+      <!-- HERO: the app at a glance -->
       <section class="hero" id="top">
         <div class="hero-glow" aria-hidden="true"></div>
         <div class="container">
           <div class="hero-header">
-            <span class="kicker" data-i18n="hero.kicker">3D Indoor Studio &middot; Athletic Analytics</span>
+            <span class="kicker" data-i18n="hero.kicker">Training analysis &middot; Indoor studio</span>
             <h1 data-i18n="hero.title">
-              Ride indoors with your trainer,<br />
-              <span class="text-gradient">then study every ride.</span>
+              Understand every ride,<br />
+              <span class="text-gradient">on the web and on the phone.</span>
             </h1>
             <p class="hero-lead" data-i18n="hero.lead">
-              A web app for the computer and an app for Android and iPhone.
-              Structured workouts with automatic ERG control on a light 3D road,
-              then power, zones, maps and recovery from Intervals.icu, Strava
-              and Garmin files.
+              Fitness and form, recovery, records, every activity with its map
+              and charts, the stretches you ride again and again, and training
+              plans. From Intervals.icu, Strava and Garmin files, plus a studio
+              to ride structured workouts on your smart trainer.
             </p>
             <p class="hero-links">
               <a href="https://app.veloberg.cc/" class="link-primary" data-i18n="hero.demo">Open the web app &rarr;</a>
+              <span class="sep" aria-hidden="true">/</span>
+              <a href="https://app.veloberg.cc/demo" data-i18n="hero.try">Try the demo</a>
               <span class="sep" aria-hidden="true">/</span>
               <a href="#mobile" data-i18n="hero.apk">Android and iPhone apps</a>
               <span class="sep" aria-hidden="true">/</span>
@@ -102,96 +105,154 @@
 
           <figure class="hero-frame">
             <img
-              class="shot"
-              src="screenshots/web-ride.jpg"
-              alt="Full-screen 3D Road View in the Veloberg web app: an articulated 3D cyclist riding through the alpine valley with borderless side telemetry, target watts, the structured workout profile, and compact controls."
-              width="2160"
-              height="1350"
-              loading="eager"
-              decoding="async"
-            />
+                class="shot"
+                src="screenshots/web-today.jpg"
+                alt="Veloberg web app, Today page: the recovery ring, fitness, fatigue and form, the load of the last 7 days, daily wellness numbers, the volume of the last 30 days and the power bests."
+                width="2160"
+                height="1350"
+                loading="eager"
+                decoding="async"
+              />
           </figure>
+
+          <ul class="feature-strip" aria-label="What Veloberg does">
+            <li><a href="#fitness" data-i18n="strip.fitness">Fitness &amp; form</a></li>
+            <li><a href="#records" data-i18n="strip.records">Records</a></li>
+            <li><a href="#activities" data-i18n="strip.activities">Activities &amp; maps</a></li>
+            <li><a href="#stretches" data-i18n="strip.stretches">Saved stretches</a></li>
+            <li><a href="#plans" data-i18n="strip.plans">Workouts &amp; plans</a></li>
+            <li><a href="#mobile" data-i18n="strip.phone">Phone app</a></li>
+            <li><a href="#studio" data-i18n="strip.studio">Indoor studio</a></li>
+          </ul>
         </div>
       </section>
 
-      <!-- STUDIO HIGHLIGHTS: Clean two-column editorial rhythm (zero cards) -->
-      <section class="section" id="studio">
+      <!-- FITNESS: charts -->
+      <section class="section" id="fitness">
         <div class="container">
           <div class="section-split-head">
             <div>
-              <span class="kicker" data-i18n="studio.kicker">3D Graphics &amp; HUD</span>
-              <h2 data-i18n="studio.title">Built for clarity, speed, and zero GPU bloat</h2>
+              <span class="kicker" data-i18n="fit.kicker">Fitness &amp; form</span>
+              <h2 data-i18n="fit.title">Every chart of your training on one page</h2>
             </div>
-            <p class="section-desc" data-i18n="studio.desc">
-              No 10 GB downloads or muddy boxes blocking the view. Veloberg
-              generates stylized low-poly worlds procedurally in Three.js with
-              borderless typography anchored cleanly to the screen edges.
+            <p class="section-desc" data-i18n="fit.desc">
+              Fitness, fatigue and form over 180 days, the form of the coming
+              weeks from your planned workouts, the power curve with critical
+              power, HRV, resting heart rate, sleep, VO2 max, weekly volume,
+              time in zones and efficiency. Pick the charts you want and drag
+              across any of them to zoom on a period.
             </p>
           </div>
 
-          <div class="worlds-bar" aria-label="Included 3D worlds and lighting moods">
-            <span class="world-tag" data-i18n="world.valley">Valley</span>
-            <span class="world-tag">New York</span>
-            <span class="world-tag" data-i18n="world.rome">Rome</span>
-            <span class="world-tag" data-i18n="world.paris">Paris</span>
-            <span class="world-divider" aria-hidden="true"></span>
-            <span class="mood-tag" data-i18n="mood.day">Day</span>
-            <span class="mood-tag" data-i18n="mood.golden">Golden</span>
-            <span class="mood-tag" data-i18n="mood.mist">Mist</span>
-            <span class="mood-tag" data-i18n="mood.night">Night</span>
-            <span class="mood-tag">Eco 30fps</span>
-          </div>
+          <figure class="wide-media">
+            <img
+                class="shot"
+                src="screenshots/web-fitness.jpg"
+                alt="Veloberg Fitness page: the Charts, Records and Stretches bar, then the Fitness and Form chart with fitness (CTL), fatigue (ATL) and form (TSB) over 180 days."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+          </figure>
 
-          <div class="clean-list">
-            <div class="clean-row">
-              <h3 data-i18n="row1.h">Four cities with iconic landmarks</h3>
-              <p data-i18n="row1.p">
-                Ride past the Empire State Building, Statue of Liberty, Colosseum,
-                St. Peter's Dome, Eiffel Tower, and Arc de Triomphe—with glowing
-                illuminated building windows at night.
-              </p>
-            </div>
-            <div class="clean-row">
-              <h3 data-i18n="row2.h">Articulated cyclist &amp; pedal-to-start</h3>
-              <p data-i18n="row2.p">
-                An animated road cyclist pedals in exact sync with your speed while
-                overtaking NPC riders. Start pedaling on your FTMS trainer and the
-                session begins automatically without touching the screen.
-              </p>
-            </div>
-            <div class="clean-row">
-              <h3 data-i18n="row3.h">Frameless HUD &amp; 12 structured workouts</h3>
-              <p data-i18n="row3.p">
-                High-contrast floating power and amber target watts stay sharp over
-                any sky. Pick from 12 built-in workouts or drop in any Zwift
-                <code>.zwo</code> file, press <code>H</code> for a clean road, or
-                toggle Classic mode anytime.
-              </p>
-            </div>
-            <div class="clean-row">
-              <h3 data-i18n="row4.h">Virtual GPS .FIT &amp; permanent DB storage</h3>
-              <p data-i18n="row4.p">
-                Every session embeds a real scenic GPS loop in its <code>.fit</code>
-                file, saves permanently inside Veloberg with cross-provider
-                duplicate protection, and uploads to Intervals.icu in one click.
-              </p>
-            </div>
+          <div class="tile-grid">
+            <figure class="tile">
+              <img
+                class="shot"
+                src="screenshots/web-form-forecast.jpg"
+                alt="Form forecast: fitness, fatigue and form of the last 4 weeks and the projection of the next 4 with the planned workouts, dashed."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption data-i18n="fit.t1">Form forecast from the planned workouts</figcaption>
+            </figure>
+            <figure class="tile">
+              <img
+                class="shot"
+                src="screenshots/web-power-curve.jpg"
+                alt="Power duration curve with the best power from 5 seconds to 1 hour and the critical power model."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption data-i18n="fit.t2">Power curve and critical power</figcaption>
+            </figure>
+            <figure class="tile">
+              <img
+                class="shot"
+                src="screenshots/web-hrv.jpg"
+                alt="HRV chart: daily rMSSD bars with the 7-day average as a line and the normal range."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption data-i18n="fit.t3">HRV, resting HR and sleep, with 7-day averages</figcaption>
+            </figure>
           </div>
         </div>
       </section>
 
-      <!-- ANALYTICS SHOWCASE 1: Split GPS Map + Telemetry -->
-      <section class="section section-tinted" id="analytics">
+      <!-- RECORDS -->
+      <section class="section section-tinted" id="records">
         <div class="container">
           <div class="split-showcase">
             <div class="split-copy">
-              <span class="kicker" data-i18n="maps.kicker">Interactive Maps &amp; Telemetry</span>
-              <h2 data-i18n="maps.title">Every activity with its map and telemetry</h2>
+              <span class="kicker" data-i18n="rec.kicker">Records</span>
+              <h2 data-i18n="rec.title">Your bests, for all time or year by year</h2>
+              <p data-i18n="rec.p">
+                Power records from 5 seconds to an hour, the best time over 10,
+                20, 40, 100 and up to 200 km read from the GPS track of every
+                ride, the longest ride, the most climbing and the distance of
+                every year. Click a record to open the ride that set it.
+              </p>
+              <dl class="inline-metrics">
+                <div>
+                  <dt data-i18n="rec.dt1">Power</dt>
+                  <dd data-i18n="rec.dd1">5 s to 1 h</dd>
+                </div>
+                <div>
+                  <dt data-i18n="rec.dt2">Distance</dt>
+                  <dd data-i18n="rec.dd2">10 to 200 km</dd>
+                </div>
+                <div>
+                  <dt data-i18n="rec.dt3">Period</dt>
+                  <dd data-i18n="rec.dd3">All time or one year</dd>
+                </div>
+              </dl>
+            </div>
+            <figure class="split-media">
+              <img
+                class="shot"
+                src="screenshots/web-records.jpg"
+                alt="Veloberg Records: longest ride, most climbing, total distance, power records from 5 seconds to 1 hour, best times by distance and distance per year."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVITIES -->
+      <section class="section" id="activities">
+        <div class="container">
+          <div class="split-showcase">
+            <div class="split-copy">
+              <span class="kicker" data-i18n="maps.kicker">Activities</span>
+              <h2 data-i18n="maps.title">Every activity with its map and charts</h2>
               <p data-i18n="maps.p">
-                Open any activity—recorded in Veloberg or synced from
-                Intervals.icu, Strava, and Garmin <code>.fit</code>—to inspect
-                interactive Leaflet GPS maps paired with altitude, power, speed,
-                heart rate, and cadence streams.
+                Open any ride, recorded in Veloberg or synced from Intervals.icu,
+                Strava and Garmin <code>.fit</code> files: the route on the map
+                next to altitude, heart rate, power, speed and cadence, all in
+                sync. Drag across a chart to zoom on a segment and read its
+                distance, climbing and gradient.
               </p>
               <dl class="inline-metrics">
                 <div>
@@ -212,7 +273,7 @@
               <img
                 class="shot"
                 src="screenshots/web-activity-map.jpg"
-                alt="Veloberg Activity Detail view showing an interactive GPS route map in the Valpolicella hills next to synchronized altitude, heart rate, and power telemetry charts."
+                alt="Veloberg activity page: the route of a ride in the Valpolicella hills on the map, the summary numbers, and the altitude and heart rate charts."
                 width="2160"
                 height="1350"
                 loading="lazy"
@@ -221,13 +282,12 @@
             </figure>
           </div>
 
-          <!-- ANALYTICS SHOWCASE 2: Reversed Split Power Zones + W'bal -->
           <div class="split-showcase split-reverse">
             <figure class="split-media">
               <img
                 class="shot"
                 src="screenshots/web-activity-analytics.jpg"
-                alt="Veloberg Activity Analytics showing heart rate and Coggan power zone histograms next to cadence and speed charts with an elevation backdrop and the W'bal reserve."
+                alt="Heart rate and power zone histograms next to the power, cadence and speed charts of a ride."
                 width="2160"
                 height="1350"
                 loading="lazy"
@@ -235,32 +295,36 @@
               />
             </figure>
             <div class="split-copy">
-              <span class="kicker" data-i18n="zones.kicker">Zones, W'bal &amp; 180-Day Fitness</span>
-              <h2 data-i18n="zones.title">Zones, W'bal and fitness without spreadsheets</h2>
+              <span class="kicker" data-i18n="zones.kicker">Ride analysis</span>
+              <h2 data-i18n="zones.title">Zones, climbs and drift, ride by ride</h2>
               <p data-i18n="zones.p">
-                Track time in all 7 Coggan power zones, monitor anaerobic
-                <strong>W'bal</strong> reserve estimated from your Critical Power
-                curve, and follow 180-day CTL/ATL fitness, HRV, sleep, and
-                aerobic decoupling trends.
+                Time in the 7 power zones and in your heart rate zones,
+                <strong>W'bal</strong>, aerobic decoupling, the climbs found on
+                the track with their gradient and VAM, the ride's power curve
+                against your best, power against heart rate and the weather.
               </p>
               <dl class="inline-metrics">
                 <div>
-                  <dt data-i18n="zones.dt1">Fitness window</dt>
-                  <dd data-i18n="zones.dd1">180D default CTL / ATL</dd>
+                  <dt data-i18n="zones.dt1">Zones</dt>
+                  <dd data-i18n="zones.dd1">Power &amp; heart rate</dd>
                 </div>
                 <div>
-                  <dt data-i18n="zones.dt2">Anaerobic</dt>
-                  <dd data-i18n="zones.dd2">Live &amp; post-ride W'bal</dd>
+                  <dt data-i18n="zones.dt2">Climbs</dt>
+                  <dd data-i18n="zones.dd2">Gradient &amp; VAM</dd>
                 </div>
                 <div>
-                  <dt data-i18n="zones.dt3">Deduplication</dt>
-                  <dd data-i18n="zones.dd3">Zero double uploads</dd>
+                  <dt data-i18n="zones.dt3">Endurance</dt>
+                  <dd data-i18n="zones.dd3">W'bal &amp; decoupling</dd>
                 </div>
               </dl>
             </div>
           </div>
+        </div>
+      </section>
 
-          <!-- SAVED STRETCHES: select on the charts, time every pass -->
+      <!-- SAVED STRETCHES -->
+      <section class="section section-tinted" id="stretches">
+        <div class="container">
           <div class="split-showcase">
             <div class="split-copy">
               <span class="kicker" data-i18n="str.kicker">Saved stretches</span>
@@ -290,7 +354,7 @@
               <img
                 class="shot"
                 src="screenshots/web-stretch-select.jpg"
-                alt="Veloberg activity page with a stretch selected on the charts: the stretch is drawn in orange on the map, its power, heart rate and speed are shown and a name is typed to save it."
+                alt="Veloberg activity page with a climb selected on the charts: the stretch is drawn in orange on the map, with its distance, climbing, gradient, power, heart rate and speed, and a name typed to save it."
                 width="2160"
                 height="1350"
                 loading="lazy"
@@ -304,7 +368,7 @@
               <img
                 class="shot"
                 src="screenshots/web-stretch-history.jpg"
-                alt="Veloberg Fitness page with a saved stretch open: a chart of the time of each pass over the last months, getting faster, and the list of passes with speed and time."
+                alt="Veloberg Fitness, Stretches: a saved climb with the time of each pass since September, getting faster, and the list of passes with speed and time."
                 width="2160"
                 height="1350"
                 loading="lazy"
@@ -315,14 +379,19 @@
               <span class="kicker" data-i18n="hist.kicker">Progress on your roads</span>
               <h2 data-i18n="hist.title">Every pass on one chart</h2>
               <p data-i18n="hist.p">
-                Saved stretches live at the bottom of Fitness, on the web and on
-                the phone. Open one to see the time of each pass by date, zoom on
-                a period and find your best time highlighted.
+                Saved stretches have their own place in Fitness, on the web and
+                on the phone. Open one to see the time of each pass by date, with
+                your best time highlighted; click a pass to open that ride with
+                the stretch already selected.
               </p>
             </div>
           </div>
+        </div>
+      </section>
 
-          <!-- WORKOUT LIBRARY AND PLANS -->
+      <!-- WORKOUT LIBRARY AND PLANS -->
+      <section class="section" id="plans">
+        <div class="container">
           <div class="split-showcase">
             <div class="split-copy">
               <span class="kicker" data-i18n="lib.kicker">Workouts &amp; plans</span>
@@ -360,72 +429,182 @@
               />
             </figure>
           </div>
+
+          <div class="split-showcase split-reverse">
+            <figure class="split-media">
+              <img
+                class="shot"
+                src="screenshots/web-training-plan.jpg"
+                alt="The FTP Builder plan, 8 weeks: every session week by week, from sweet spot to threshold and VO2 max."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+            <div class="split-copy">
+              <span class="kicker" data-i18n="plan.kicker">Training plan</span>
+              <h2 data-i18n="plan.title">Plans that fill your calendar</h2>
+              <p data-i18n="plan.p">
+                Aerobic Base, Sweet Spot Build, FTP Builder and VO2 Max Block,
+                each with every session laid out week by week. The planned load
+                also feeds the form forecast, so you see where your form is
+                heading before you ride.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- WEB APP + PHONE APP: 2 phone frames + clean rows -->
-      <section class="section" id="mobile">
+      <!-- PHONE APP -->
+      <section class="section section-tinted" id="mobile">
         <div class="container">
+          <div class="section-split-head">
+            <div>
+              <span class="kicker" data-i18n="mob.kicker">Android &amp; iPhone</span>
+              <h2 data-i18n="mob.title">The same training in your pocket</h2>
+            </div>
+            <p class="section-desc" data-i18n="mob.desc">
+              The phone app has Today, all the Fitness charts, records and saved
+              stretches, your activities with map and charts, the training plan,
+              and a data-only cockpit to pair the trainer over Bluetooth and
+              ride. Sign in once and the web and the phone show the same account.
+            </p>
+          </div>
+
+          <div class="phone-row">
+              <figure class="phone-card">
+                <div class="phone-frame">
+                  <img src="screenshots/mobile-today.jpg" alt="Phone app, Today: the recovery ring beside fitness, fatigue and form, and the daily wellness numbers." width="590" height="1278" loading="lazy" decoding="async" />
+                </div>
+                <figcaption data-i18n="ph.today">Today</figcaption>
+              </figure>
+              <figure class="phone-card">
+                <div class="phone-frame">
+                  <img src="screenshots/mobile-fitness.jpg" alt="Phone app, Fitness: the Fitness and Form chart with fitness, fatigue and form." width="590" height="1278" loading="lazy" decoding="async" />
+                </div>
+                <figcaption data-i18n="ph.fitness">Fitness</figcaption>
+              </figure>
+              <figure class="phone-card">
+                <div class="phone-frame">
+                  <img src="screenshots/mobile-records.jpg" alt="Phone app, Records: longest ride, most climbing and power records." width="590" height="1278" loading="lazy" decoding="async" />
+                </div>
+                <figcaption data-i18n="ph.records">Records</figcaption>
+              </figure>
+              <figure class="phone-card">
+                <div class="phone-frame">
+                  <img src="screenshots/mobile-activity-map.jpg" alt="Phone app, an activity: the route on the map and the summary numbers." width="590" height="1278" loading="lazy" decoding="async" />
+                </div>
+                <figcaption data-i18n="ph.activity">Activity</figcaption>
+              </figure>
+              <figure class="phone-card">
+                <div class="phone-frame">
+                  <img src="screenshots/mobile-ride.jpg" alt="Phone app, Studio: the data cockpit during a workout with power, cadence, heart rate, speed and the workout profile." width="590" height="1278" loading="lazy" decoding="async" />
+                </div>
+                <figcaption data-i18n="ph.ride">Ride</figcaption>
+              </figure>
+          </div>
+
           <div class="mobile-split">
-            <div class="mobile-copy">
-              <span class="kicker" data-i18n="mob.kicker">Apps</span>
-              <h2 data-i18n="mob.title">Web app on the computer, app on the phone</h2>
-              <p class="section-desc" data-i18n="mob.desc">
-                The web app is the full studio: 3D road, analytics and training
-                plan in Chrome or Edge, nothing to install. The phone app, for
-                Android and iPhone, is simpler: today's readiness, your rides, and
-                a data-only screen to pair the trainer over Bluetooth and ride.
-                Sign in once and both show the same account; Strava and Google
-                sign-in work everywhere.
-              </p>
+            <ul class="download-rows">
+              <li>
+                <span class="dl-name">Android APK</span>
+                <span class="dl-meta" data-i18n="dl.apk.meta">~5 MB &middot; Native BLE</span>
+                <a class="dl-link" href="https://github.com/frr0/Veloberg/releases/latest/download/Veloberg.apk" data-i18n="dl.apk.link">Download &darr;</a>
+              </li>
+              <li>
+                <span class="dl-name">iPhone IPA</span>
+                <span class="dl-meta" data-i18n="dl.ipa.meta">~2 MB &middot; Install with Sideloadly</span>
+                <a class="dl-link" href="https://github.com/frr0/Veloberg/releases/latest/download/Veloberg.ipa" data-i18n="dl.apk.link2">Download &darr;</a>
+              </li>
+              <li>
+                <span class="dl-name" data-i18n="dl.web">Web App</span>
+                <span class="dl-meta">Chrome / Edge</span>
+                <a class="dl-link" href="https://app.veloberg.cc/" data-i18n="dl.web.link">Launch &#8599;</a>
+              </li>
+            </ul>
+            <p class="footnote" data-i18n="mob.foot">
+              The iPhone app is not on the App Store: Sideloadly installs the
+              <code>.ipa</code> with your Apple ID (with a free ID, reinstall it
+              every 7 days). MIT open source on
+              <a href="https://github.com/frr0/Veloberg">GitHub</a>.
+            </p>
+          </div>
+        </div>
+      </section>
 
-              <ul class="download-rows">
-                <li>
-                  <span class="dl-name">Android APK</span>
-                  <span class="dl-meta" data-i18n="dl.apk.meta">~5 MB &middot; Native BLE</span>
-                  <a class="dl-link" href="https://github.com/frr0/Veloberg/releases/latest/download/Veloberg.apk" data-i18n="dl.apk.link">Download &darr;</a>
-                </li>
-                <li>
-                  <span class="dl-name">iPhone IPA</span>
-                  <span class="dl-meta" data-i18n="dl.ipa.meta">~2 MB &middot; Install with Sideloadly</span>
-                  <a class="dl-link" href="https://github.com/frr0/Veloberg/releases/latest/download/Veloberg.ipa" data-i18n="dl.apk.link2">Download &darr;</a>
-                </li>
-                <li>
-                  <span class="dl-name" data-i18n="dl.web">Web App</span>
-                  <span class="dl-meta">Chrome / Edge</span>
-                  <a class="dl-link" href="https://app.veloberg.cc/" data-i18n="dl.web.link">Launch &#8599;</a>
-                </li>
-              </ul>
+      <!-- INDOOR STUDIO (3D) -->
+      <section class="section" id="studio">
+        <div class="container">
+          <div class="section-split-head">
+            <div>
+              <span class="kicker" data-i18n="studio.kicker">Indoor studio</span>
+              <h2 data-i18n="studio.title">And when it rains, ride indoors</h2>
+            </div>
+            <p class="section-desc" data-i18n="studio.desc">
+              Pair your smart trainer over Bluetooth and ride any workout with
+              automatic ERG control, on a light 3D road in the browser or on a
+              data-only screen on the phone. Without a trainer, the simulator
+              lets you try everything.
+            </p>
+          </div>
 
-              <p class="footnote" data-i18n="mob.foot">
-                The iPhone app is not on the App Store: Sideloadly installs the
-                <code>.ipa</code> with your Apple ID (with a free ID, reinstall it
-                every 7 days). MIT open source on
-                <a href="https://github.com/frr0/Veloberg">GitHub</a>.
+          <figure class="wide-media">
+            <img
+                class="shot"
+                src="screenshots/web-ride.jpg"
+                alt="Veloberg studio in the web app: a 3D cyclist on a road through the valley, with power, target watts, cadence, heart rate, speed and time at the sides and the workout profile at the bottom."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+          </figure>
+
+          <div class="worlds-bar" aria-label="Included 3D worlds and lighting moods">
+            <span class="world-tag" data-i18n="world.valley">Valley</span>
+            <span class="world-tag">New York</span>
+            <span class="world-tag" data-i18n="world.rome">Rome</span>
+            <span class="world-tag" data-i18n="world.paris">Paris</span>
+            <span class="world-divider" aria-hidden="true"></span>
+            <span class="mood-tag" data-i18n="mood.day">Day</span>
+            <span class="mood-tag" data-i18n="mood.golden">Golden</span>
+            <span class="mood-tag" data-i18n="mood.mist">Mist</span>
+            <span class="mood-tag" data-i18n="mood.night">Night</span>
+            <span class="mood-tag">Eco 30fps</span>
+          </div>
+
+          <div class="clean-list">
+            <div class="clean-row">
+              <h3 data-i18n="row1.h">Smart trainer with ERG control</h3>
+              <p data-i18n="row1.p">
+                FTMS and Cycling Power trainers, cadence and heart rate sensors
+                over Bluetooth. The trainer follows the target watts of every
+                interval, and pedalling starts the session.
               </p>
             </div>
-
-            <div class="phone-stage">
-              <figure class="phone-frame phone-front">
-                <img
-                  src="screenshots/mobile-today.jpg"
-                  alt="Veloberg phone app Today page showing the daily recovery ring next to Fitness, Fatigue and Form, and the daily biometrics: sleep, HRV, resting HR, VO2 max, weight and sleeping HR."
-                  width="590"
-                  height="1278"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </figure>
-              <figure class="phone-frame phone-back">
-                <img
-                  src="screenshots/mobile-stretch-history.jpg"
-                  alt="Veloberg phone app Fitness page with a saved stretch: the time of every pass by date and the list of passes."
-                  width="590"
-                  height="1278"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </figure>
+            <div class="clean-row">
+              <h3 data-i18n="row2.h">Light 3D worlds</h3>
+              <p data-i18n="row2.p">
+                A valley, New York, Rome and Paris, drawn in Three.js with no
+                heavy downloads, in four lights, with an Eco mode for laptop GPUs.
+                Press <code>H</code> for a clean road or switch to the Classic view.
+              </p>
+            </div>
+            <div class="clean-row">
+              <h3 data-i18n="row3.h">Any workout, including Zwift files</h3>
+              <p data-i18n="row3.p">
+                The built-in workouts, your planned sessions with one tap, or any
+                Zwift <code>.zwo</code> file.
+              </p>
+            </div>
+            <div class="clean-row">
+              <h3 data-i18n="row4.h">Saved, and sent to Intervals.icu</h3>
+              <p data-i18n="row4.p">
+                Every session is saved in Veloberg and exported as a
+                <code>.fit</code> file with a GPS route, ready for Intervals.icu,
+                Strava and Garmin Connect.
+              </p>
             </div>
           </div>
         </div>
@@ -452,8 +631,8 @@
           <span>Veloberg</span>
         </div>
         <div class="footer-links">
-          <a href="#studio" data-i18n="foot.studio">3D Studio</a>
-          <a href="#analytics" data-i18n="foot.analytics">Analytics</a>
+          <a href="#fitness" data-i18n="foot.fitness">Fitness</a>
+          <a href="#studio" data-i18n="foot.studio">Studio</a>
           <a href="#mobile" data-i18n="foot.download">Download</a>
           <a href="privacy.html">Privacy</a>
           <a href="termini.html" data-i18n="foot.terms">Terms</a>
@@ -462,6 +641,6 @@
       </div>
     </footer>
 
-    <script src="js/main.js?v=3" defer></script>
+    <script src="js/main.js?v=4" defer></script>
   </body>
 </html>
