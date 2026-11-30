@@ -224,6 +224,15 @@ export const MOCK_ACTIVITIES: Activity[] = [
     feel: 4,
     rpe: 5,
     indoor: false,
+    // Simulated weather, as Intervals.icu attaches it when its weather option is on.
+    average_weather_temp: 14.5,
+    average_feels_like: 13.2,
+    average_wind_speed: 3.4,
+    average_wind_gust: 6.1,
+    prevailing_wind_deg: 225,
+    headwind_percent: 38,
+    tailwind_percent: 41,
+    average_clouds: 35,
     description:
       'Rolling endurance loop through the Valpolicella hills: two long climbs, a fast descent and a flat run home.',
     start_latlng: [45.62058, 10.905],

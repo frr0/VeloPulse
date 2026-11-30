@@ -13,9 +13,18 @@ import {
   TrendingUp,
   Trophy,
   Zap,
+  BarChart3,
+  CalendarClock,
+  CalendarDays,
+  Gauge,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { EfficiencyChart } from '../charts/EfficiencyChart';
+import { FormForecastChart } from '../charts/FormForecastChart';
+import { PowerCurveCompareChart } from '../charts/PowerCurveCompareChart';
+import { TrainingCalendar } from '../charts/TrainingCalendar';
+import { WeeklyVolumeChart, WeeklyZonesChart } from '../charts/WeeklyCharts';
 import type { Activity as ActivityItem } from '../../types/intervals';
 import { getFormStatus } from '../../utils/formatters';
 import { FitnessChart } from '../FitnessChart';
@@ -36,7 +45,12 @@ import { t } from '../../i18n';
 export type AnalyticsTab =
   | 'all'
   | 'fitness'
+  | 'forecast'
+  | 'volume'
+  | 'zones'
+  | 'calendar'
   | 'power'
+  | 'efficiency'
   | 'hrv'
   | 'resting_hr'
   | 'sleep'
@@ -172,7 +186,12 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
 
   const sections: { id: SectionId; label: string; icon: React.ElementType; color: string }[] = [
     { id: 'fitness', label: t('Fitness & Form'), icon: TrendingUp, color: '#38BDF8' },
+    { id: 'forecast', label: t('Form forecast'), icon: CalendarClock, color: '#FACC15' },
+    { id: 'volume', label: t('Weekly volume'), icon: BarChart3, color: '#38BDF8' },
+    { id: 'zones', label: t('Time in zones'), icon: Layers, color: '#FACC15' },
+    { id: 'calendar', label: t('Training calendar'), icon: CalendarDays, color: '#00E5A3' },
     { id: 'power', label: t('Power Curve'), icon: Zap, color: '#FC5200' },
+    { id: 'efficiency', label: t('Efficiency and decoupling'), icon: Gauge, color: '#00E5A3' },
     { id: 'hrv', label: t('HRV Recovery'), icon: Heart, color: '#00E5A3' },
     { id: 'resting_hr', label: t('Resting HR'), icon: Activity, color: '#00B4D8' },
     { id: 'sleep', label: t('Sleep & Debt'), icon: Moon, color: '#818CF8' },
@@ -442,6 +461,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
         </section>
       )}
 
+      {shows('forecast') && <FormForecastChart />}
+      {shows('volume') && <WeeklyVolumeChart />}
+      {shows('zones') && <WeeklyZonesChart />}
+      {shows('calendar') && <TrainingCalendar onSelectActivity={onSelectActivity} />}
+
       {shows('power') && (
         <section className="space-y-8">
           <PowerCurveChart
@@ -450,6 +474,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
             isLoading={isPowerCurveLoading}
             onSelectActivity={onSelectActivity}
           />
+
+          <PowerCurveCompareChart />
           <EftpTrendChart wellness={wellness} />
           <Guide title={t('Power Profiling & Energy Systems Guide')} color="#FC5200">
           <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
@@ -488,6 +514,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </Guide>
         </section>
       )}
+
+      {shows('efficiency') && <EfficiencyChart onSelectActivity={onSelectActivity} />}
 
       {shows('hrv') && (
         <section className="space-y-8">

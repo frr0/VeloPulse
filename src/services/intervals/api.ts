@@ -136,8 +136,13 @@ export async function getActivities(
   );
 }
 
+/** One activity with the intervals Intervals.icu found in it (`icu_intervals`, copied to `intervals`). */
 export async function getActivityDetails(apiKey: string, activityId: string): Promise<Activity> {
-  return request<Activity>(`/activity/${activityId}`, apiKey);
+  const act = await request<Activity>(`/activity/${activityId}?intervals=true`, apiKey);
+  if ((!act.intervals || act.intervals.length === 0) && Array.isArray(act.icu_intervals) && act.icu_intervals.length > 0) {
+    return { ...act, intervals: act.icu_intervals };
+  }
+  return act;
 }
 
 /**

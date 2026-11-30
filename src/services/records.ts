@@ -128,24 +128,39 @@ export async function searchDistanceRecords(
 // Whole history: the app loads only the last six months of activities
 // ---------------------------------------------------------------------------
 
-const HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v1');
+const HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v2');
 const HISTORY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
-type SlimActivity = Pick<
-  Activity,
-  'id' | 'name' | 'type' | 'start_date_local' | 'distance' | 'total_elevation_gain' | 'moving_time' | 'trainer'
->;
+/** What the history keeps of every activity: enough for records, volume, zones and efficiency. */
+const HISTORY_FIELDS = [
+  'id',
+  'name',
+  'type',
+  'start_date_local',
+  'distance',
+  'total_elevation_gain',
+  'moving_time',
+  'trainer',
+  'icu_training_load',
+  'average_watts',
+  'weighted_average_watts',
+  'average_heartrate',
+  'icu_zone_times',
+  'icu_hr_zone_times',
+  'decoupling',
+  'icu_efficiency_factor',
+] as const satisfies readonly (keyof Activity)[];
 
-const slim = (act: Activity): SlimActivity => ({
-  id: act.id,
-  name: act.name,
-  type: act.type,
-  start_date_local: act.start_date_local,
-  distance: act.distance,
-  total_elevation_gain: act.total_elevation_gain,
-  moving_time: act.moving_time,
-  trainer: act.trainer,
-});
+const slim = (act: Activity): Partial<Activity> => {
+  const out: Partial<Activity> = {};
+  for (const key of HISTORY_FIELDS) {
+    if (act[key] !== undefined && act[key] !== null) (out as Record<string, unknown>)[key] = act[key];
+  }
+  return out;
+};
+
+// Read once per session and account: several panels ask for it.
+let memo: { apiKey: string; savedAt: number; list: Activity[] } | null = null;
 
 /**
  * Every activity the athlete has, as light summaries: Intervals.icu from 2000
@@ -155,11 +170,13 @@ export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext
   let history: Activity[] = [];
   const apiKey = ctx.credentials?.apiKey;
   if (apiKey && !ctx.credentials?.isDemo) {
-    try {
+    if (memo && memo.apiKey === apiKey && Date.now() - memo.savedAt < HISTORY_MAX_AGE_MS) history = memo.list;
+    if (history.length === 0) try {
       const raw = localStorage.getItem(HISTORY_KEY());
       const cached = raw ? JSON.parse(raw) : null;
       if (cached && Date.now() - cached.savedAt < HISTORY_MAX_AGE_MS && Array.isArray(cached.list)) {
         history = cached.list;
+        memo = { apiKey, savedAt: cached.savedAt, list: history };
       }
     } catch {
       // unreadable cache: downloaded again
@@ -168,6 +185,7 @@ export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext
       try {
         const list = await getActivities(apiKey, ctx.credentials?.athleteId, '2000-01-01');
         history = list.map(slim) as Activity[];
+        memo = { apiKey, savedAt: Date.now(), list: history };
         try {
           localStorage.setItem(HISTORY_KEY(), JSON.stringify({ savedAt: Date.now(), list: history }));
         } catch {

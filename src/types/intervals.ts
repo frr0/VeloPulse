@@ -137,6 +137,12 @@ export interface ActivityInterval {
   max_heartrate?: number;
   average_speed?: number;
   intensity?: number;
+  /** Sample indices of the start and end in the activity streams. */
+  start_index?: number;
+  end_index?: number;
+  label?: string;
+  distance?: number;
+  group_id?: string;
 }
 
 export interface Activity {
@@ -161,7 +167,24 @@ export interface Activity {
   icu_average_cadence?: number;
   icu_hr_zones?: number[];
   icu_hr_zone_times?: number[];
-  icu_zone_times?: number[];
+  /** Seconds in each power zone: plain numbers, or `{ id: 'Z1', secs }` as Intervals.icu sends them. */
+  icu_zone_times?: Array<number | { id?: string; secs?: number }>;
+  /** Aerobic decoupling of the ride, %, as Intervals.icu computes it. */
+  decoupling?: number;
+  /** Normalized power / average heart rate, as Intervals.icu computes it. */
+  icu_efficiency_factor?: number;
+  /** Intervals found by Intervals.icu (detail call with `intervals=true`). */
+  icu_intervals?: ActivityInterval[];
+  // Weather along the ride, when the weather option is on in Intervals.icu.
+  average_weather_temp?: number;
+  average_feels_like?: number;
+  average_wind_speed?: number; // m/s
+  average_wind_gust?: number; // m/s
+  prevailing_wind_deg?: number;
+  headwind_percent?: number;
+  tailwind_percent?: number;
+  average_clouds?: number; // %
+  max_rain?: number; // mm/h
   feel?: number;
   rpe?: number;
   description?: string;

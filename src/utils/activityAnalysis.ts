@@ -40,6 +40,11 @@ export interface ActivitySeries {
   speed: NumericSeries | null;
   /** GPS [lat, lng] aligned 1:1 with each sample, if a `latlng` stream was present. */
   latlng?: ([number, number] | null)[] | null;
+  /**
+   * After trimStationaryPauses: the index of every kept sample in the original
+   * streams (Intervals.icu intervals refer to those). Absent: nothing was cut.
+   */
+  sourceIndex?: number[];
 }
 
 /**
@@ -287,6 +292,7 @@ export function trimStationaryPauses(
     cadence: pickNumeric(series.cadence),
     speed: pickNumeric(series.speed),
     latlng: series.latlng ? keptIndices.map((idx) => series.latlng![idx]) : null,
+    sourceIndex: keptIndices,
   };
 }
 

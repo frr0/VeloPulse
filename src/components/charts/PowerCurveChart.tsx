@@ -62,9 +62,9 @@ const BENCHMARKS: { secs: number; title: string; color: string }[] = [
   { secs: 3600, title: '60m Hour', color: '#A855F7' },
 ];
 
-const AXIS_TICKS = [1, 5, 15, 30, 60, 120, 300, 600, 1200, 3600, 7200, 14400];
+export const AXIS_TICKS = [1, 5, 15, 30, 60, 120, 300, 600, 1200, 3600, 7200, 14400];
 
-function formatDurationLabel(secs: number): string {
+export function formatDurationLabel(secs: number): string {
   if (secs < 60) return `${secs}s`;
   if (secs < 3600) {
     const minutes = secs / 60;

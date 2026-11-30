@@ -2,8 +2,8 @@ import { CalendarDays, ChevronDown, Loader2, Mountain, Route, Trophy } from 'luc
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
-import { getPowerCurveFor, powerAtSecs } from '../services/intervals/api';
-import { SIMULATED_DEMO_POWER_CURVE } from '../services/intervals/mockData';
+import { usePowerCurveFor } from '../hooks/usePowerCurveFor';
+import { powerAtSecs } from '../services/intervals/api';
 import {
   bestByDistance,
   loadActivityHistory,
@@ -12,7 +12,7 @@ import {
   RideBests,
   searchDistanceRecords,
 } from '../services/records';
-import type { Activity, PowerCurveSeries } from '../types/intervals';
+import type { Activity } from '../types/intervals';
 import { activityToOpen, findActivity } from '../utils/activityLookup';
 import { formatDateShort, formatDistance, formatElevation } from '../utils/formatters';
 import { RECORD_DISTANCES_KM, rideTotals } from '../utils/rideRecords';
@@ -47,46 +47,6 @@ const Heading: React.FC<{ children: React.ReactNode; note?: React.ReactNode }> =
   </div>
 );
 
-/** The power curve of the chosen period, with the ride behind every point. */
-function usePowerRecords(year: number | null) {
-  const { credentials, athlete } = useApp();
-  const [state, setState] = useState<{ series: PowerCurveSeries | null; loading: boolean; failed: boolean }>({
-    series: null,
-    loading: true,
-    failed: false,
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    setState({ series: null, loading: true, failed: false });
-    if (credentials?.isDemo) {
-      // The demo has one simulated curve; the current year shows the recent one.
-      const demo = SIMULATED_DEMO_POWER_CURVE;
-      setState({
-        series: year === null ? demo.season : year === new Date().getFullYear() ? demo.recent : null,
-        loading: false,
-        failed: false,
-      });
-      return;
-    }
-    if (!credentials?.apiKey) {
-      setState({ series: null, loading: false, failed: false });
-      return;
-    }
-    getPowerCurveFor(credentials.apiKey, credentials.athleteId, powerCurveIdFor(year), athlete?.weight ?? null)
-      .then((series) => !cancelled && setState({ series, loading: false, failed: false }))
-      .catch((err) => {
-        console.warn('Could not load the power records:', err);
-        if (!cancelled) setState({ series: null, loading: false, failed: true });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [credentials, athlete?.weight, year]);
-
-  return state;
-}
-
 /**
  * Fitness, Records: power and speed records, longest ride, most climbing and
  * distance, for all time or for one year. Every record opens its activity.
@@ -100,7 +60,7 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
   const [done, setDone] = useState(false);
   // null: all time.
   const [year, setYear] = useState<number | null>(null);
-  const power = usePowerRecords(year);
+  const power = usePowerCurveFor(powerCurveIdFor(year));
 
   useEffect(() => {
     let cancelled = false;

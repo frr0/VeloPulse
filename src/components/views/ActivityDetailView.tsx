@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity as ActivityIcon,
   AlertTriangle,
@@ -37,6 +37,8 @@ import {
 } from '../../services/intervals/api';
 import { SaveSectionBar, SectionFocus } from '../SavedSections';
 import { distanceMeters, findSectionEfforts } from '../../utils/sectionMatching';
+import { powerZoneSecs } from '../../utils/trainingStats';
+import { CadenceSection, ClimbsSection, PowerHrSection, RidePowerCurveSection, WeatherSection } from '../RideAnalysis';
 import { getDemoActivityStreams } from '../../services/intervals/mockStreams';
 import {
   cacheActivityStreamsLocally,
@@ -299,6 +301,28 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   // Opened from a saved stretch: select that pass once the series is in.
   // Matched on the series shown here, whose time skips the stops.
   const [focusRange, setFocusRange] = useState<[number, number] | null>(null);
+  const telemetryRef = useRef<HTMLElement>(null);
+
+  // An Intervals.icu interval (sample indices of the original streams) as a time range of the charts,
+  // whose time axis skips the stops.
+  const intervalRange = (startIndex?: number, endIndex?: number): [number, number] | null => {
+    if (!displaySeries || typeof startIndex !== 'number' || typeof endIndex !== 'number' || endIndex <= startIndex) return null;
+    const src = displaySeries.sourceIndex;
+    if (!src) {
+      const a = displaySeries.timeSecs[startIndex];
+      const b = displaySeries.timeSecs[Math.min(endIndex, displaySeries.timeSecs.length - 1)];
+      return a !== undefined && b !== undefined && b > a ? [a, b] : null;
+    }
+    let first = -1;
+    let last = -1;
+    for (let k = 0; k < src.length; k++) {
+      if (src[k] >= startIndex && first < 0) first = k;
+      if (src[k] <= endIndex) last = k;
+      else if (first >= 0) break;
+    }
+    if (first < 0 || last <= first) return null;
+    return [displaySeries.timeSecs[first], displaySeries.timeSecs[last]];
+  };
   useEffect(() => {
     setFocusRange(null);
     if (!focusSection || !displaySeries?.latlng || displaySeries.latlng.length !== displaySeries.timeSecs.length) return;
@@ -622,7 +646,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   const userHrZones = settings?.hrZones || [];
 
   // Power Zones
-  const powerZoneTimes = Array.isArray(currentAct.icu_zone_times) ? currentAct.icu_zone_times : [];
+  const powerZoneTimes = powerZoneSecs(currentAct);
   const totalPowerSecs = powerZoneTimes.reduce((a, b) => a + b, 0);
 
   const typeLower = (currentAct.type || '').toLowerCase();
@@ -636,6 +660,16 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
     currentAct.total_elevation_gain ||
     (currentAct.icu_training_load !== undefined && currentAct.icu_training_load !== null)
   );
+
+  // Efficiency factor: normalized power over average heart rate (Intervals.icu's value when it has one).
+  const efficiencyFactor = (() => {
+    if (typeof currentAct.icu_efficiency_factor === 'number' && currentAct.icu_efficiency_factor > 0) {
+      return currentAct.icu_efficiency_factor;
+    }
+    const np = currentAct.weighted_average_watts;
+    const hr = currentAct.average_heartrate;
+    return np && hr && hr > 60 ? np / hr : null;
+  })();
 
   const hasPerformanceMetrics = Boolean(
     currentAct.average_watts ||
@@ -827,6 +861,17 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       </div>
                     ) : null}
 
+                    {efficiencyFactor !== null ? (
+                      <div className="pl-3 border-l-2 border-[#00E5A3]/70" title={t('Efficiency factor: normalized power / average heart rate')}>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block truncate">
+                          {t('EF')}
+                        </span>
+                        <span className="text-base font-black text-[#00E5A3] font-mono tabular-nums">
+                          {efficiencyFactor.toFixed(2)}
+                        </span>
+                      </div>
+                    ) : null}
+
                     {currentAct.icu_joules ? (
                       <div className="pl-3 border-l-2 border-white/20">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block truncate">
@@ -998,7 +1043,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
           {/* RIGHT COLUMN: Telemetry Charts Over Time + Aerobic Decoupling */}
           <div className={`${hasRoute || hasHeroMetrics || hasPerformanceMetrics || hasHrZones || hasPowerZones ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-6`}>
             {hasStreamCharts && (
-              <section className="space-y-2">
+              <section ref={telemetryRef} className="space-y-2 scroll-mt-20">
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10 flex-wrap">
                   <div className="flex items-center gap-2">
                     <ActivityIcon className="w-4 h-4 text-[#00E5A3]" />
@@ -1241,6 +1286,24 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                 </p>
               </section>
             )}
+
+            {displaySeries && displaySeries.altitude && (
+              <ClimbsSection
+                series={displaySeries}
+                latlng={fullLatlngSeries}
+                useImperial={useImperial}
+                onSelectRange={(range) => {
+                  setSelectedTimeRange(range);
+                  telemetryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              />
+            )}
+            {series?.watts && <RidePowerCurveSection timeSecs={series.timeSecs} watts={series.watts} />}
+            {displaySeries && smoothedWatts && displaySeries.heartrate && (
+              <PowerHrSection timeSecs={displaySeries.timeSecs} watts={smoothedWatts} heartrate={displaySeries.heartrate} />
+            )}
+            {displaySeries?.cadence && <CadenceSection timeSecs={displaySeries.timeSecs} cadence={displaySeries.cadence} />}
+            <WeatherSection activity={currentAct} useImperial={useImperial} />
           </div>
         </div>
       )}
@@ -1256,8 +1319,21 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
           </div>
 
           <div className="divide-y divide-white/10 text-xs overflow-x-auto">
-            {currentAct.intervals.map((int, idx) => (
-              <div key={int.id || idx} className="py-3 flex items-center justify-between min-w-[360px]">
+            {currentAct.intervals.map((int, idx) => {
+              const range = intervalRange(int.start_index, int.end_index);
+              return (
+              <button
+                type="button"
+                key={int.id || idx}
+                disabled={!range}
+                onClick={() => {
+                  if (!range) return;
+                  setSelectedTimeRange(range);
+                  telemetryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                title={range ? t('Zoom the charts on this interval') : undefined}
+                className="w-full py-3 flex items-center justify-between min-w-[360px] text-left enabled:hover:bg-white/[0.03] transition-colors"
+              >
                 <div className="flex items-center gap-3">
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide ${
@@ -1266,7 +1342,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                         : 'bg-[#00E5A3]/15 text-[#00E5A3]'
                     }`}
                   >
-                    {int.type || `Interval ${idx + 1}`}
+                    {int.label || int.type || `Interval ${idx + 1}`}
                   </span>
                   <span className="text-white font-bold text-sm tabular-nums">
                     {formatDuration(int.moving_time || int.elapsed_time || 0)}
@@ -1287,8 +1363,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     </div>
                   )}
                 </div>
-              </div>
-            ))}
+              </button>
+              );
+            })}
           </div>
         </section>
       )}
