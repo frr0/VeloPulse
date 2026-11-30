@@ -118,6 +118,16 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
 
   const ticks = useMemo(() => timeTicks(rows), [rows]);
   const formatValue = (value: number): string => value.toFixed(decimals);
+  // Extra room for the value labels past three characters (e.g. 1250 m), so they are not cut.
+  const yExtra = useMemo(() => {
+    let longest = 0;
+    for (const row of rows) {
+      if (row.v !== null && Number.isFinite(row.v)) {
+        longest = Math.max(longest, row.v.toFixed(decimals).length);
+      }
+    }
+    return Math.max(0, longest - 3) * 7;
+  }, [rows, decimals]);
   const hasAltitudeBackground =
     title !== 'Altitude' && rows.some((r) => r.alt !== null && r.alt !== undefined);
 
@@ -140,7 +150,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
   const handleContainerMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0 || rows.length < 2 || isRecentTouch()) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const plotLeft = 24;
+    const plotLeft = 24 + yExtra;
     const plotRight = Math.max(plotLeft + 1, rect.width - 8);
     const x = Math.max(plotLeft, Math.min(plotRight, e.clientX - rect.left));
     dragPixelRef.current = { startX: x, rectLeft: rect.left, rectWidth: rect.width };
@@ -150,7 +160,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
   const handleContainerMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!dragPixelRef.current) return;
     const { startX, rectLeft, rectWidth } = dragPixelRef.current;
-    const plotLeft = 24;
+    const plotLeft = 24 + yExtra;
     const plotRight = Math.max(plotLeft + 1, rectWidth - 8);
     const currX = Math.max(plotLeft, Math.min(plotRight, e.clientX - rectLeft));
     const left = Math.min(startX, currX);
@@ -164,7 +174,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     const handleWindowMouseUp = () => commitDragSelection();
     window.addEventListener('mouseup', handleWindowMouseUp);
     return () => window.removeEventListener('mouseup', handleWindowMouseUp);
-  }, [dragStart, dragBox, commitDragSelection]);
+  }, [dragStart, dragBox, commitDragSelection, yExtra]);
 
   const extractTimeFromState = (state: { activeLabel?: unknown; activePayload?: Array<{ payload?: StreamChartRow }> } | null | undefined): number | null => {
     if (!state) return null;
@@ -195,7 +205,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
     if (rows.length < 2) return;
     const tMin = rows[0].t;
     const tMax = rows[rows.length - 1].t;
-    const plotLeft = 24;
+    const plotLeft = 24 + yExtra;
     const plotRightInset = 8;
     const DOUBLE_TAP_MS = 400;
     const DOUBLE_TAP_PX = 36;
@@ -312,7 +322,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
       detachInline();
       detachExpanded();
     };
-  }, [rows, isExpanded, commitDragSelection]);
+  }, [rows, isExpanded, commitDragSelection, yExtra]);
 
   useEffect(() => {
     if (!isExpanded) return;
@@ -429,7 +439,7 @@ export const ActivityStreamChart: React.FC<ActivityStreamChartProps> = ({
             domain={['auto', 'auto']}
             stroke="#64748B"
             fontSize={expanded ? 11 : 10}
-            width={46}
+            width={46 + yExtra}
             tickLine={false}
             axisLine={{ stroke: '#383941' }}
             tickFormatter={formatValue}

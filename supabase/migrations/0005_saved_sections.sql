@@ -42,3 +42,8 @@ create policy "Users can delete their own saved sections"
 
 create index if not exists idx_saved_sections_user
   on public.saved_sections (user_id, created_at desc);
+
+-- New tables are not exposed to the Data API automatically on this project:
+-- without these grants every request is refused before RLS is even checked.
+grant select, insert, update, delete on table public.saved_sections to authenticated;
+grant select, insert, update, delete on table public.saved_sections to service_role;
