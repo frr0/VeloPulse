@@ -15,6 +15,7 @@ import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatDateShort, formatDuration, getFormStatus } from '../../utils/formatters';
 import { FitnessChart } from '../FitnessChart';
+import { SavedSectionsPanel } from '../SavedSections';
 import { MetricCard } from '../MetricCard';
 import { HrvChart } from '../charts/HrvChart';
 import { BodyTrends, EftpTrendChart, hasBodyTrends } from '../charts/HealthTrends';
@@ -99,6 +100,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
         <SleepChart data={wellness} />
         <EftpTrendChart wellness={wellness} />
         <BodyTrends wellness={wellness} />
+        <SavedSectionsPanel />
       </div>
     );
   }
@@ -647,6 +649,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
           </div>
         )}
       </div>
+
+      <SavedSectionsPanel />
     </div>
   );
 };

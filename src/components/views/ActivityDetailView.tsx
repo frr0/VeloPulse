@@ -35,6 +35,7 @@ import {
   latlngStreamToCoordinates,
   ActivityStream,
 } from '../../services/intervals/api';
+import { SaveSectionBar } from '../SavedSections';
 import { getDemoActivityStreams } from '../../services/intervals/mockStreams';
 import {
   cacheActivityStreamsLocally,
@@ -981,6 +982,11 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       {t('Reset Zoom')}
                     </button>
                   </div>
+                )}
+
+                {/* Only a selection with a real GPS track can be saved and looked up elsewhere. */}
+                {selectionStats && highlightedSegment && displaySeries?.latlng && (
+                  <SaveSectionBar activity={currentAct} points={highlightedSegment} useImperial={useImperial} />
                 )}
 
                 <div className="grid grid-cols-1">
