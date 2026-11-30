@@ -284,7 +284,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     ...extraBiometrics.map((item) => ({
       ...item,
-      tab: (item.key === 'eftp' ? 'fitness' : item.key === 'sleepingHr' ? 'sleep' : 'body') as AnalyticsTab,
+      tab: (item.key === 'eftp' ? 'power' : item.key === 'sleepingHr' ? 'sleep' : 'body') as AnalyticsTab,
     })),
   ];
 
@@ -370,7 +370,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <RecoveryRing score={recoveryScore} size={156} strokeWidth={11} />
             </div>
             {/* Fixed width: the ring and the labels keep their place whatever the numbers. */}
-            <div className="shrink-0 w-[156px] flex flex-col gap-3.5">
+            <button
+              type="button"
+              onClick={() => goAnalytics('fitness')}
+              className="shrink-0 w-[156px] flex flex-col gap-3.5 text-left"
+            >
               {fitnessTriplet.map((item) => (
                 <div
                   key={item.key}
@@ -390,7 +394,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </span>
                 </div>
               ))}
-            </div>
+            </button>
           </div>
 
           <p className="text-xs text-[#989dab] leading-relaxed">
@@ -442,7 +446,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* Fitness Triplet & Training Load (7 cols on lg, card-free editorial) */}
           <div className="lg:col-span-7 flex flex-col justify-between gap-7">
             {/* Triplet Editorial Columns with thin left accent bars */}
-            <div className="grid grid-cols-3 gap-6 sm:gap-8">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => goAnalytics('fitness')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  goAnalytics('fitness');
+                }
+              }}
+              className="grid grid-cols-3 gap-6 sm:gap-8 cursor-pointer rounded-lg hover:bg-white/[0.02] transition-colors"
+            >
               <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.ctl}99` }}>
                 <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
                   {t('Fitness')}

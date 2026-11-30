@@ -35,7 +35,8 @@ import {
   latlngStreamToCoordinates,
   ActivityStream,
 } from '../../services/intervals/api';
-import { SaveSectionBar } from '../SavedSections';
+import { SaveSectionBar, SectionFocus } from '../SavedSections';
+import { findSectionEfforts } from '../../utils/sectionMatching';
 import { getDemoActivityStreams } from '../../services/intervals/mockStreams';
 import {
   cacheActivityStreamsLocally,
@@ -98,6 +99,8 @@ interface ActivityDetailViewProps {
   returnTabName?: string;
   useImperial?: boolean;
   settings?: UserSettings;
+  /** Opened from a saved stretch: that pass starts selected on the charts and the map. */
+  focusSection?: SectionFocus | null;
 }
 
 export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
@@ -106,6 +109,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   returnTabName = 'Activities',
   useImperial = false,
   settings,
+  focusSection = null,
 }) => {
   const { credentials, powerCurve, isSupabaseMode, authUser } = useApp();
   const [detailedActivity, setDetailedActivity] = useState<Activity>(activity);
@@ -291,6 +295,20 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
     () => (displaySeries?.cadence ? smoothShortDropouts(displaySeries.timeSecs, displaySeries.cadence) : null),
     [displaySeries]
   );
+
+  // Opened from a saved stretch: select that pass once the series is in.
+  // Matched on the series shown here, whose time skips the stops.
+  const [focusRange, setFocusRange] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    setFocusRange(null);
+    if (!focusSection || !displaySeries?.latlng || displaySeries.latlng.length !== displaySeries.timeSecs.length) return;
+    const passes = findSectionEfforts(focusSection, displaySeries.latlng, displaySeries.timeSecs);
+    const pass = passes[focusSection.passIndex] ?? passes[0];
+    if (!pass) return;
+    const range: [number, number] = [pass.startSec, pass.startSec + pass.durationSecs];
+    setFocusRange(range);
+    setSelectedTimeRange(range);
+  }, [focusSection, displaySeries]);
 
   // Active index slice when user drags a [startSec, endSec] selection on any chart
   const zoomSlice = useMemo(() => {
@@ -985,7 +1003,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                 )}
 
                 {/* Only a selection with a real GPS track can be saved and looked up elsewhere. */}
-                {selectionStats && highlightedSegment && displaySeries?.latlng && (
+                {selectionStats && highlightedSegment && displaySeries?.latlng && selectedTimeRange !== focusRange && (
                   <SaveSectionBar activity={currentAct} points={highlightedSegment} useImperial={useImperial} />
                 )}
 

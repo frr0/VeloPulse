@@ -113,7 +113,7 @@ charts, zone histograms, W'bal and aerobic decoupling.
 Drag across any activity chart (on the phone: double-tap and drag) and the stretch turns orange on
 the map and the charts, with its power, heart rate and speed. Save it with a name: Veloberg looks for
 it in all your GPS rides and, at the bottom of Fitness, charts the time of every pass by date, with
-the best one highlighted.
+the best one highlighted. Click a pass to open that activity with the stretch already selected.
 
 ### Workout library and training plans
 
@@ -178,6 +178,7 @@ click away from the studio.
   * Add workouts and whole training plans from the built-in library.
   * **"Ride in Studio"** button (on Plan and on Today): loads the scheduled workout as ERG intervals directly into the Smart Trainer HUD.
 * **Zoom on every chart**: drag across any Fitness chart (double-tap and drag on the phone) to zoom on a period.
+* **One Fitness page, with a filter**: every chart is on the page, one under the other, on the web and on the phone. The chips at the top narrow it to the charts you pick, and the choice is remembered. A number on Today (sleep, HRV, resting HR, VO2 Max, fitness, fatigue and form) opens Fitness filtered on its chart.
 
 </details>
 
