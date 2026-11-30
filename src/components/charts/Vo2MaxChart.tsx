@@ -1,5 +1,6 @@
 import { Award, Flame, Info, TrendingUp } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
 import {
   Area,
   AreaChart,
@@ -122,68 +123,31 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       </div>
 
       {/* Hero Stats Triplet (Desktop / Web only in header) */}
-      {!isAndroidApp && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
-          <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Current VO2 Max')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-white tabular-nums">
-                {latest !== null ? latest.toFixed(1) : '--'}
-              </span>
-              {latest !== null && (
-                <span className="text-xs text-slate-400 font-bold">{t('ml/kg/min')}</span>
-              )}
-            </div>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {range}{t('D Progression')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span
-                className="text-2xl font-black tabular-nums"
-                style={{
-                  color:
-                    change === null
-                      ? '#94A3B8'
-                      : change >= 0
-                      ? '#00E5A3'
-                      : '#EF4444',
-                }}
-              >
-                {change === null
-                  ? '--'
-                  : change >= 0
-                  ? `+${change.toFixed(1)}`
-                  : change.toFixed(1)}
-              </span>
-              {change !== null && (
-                <span className="text-xs text-slate-400 font-bold">{t('ml/kg/min')}</span>
-              )}
-            </div>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-white/25">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Aerobic Tier')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span
-                className="text-2xl font-black"
-                style={{ color: classification?.color ?? '#94A3B8' }}
-              >
-                {classification ? classification.tier : '--'}
-              </span>
-            </div>
-            <span className="text-[10px] text-slate-400 block">
-              {classification ? classification.desc : t('No VO2 Max recorded')}
-            </span>
-          </div>
-        </div>
-      )}
+      <StatStrip
+        className={isAndroidApp ? 'mb-4' : 'mb-6'}
+        items={[
+          {
+            label: t('Current VO2 Max'),
+            value: latest !== null ? latest.toFixed(1) : '--',
+            unit: latest !== null ? t('ml/kg/min') : undefined,
+            color: '#A855F7',
+          },
+          {
+            label: `${range}${t('D Progression')}`,
+            value: change === null ? '--' : change >= 0 ? `+${change.toFixed(1)}` : change.toFixed(1),
+            unit: change !== null ? t('ml/kg/min') : undefined,
+            valueColor: change === null ? '#94A3B8' : change >= 0 ? '#00E5A3' : '#EF4444',
+            color: '#00E5A3',
+          },
+          {
+            label: t('Aerobic Tier'),
+            value: classification ? classification.tier : '--',
+            sub: classification ? classification.desc : t('No VO2 Max recorded'),
+            valueColor: classification?.color ?? '#94A3B8',
+            color: '#94A3B8',
+          },
+        ]}
+      />
 
       {chartData.length > 0 && readout.point && (
         <ChartReadout
@@ -288,70 +252,6 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
             </div>
           </div>
 
-          {/* Compact Hero Stats Below Chart */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Current')}
-              </span>
-              <div className="flex items-baseline justify-center gap-1 mt-0.5">
-                <span className="text-lg font-black text-white">
-                  {latest !== null ? latest.toFixed(1) : '--'}
-                </span>
-                {latest !== null && <span className="text-[9px] text-slate-400">{t('ml/kg')}</span>}
-              </div>
-              <span
-                className="text-[9px] font-bold block truncate"
-                style={{ color: classification?.color ?? '#94A3B8' }}
-              >
-                {classification ? classification.tier : '--'}
-              </span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Progression')}
-              </span>
-              <div className="flex items-baseline justify-center gap-1 mt-0.5">
-                <span
-                  className="text-lg font-black"
-                  style={{
-                    color:
-                      change === null
-                        ? '#94A3B8'
-                        : change >= 0
-                        ? '#00E5A3'
-                        : '#EF4444',
-                  }}
-                >
-                  {change === null
-                    ? '--'
-                    : change >= 0
-                    ? `+${change.toFixed(1)}`
-                    : change.toFixed(1)}
-                </span>
-                {change !== null && <span className="text-[9px] text-slate-400">{t('ml/kg')}</span>}
-              </div>
-              <span className="text-[9px] text-slate-400">{range}{t('d Delta')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Tier')}
-              </span>
-              <div className="flex items-baseline justify-center gap-1 mt-0.5">
-                <span
-                  className="text-sm font-black"
-                  style={{ color: classification?.color ?? '#94A3B8' }}
-                >
-                  {classification ? classification.tier : '--'}
-                </span>
-              </div>
-              <span className="text-[9px] text-slate-400 truncate block">
-                {classification ? classification.desc : t('No data')}
-              </span>
-            </div>
-          </div>
         </div>
       ) : (
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">

@@ -19,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import React, { useMemo } from 'react';
+import { activityToOpen, findActivity } from '../../utils/activityLookup';
 import { useApp } from '../../context/AppContext';
 import { Activity, CalendarEvent, Wellness } from '../../types/intervals';
 import {
@@ -633,13 +634,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   value={item.reading ? `${item.reading.interpolated ? '~' : ''}${item.reading.watts}` : '--'}
                   unit={item.reading ? 'W' : undefined}
                   sub={
-                    item.reading && item.reading.wkg !== null
-                      ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
-                      : '--'
+                    [
+                      item.reading && item.reading.wkg !== null
+                        ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
+                        : '--',
+                      findActivity(activities, item.reading?.activityId)?.name,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
                   }
                   subColor={item.color}
                   color={item.color}
-                  onClick={() => goAnalytics('power')}
+                  onClick={() => {
+                    // The ride that set the best, when the curve says which one.
+                    const id = item.reading?.activityId;
+                    if (id && onSelectActivity) onSelectActivity(activityToOpen(activities, id));
+                    else goAnalytics('power');
+                  }}
                 />
               ))}
             </div>

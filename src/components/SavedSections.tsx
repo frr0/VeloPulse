@@ -42,7 +42,7 @@ const formatSpeed = (metres: number, secs: number, useImperial: boolean) => {
 };
 
 /** With an account the sections follow the user to every device; otherwise they stay on this one. */
-function useSectionStore(): { store: SectionStore; search: SearchContext } {
+export function useSectionStore(): { store: SectionStore; search: SearchContext } {
   const { isSupabaseMode, authUser, credentials } = useApp();
   const withAccount = Boolean(isSupabaseMode && authUser && !credentials?.isDemo);
   return useMemo(

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { it } from './it';
+import { withoutParam } from '../utils/urlParams';
 
 /**
  * Minimal i18n. English is the source language: every UI string is written in
@@ -18,6 +19,9 @@ function initialLang(): Lang {
   try {
     // The landing page passes its language (?lang=it) when it links to the app.
     const fromUrl = new URLSearchParams(window.location.search).get('lang');
+    // Read once, then gone from the address bar: the choice is kept in storage.
+    const clean = withoutParam(window.location.href, 'lang');
+    if (clean !== null) window.history.replaceState(window.history.state, '', clean);
     if (fromUrl === 'en' || fromUrl === 'it') {
       localStorage.setItem(STORAGE_KEY, fromUrl);
       return fromUrl;

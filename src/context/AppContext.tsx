@@ -165,6 +165,7 @@ function parseCachedSeries(value: unknown): PowerCurveSeries | null {
       secs: sample.secs,
       watts: sample.watts,
       wkg: typeof sample.wkg === 'number' ? sample.wkg : null,
+      activityId: typeof sample.activityId === 'string' ? sample.activityId : null,
     });
   }
 

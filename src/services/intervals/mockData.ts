@@ -79,9 +79,10 @@ function buildSimulatedSeries(
   weightKg: number,
   boost: number
 ): PowerCurveSeries {
+  // Short bests from the interval session, long ones from the hill loop.
   const samples: PowerCurveSample[] = simulatedDurations().map((secs) => {
     const watts = Math.round(ftp * simulatedFtpRatio(secs) * boost);
-    return { secs, watts, wkg: watts / weightKg };
+    return { secs, watts, wkg: watts / weightKg, activityId: secs <= 600 ? 'act_101' : 'act_100' };
   });
   return { id, label, samples };
 }
