@@ -8,14 +8,15 @@
 [![Three.js](https://img.shields.io/badge/Three.js-3D_Road-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Garmin FIT SDK](https://img.shields.io/badge/Garmin_FIT_SDK-21.2-00508F)](https://developer.garmin.com/fit/overview/)
 
-**Veloberg** is an indoor cycling studio and training analysis app. Ride structured workouts on your
-smart trainer with automatic ERG control and a light 3D road, then study power, zones, maps, fitness and
-recovery from **Intervals.icu**, **Strava** and **Garmin `.fit`** files.
+**Veloberg** studies your training and rides it with you. Fitness, fatigue and form, daily recovery,
+records, every activity with its map and charts, the stretches you ride again and again, and training
+plans, from **Intervals.icu**, **Strava** and **Garmin `.fit`** files. When it is time to ride indoors,
+the studio runs structured workouts on your smart trainer with automatic ERG control.
 
-**[Open the web app](https://app.veloberg.cc/)** · [Website](https://veloberg.cc/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
+**[Open the web app](https://app.veloberg.cc/)** · [Try the demo](https://app.veloberg.cc/demo) · [Website](https://veloberg.cc/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
 
 <p align="center">
-  <img src="docs/screenshots/web-ride.jpg" alt="Veloberg web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
+  <img src="docs/screenshots/web-today.jpg" alt="Veloberg web app - Today: recovery ring, fitness, fatigue and form, 7-day load, daily wellness, 30-day volume and power bests" width="100%" />
 </p>
 
 ## Contents
@@ -34,26 +35,25 @@ recovery from **Intervals.icu**, **Strava** and **Garmin `.fit`** files.
 
 | App | Runs on | What it does |
 | :--- | :--- | :--- |
-| **Web app** | Any computer, in Chrome, Edge or Chromium | The full studio: 3D road, workout library, activity analysis, fitness and training plan |
-| **Phone app** | Android (`.apk`) and iPhone (`.ipa`) | A lighter app: today's readiness, fitness, your activities with map and telemetry, and a data-only cockpit to pair the trainer over Bluetooth and ride |
+| **Web app** | Any computer, in Chrome, Edge or Chromium | Everything: Today, Fitness, records, activities, saved stretches, training plan and the 3D studio |
+| **Phone app** | Android (`.apk`) and iPhone (`.ipa`) | Today, all the Fitness charts, records and saved stretches, your activities with map and charts, the training plan, and a data-only cockpit to pair the trainer over Bluetooth and ride |
 
 Both use the same account, so activities and settings are the same everywhere. Strava and Google
 sign-in work in both (through the system browser on the phone). The interface is in English and
 Italian: the IT / EN switch in the header changes the language with one click.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-today.jpg" width="23%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, then the daily biometrics" />
-  &nbsp;
-  <img src="docs/screenshots/mobile-stretch-select.jpg" width="23%" alt="Phone app - a stretch selected on the activity charts, named and ready to save" />
-  &nbsp;
-  <img src="docs/screenshots/mobile-stretch-history.jpg" width="23%" alt="Phone app - a saved stretch in Fitness with the time of every pass" />
-  &nbsp;
-  <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="Phone app - workout library with power profiles, duration and TSS" />
+  <img src="docs/screenshots/mobile-today.jpg" width="19%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, then the daily wellness numbers" />
+  <img src="docs/screenshots/mobile-fitness.jpg" width="19%" alt="Phone app - Fitness: the Fitness and Form chart" />
+  <img src="docs/screenshots/mobile-records.jpg" width="19%" alt="Phone app - Records: longest ride, most climbing and power records" />
+  <img src="docs/screenshots/mobile-activity-map.jpg" width="19%" alt="Phone app - an activity with its route on the map and the summary numbers" />
+  <img src="docs/screenshots/mobile-ride.jpg" width="19%" alt="Phone app - the data cockpit during a workout" />
 </p>
 
 ## Getting started
 
-1. Open the [web app](https://app.veloberg.cc/) and sign up with email or Google.
+1. Open the [web app](https://app.veloberg.cc/) and sign up with email or Google, or look around in the
+   [demo](https://app.veloberg.cc/demo) first.
 2. Under **Profile > Data Sources**, connect Intervals.icu or Strava, or import `.fit` files.
 3. To ride, open **Studio**, pair the trainer with **Sensors**, and pick a workout. Without a trainer,
    **Simulate** generates power, cadence and heart rate so you can try everything.
@@ -64,97 +64,22 @@ On Linux, Chrome needs Web Bluetooth enabled at `chrome://flags/#enable-web-blue
 
 ## Features
 
-### Ride studio and smart trainer control
-
-Full-screen 3D road with a frameless HUD, automatic FTMS ERG control, 36 built-in workouts plus any
-Zwift `.zwo` file, a library of training plans, pedal-to-start, and a `.fit` export with a virtual GPS route.
-
-<details>
-<summary>All studio features</summary>
-
-* **Lightweight Procedural 3D Graphics (Three.js)**:
-  * **4 Stylized Low-Poly Worlds**: ride through **Valley** (scenic mountain loop), **New York** (Manhattan avenues, Empire State Building, Statue of Liberty, One WTC), **Rome** (sampietrini roads, umbrella pines, Colosseum, Arch of Constantine, St. Peter's Dome), and **Paris** (Haussmann boulevards, Eiffel Tower, Arc de Triomphe, Louvre Pyramid).
-  * **4 Instant Lighting Themes**: switch between **Day**, **Golden Hour**, **Mist**, and **Night** (complete with glowing illuminated building windows, streetlamps, and bike headlight).
-  * **Articulated 3D Cyclist & Live Peloton**: ride in a steady third-person chase view behind a road cyclist with realistic 2-segment inverse-kinematics pedaling and spinning spoked wheels, synchronized 1:1 with your real speed (stopping cleanly at 0 km/h), while overtaking and being overtaken by NPC riders.
-  * **Ultra-Light Eco Mode**: zero heavy external texture downloads—all geometry is instanced (< 15 draw calls) with **Eco (30fps, DPR 1×)** and **60fps** toggles so it runs smoothly even on integrated laptop GPUs.
-* **Frameless Full-Screen HUD & Classic Cockpit Toggle**:
-  * Edge-to-edge full-screen road canvas with **borderless, high-contrast floating telemetry** on the sides (large live Power, prominent amber Target Watts, Cadence, Heart Rate, Speed, Time, and live W'bal), a transparent bottom-left workout interval silhouette, and compact bottom-right session controls.
-  * Press **`H`** to toggle a clean distraction-free view, click **Fullscreen** for monitor-wide immersion, or switch back to the **Classic** card cockpit anytime.
-* **Bluetooth Sensor Connectivity & Trainer Auto-Start**:
-  * **Smart Trainer (FTMS & Cycling Power)**: connects via Bluetooth FTMS (`0x1826`) or Cycling Power (`0x1818`). Live instantaneous power (W), 3-second smoothing, cadence (RPM), and hardware flywheel speed.
-  * **Pedal-to-Start**: simply start pedaling on your trainer to launch the session automatically—no need to reach for the Start button. Stopping pedaling never auto-stops your workout; Pause, Resume, and Finish remain strictly manual.
-  * **Dedicated Sensors & Simulator**: Bluetooth Cadence (`0x1816`), Heart Rate (`0x180D`), and a built-in **Virtual Simulator** for testing without hardware.
-* **36 Built-In Structured Workouts & Zwift `.zwo` Runner**:
-  * Redesigned **Workout Library** with category filters (*Recovery*, *Endurance*, *Sweet Spot*, *Threshold*, *VO2 Max*, *Sprint*, *Test*), live SVG power-profile sparklines, duration/TSS/IF badges, and drag-and-drop `.zwo` upload.
-  * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
-* **Virtual GPS `.FIT` Export, Permanent Storage & Intervals.icu Upload**:
-  * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) so Strava, Garmin Connect, and Intervals.icu display a full route map.
-  * Real trainer sessions are saved **permanently inside Veloberg** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
-
-</details>
-
-### Activity page, GPS map and telemetry
+### Today and Fitness
 
 <p align="center">
-  <img src="docs/screenshots/web-activity-map.jpg" alt="Activity Detail - interactive GPS route map with altitude, heart rate and power telemetry charts" width="49%" />
-  <img src="docs/screenshots/web-activity-analytics.jpg" alt="Activity Analytics - heart rate and power zone histograms, cadence and speed with elevation backdrop" width="49%" />
+  <img src="docs/screenshots/web-fitness.jpg" alt="Fitness - Charts, Records and Stretches, then the Fitness and Form chart over 180 days" width="100%" />
 </p>
-
-Every activity opens with its route map, synchronized power, heart rate, speed, cadence and altitude
-charts, zone histograms, W'bal and aerobic decoupling.
-
-### Saved stretches
-
 <p align="center">
-  <img src="docs/screenshots/web-stretch-select.jpg" alt="Activity page - a stretch selected on the charts, drawn in orange on the map, with a name to save it" width="49%" />
-  <img src="docs/screenshots/web-stretch-history.jpg" alt="Fitness - a saved stretch with the time of every pass by date" width="49%" />
+  <img src="docs/screenshots/web-form-forecast.jpg" alt="Form forecast - the last 4 weeks and the next 4 with the planned workouts" width="32%" />
+  <img src="docs/screenshots/web-power-curve.jpg" alt="Power duration curve with the critical power model" width="32%" />
+  <img src="docs/screenshots/web-hrv.jpg" alt="HRV with the 7-day average and the normal range" width="32%" />
 </p>
 
-Drag across any activity chart (on the phone: double-tap and drag) and the stretch turns orange on
-the map and the charts, with its power, heart rate and speed. Save it with a name: Veloberg looks for
-it in all your GPS rides and, at the bottom of Fitness, charts the time of every pass by date, with
-the best one highlighted. Click a pass to open that activity with the stretch already selected.
-
-### Workout library and training plans
-
-<p align="center">
-  <img src="docs/screenshots/web-workout-library.jpg" alt="Workout library - category filters and cards with power profile, duration and estimated TSS" width="49%" />
-  <img src="docs/screenshots/web-training-plan.jpg" alt="Training plan - FTP Builder, 8 weeks, with every session day by day" width="49%" />
-</p>
-
-In **Plan**, *Add workout* and *Add training plan* open a library of 24 structured workouts (recovery,
-endurance, sweet spot, threshold, VO2 max, sprint, FTP tests) and 4 plans: Aerobic Base (4 weeks),
-Sweet Spot Build (6), FTP Builder (8) and VO2 Max Block (3). A workout goes on the day you pick, a
-plan from the Monday you pick; *Ride in Studio*, on Plan or on Today, loads its exact structure with
-ERG control. Sessions can be removed one by one or with the rest of their plan.
-
-<details>
-<summary>All activity features</summary>
-
-* **Dedicated Two-Column Activity View**:
-  * Opening any activity from the Dashboard or Activities list opens a clean dark-mode analytics canvas (`ActivityDetailView`) with persistent local & database stream caching so charts and maps remain available offline.
-  * **Left column**: interactive Leaflet GPS route map (Street, Satellite, and OSM tiles with fullscreen expand), compact summary cards, and **Coggan 7-zone Power & Heart Rate histograms**.
-  * **Right column**: crisp synchronized telemetry charts over time (**Altitude**, **Power**, **Speed** with elevation backdrop & hover tooltips, **Heart Rate**, **Cadence**, and **W'bal anaerobic reserve**), each expandable to fullscreen, plus aerobic decoupling (`Pw:Hr`).
-* **Interactive Leaflet Route Map**:
-  * Decodes GPS tracks from `.fit` files (including Veloberg virtual routes), Strava polylines, and Intervals.icu streams.
-  * Custom **START** and **FINISH** markers plus a live cursor synced with every telemetry chart.
-* **Comprehensive Metrics**:
-  * Distance, duration, elevation gain, TSS, average/normalized power (NP), Intensity Factor (IF), work (kJ), speed, cadence, and heart rate.
-  * **Power Zones & Heart Rate Zones**: color-coded distribution histograms and exact time-in-zone breakdowns.
-  * **W'bal Reserve**: real-time and post-ride anaerobic reserve tracking computed from your estimated Critical Power (CP) and W'.
-
-</details>
-
-### Fitness, recovery and planning
-
-<p align="center">
-  <img src="docs/screenshots/web-today.jpg" alt="Today page - recovery ring, fitness, fatigue and form, weekly load, daily biometrics, power bests and recent activities" width="49%" />
-  <img src="docs/screenshots/web-fitness.jpg" alt="Fitness and Form - 180-day CTL, ATL and TSB chart" width="49%" />
-</p>
-
-Daily readiness from HRV, resting heart rate and sleep; fitness, fatigue and form (CTL / ATL / TSB);
-the power curve with critical power; and the Intervals.icu calendar, with any planned workout one
-click away from the studio.
+Today shows the daily readiness from HRV, resting heart rate and sleep, with fitness, fatigue and form
+(CTL / ATL / TSB), the weekly load and your power bests. Fitness puts every chart on one page: fitness
+and form, the form forecast from the planned workouts, the power curve with critical power, HRV,
+resting heart rate, sleep, VO2 max, weekly volume, time in zones, a training calendar and efficiency.
+Pick the charts you want, and drag across any of them to zoom on a period.
 
 <details>
 <summary>All analytics features</summary>
@@ -183,6 +108,118 @@ click away from the studio.
 * **More Fitness charts**: *Form forecast* (fitness, fatigue and form of the coming weeks from today's values and the load of the planned workouts), *Weekly volume* (hours, distance, climbing or load per week, with a 4-week average), *Time in zones by week* (power or heart rate zones), *Training calendar* (one square per day coloured by load; tap a day for its activities), *Power curve: period against period* (any two of the last 42 or 90 days, a year, all time) and *Efficiency and decoupling* (efficiency factor and aerobic decoupling of every ride of 45 minutes or more, with a trend line).
 * **More on each ride**: climbs found on the track (length, gradient, gain, steepest 200 m, time and VAM; tap one to zoom every chart on it) on a profile coloured by gradient, the ride's power curve against your best (with the durations where you came close or set a best), power against heart rate (first and second half, to see cardiac drift), cadence distribution with coasting share, efficiency factor, the weather Intervals.icu attaches, and the intervals Intervals.icu finds (tap one to zoom the charts on it). Zooming a segment also shows its distance, climbing, descent and average grade.
 * **Power bests link to their ride**: on Today and on the power curve, a best opens the activity that set it (Intervals.icu reports it with the curve).
+
+</details>
+
+### Records
+
+<p align="center">
+  <img src="docs/screenshots/web-records.jpg" alt="Records - longest ride, most climbing, power records from 5 s to 1 h, best times by distance, distance per year" width="70%" />
+</p>
+
+Power records from 5 seconds to an hour, the best time over 10 to 200 km read from the GPS track of
+every ride, the longest ride, the most climbing and the distance of every year, for all time or for one
+year. Each record opens its activity.
+
+### Activities, maps and ride analysis
+
+<p align="center">
+  <img src="docs/screenshots/web-activity-map.jpg" alt="Activity page - route map, summary numbers, altitude and heart rate charts" width="49%" />
+  <img src="docs/screenshots/web-activity-analytics.jpg" alt="Activity page - heart rate and power zones next to power, cadence and speed" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/mobile-activity-charts.jpg" width="23%" alt="Phone app - altitude, heart rate and power charts of a ride" />
+  &nbsp;
+  <img src="docs/screenshots/mobile-activity-climbs.jpg" width="23%" alt="Phone app - climbs on a profile coloured by gradient, and the ride's power curve" />
+</p>
+
+Every activity opens with its route map and synchronized altitude, power, heart rate, speed and cadence
+charts, zone histograms, W'bal and aerobic decoupling, the climbs found on the track with gradient and
+VAM, the ride's power curve against your best, power against heart rate, and the weather.
+
+<details>
+<summary>All activity features</summary>
+
+* **Dedicated Two-Column Activity View**:
+  * Opening any activity from the Dashboard or Activities list opens a clean dark-mode analytics canvas (`ActivityDetailView`) with persistent local & database stream caching so charts and maps remain available offline.
+  * **Left column**: interactive Leaflet GPS route map (Street, Satellite, and OSM tiles with fullscreen expand), compact summary cards, and **Coggan 7-zone Power & Heart Rate histograms**.
+  * **Right column**: crisp synchronized telemetry charts over time (**Altitude**, **Power**, **Speed** with elevation backdrop & hover tooltips, **Heart Rate**, **Cadence**, and **W'bal anaerobic reserve**), each expandable to fullscreen, plus aerobic decoupling (`Pw:Hr`).
+* **Interactive Leaflet Route Map**:
+  * Decodes GPS tracks from `.fit` files (including Veloberg virtual routes), Strava polylines, and Intervals.icu streams.
+  * Custom **START** and **FINISH** markers plus a live cursor synced with every telemetry chart.
+* **Comprehensive Metrics**:
+  * Distance, duration, elevation gain, TSS, average/normalized power (NP), Intensity Factor (IF), work (kJ), speed, cadence, and heart rate.
+  * **Power Zones & Heart Rate Zones**: color-coded distribution histograms and exact time-in-zone breakdowns.
+  * **W'bal Reserve**: real-time and post-ride anaerobic reserve tracking computed from your estimated Critical Power (CP) and W'.
+
+</details>
+
+### Saved stretches
+
+<p align="center">
+  <img src="docs/screenshots/web-stretch-select.jpg" alt="Activity page - a climb selected on the charts, drawn in orange on the map, with a name to save it" width="49%" />
+  <img src="docs/screenshots/web-stretch-history.jpg" alt="Fitness, Stretches - a saved climb with the time of every pass by date" width="49%" />
+</p>
+
+Drag across any activity chart (on the phone: double-tap and drag) and the stretch turns orange on
+the map and the charts, with its power, heart rate and speed. Save it with a name: Veloberg looks for
+it in all your GPS rides and, under **Stretches** in Fitness, charts the time of every pass by date,
+with the best one highlighted. Click a pass to open that activity with the stretch already selected.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-stretch-history.jpg" width="23%" alt="Phone app - a saved climb with the time of every pass" />
+</p>
+
+### Workout library and training plans
+
+<p align="center">
+  <img src="docs/screenshots/web-workout-library.jpg" alt="Workout library - category filters and cards with power profile, duration and estimated TSS" width="49%" />
+  <img src="docs/screenshots/web-training-plan.jpg" alt="Training plan - FTP Builder, 8 weeks, with every session week by week" width="49%" />
+</p>
+
+In **Plan**, *Add workout* and *Add training plan* open a library of 24 structured workouts (recovery,
+endurance, sweet spot, threshold, VO2 max, sprint, FTP tests) and 4 plans: Aerobic Base (4 weeks),
+Sweet Spot Build (6), FTP Builder (8) and VO2 Max Block (3). A workout goes on the day you pick, a
+plan from the Monday you pick; *Ride in Studio*, on Plan or on Today, loads its exact structure with
+ERG control. Sessions can be removed one by one or with the rest of their plan.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-plan.jpg" width="23%" alt="Phone app - training plan with the upcoming sessions and Ride in Studio" />
+  &nbsp;
+  <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="Phone app - workout library with power profiles, duration and TSS" />
+</p>
+
+### Indoor studio and smart trainer control
+
+<p align="center">
+  <img src="docs/screenshots/web-ride.jpg" alt="Studio - 3D road view with frameless HUD during a structured workout" width="100%" />
+</p>
+
+Automatic FTMS ERG control, built-in workouts plus any Zwift `.zwo` file, pedal-to-start, and a `.fit`
+export with a virtual GPS route. On the web the workout runs on a light 3D road with a frameless HUD;
+on the phone, on a data-only cockpit.
+
+<details>
+<summary>All studio features</summary>
+
+* **Lightweight Procedural 3D Graphics (Three.js)**:
+  * **4 Stylized Low-Poly Worlds**: ride through **Valley** (scenic mountain loop), **New York** (Manhattan avenues, Empire State Building, Statue of Liberty, One WTC), **Rome** (sampietrini roads, umbrella pines, Colosseum, Arch of Constantine, St. Peter's Dome), and **Paris** (Haussmann boulevards, Eiffel Tower, Arc de Triomphe, Louvre Pyramid).
+  * **4 Instant Lighting Themes**: switch between **Day**, **Golden Hour**, **Mist**, and **Night** (complete with glowing illuminated building windows, streetlamps, and bike headlight).
+  * **Articulated 3D Cyclist & Live Peloton**: ride in a steady third-person chase view behind a road cyclist with realistic 2-segment inverse-kinematics pedaling and spinning spoked wheels, synchronized 1:1 with your real speed (stopping cleanly at 0 km/h), while overtaking and being overtaken by NPC riders.
+  * **Ultra-Light Eco Mode**: zero heavy external texture downloads—all geometry is instanced (< 15 draw calls) with **Eco (30fps, DPR 1×)** and **60fps** toggles so it runs smoothly even on integrated laptop GPUs.
+* **Frameless Full-Screen HUD & Classic Cockpit Toggle**:
+  * Edge-to-edge full-screen road canvas with **borderless, high-contrast floating telemetry** on the sides (large live Power, prominent amber Target Watts, Cadence, Heart Rate, Speed, Time, and live W'bal), a transparent bottom-left workout interval silhouette, and compact bottom-right session controls.
+  * Press **`H`** to toggle a clean distraction-free view, click **Fullscreen** for monitor-wide immersion, or switch back to the **Classic** card cockpit anytime.
+* **Bluetooth Sensor Connectivity & Trainer Auto-Start**:
+  * **Smart Trainer (FTMS & Cycling Power)**: connects via Bluetooth FTMS (`0x1826`) or Cycling Power (`0x1818`). Live instantaneous power (W), 3-second smoothing, cadence (RPM), and hardware flywheel speed.
+  * **Pedal-to-Start**: simply start pedaling on your trainer to launch the session automatically—no need to reach for the Start button. Stopping pedaling never auto-stops your workout; Pause, Resume, and Finish remain strictly manual.
+  * **Dedicated Sensors & Simulator**: Bluetooth Cadence (`0x1816`), Heart Rate (`0x180D`), and a built-in **Virtual Simulator** for testing without hardware.
+* **36 Built-In Structured Workouts & Zwift `.zwo` Runner**:
+  * Redesigned **Workout Library** with category filters (*Recovery*, *Endurance*, *Sweet Spot*, *Threshold*, *VO2 Max*, *Sprint*, *Test*), live SVG power-profile sparklines, duration/TSS/IF badges, and drag-and-drop `.zwo` upload.
+  * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
+* **Virtual GPS `.FIT` Export, Permanent Storage & Intervals.icu Upload**:
+  * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) so Strava, Garmin Connect, and Intervals.icu display a full route map.
+  * Real trainer sessions are saved **permanently inside Veloberg** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
 
 </details>
 

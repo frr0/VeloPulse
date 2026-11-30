@@ -543,15 +543,7 @@ h2 {
   text-underline-offset: 3px;
 }
 
-/* Staggered realistic phone frames for the 2 Android APK screenshots */
-.phone-stage {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 22px;
-  position: relative;
-}
-
+/* Phone frame around the phone screenshots */
 .phone-frame {
   width: 220px;
   padding: 8px;
@@ -568,8 +560,88 @@ h2 {
   border-radius: 26px;
 }
 
-.phone-back {
+/* ---------- Feature strip under the hero ---------- */
+
+.feature-strip {
+  list-style: none;
+  margin: 36px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.feature-strip a {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.feature-strip a:hover {
+  color: #ffffff;
+  border-color: rgba(0, 229, 163, 0.5);
+}
+
+/* ---------- Wide screenshot and tile gallery ---------- */
+
+.wide-media .shot {
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.wide-media + .worlds-bar {
   margin-top: 44px;
+}
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  margin-top: 36px;
+}
+
+.tile .shot {
+  border-radius: 10px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5);
+}
+
+.tile figcaption,
+.phone-card figcaption {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e2e6f0;
+}
+
+/* ---------- Row of phone screenshots ---------- */
+
+.phone-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 22px;
+  margin-bottom: 56px;
+}
+
+.phone-row .phone-frame {
+  width: 100%;
+}
+
+.phone-card figcaption {
+  text-align: center;
+}
+
+.phone-card:nth-child(even) {
+  margin-top: 36px;
+}
+
+#mobile .mobile-split {
+  align-items: start;
 }
 
 /* ---------- Footer ---------- */
@@ -623,6 +695,27 @@ h2 {
 
   .split-reverse .split-media {
     order: 2;
+  }
+
+  .tile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .phone-row {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 16px;
+    padding-bottom: 8px;
+  }
+
+  .phone-card {
+    flex: 0 0 200px;
+    scroll-snap-align: start;
+  }
+
+  .phone-card:nth-child(even) {
+    margin-top: 0;
   }
 
   .phone-frame {
@@ -697,10 +790,6 @@ h2 {
     gap: 4px;
   }
 
-  .phone-stage {
-    gap: 14px;
-  }
-
   .phone-frame {
     width: 46%;
     border-radius: 24px;
@@ -709,9 +798,5 @@ h2 {
 
   .phone-frame img {
     border-radius: 18px;
-  }
-
-  .phone-back {
-    margin-top: 24px;
   }
 }
