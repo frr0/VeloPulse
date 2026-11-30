@@ -32,9 +32,11 @@ const ActivitiesView = lazy(() =>
   import('./components/views/ActivitiesView').then((m) => ({ default: m.ActivitiesView }))
 );
 const CalendarView = lazy(() => import('./components/views/CalendarView').then((m) => ({ default: m.CalendarView })));
-const DashboardView = lazy(() =>
-  import('./components/views/DashboardView').then((m) => ({ default: m.DashboardView }))
-);
+// The first view after sign-in. Its code (and the charts library) is fetched as
+// soon as a session is known, while the account data is still loading, instead
+// of after it.
+const loadDashboardView = () => import('./components/views/DashboardView');
+const DashboardView = lazy(() => loadDashboardView().then((m) => ({ default: m.DashboardView })));
 const FitnessView = lazy(() => import('./components/views/FitnessView').then((m) => ({ default: m.FitnessView })));
 const ProfileView = lazy(() => import('./components/views/ProfileView').then((m) => ({ default: m.ProfileView })));
 const RideStudioView = lazy(() =>
@@ -64,7 +66,12 @@ const DEFAULT_SETTINGS: UserSettings = {
 function MainApp() {
   // Re-render the whole tree when the language changes.
   useLang();
-  const { credentials, athlete, isLoading, useImperial } = useApp();
+  const { authUser, credentials, athlete, isLoading, useImperial } = useApp();
+  const hasSession = Boolean(authUser || credentials);
+
+  useEffect(() => {
+    if (hasSession) void loadDashboardView();
+  }, [hasSession]);
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [returnTab, setReturnTab] = useState<NavTab>('activities');
   // The block of Fitness to show when coming from a number on the dashboard; null keeps the user's filter.

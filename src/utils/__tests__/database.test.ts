@@ -7,20 +7,32 @@ const db = vi.hoisted(() => ({
   writes: [] as Array<[string, any]>,
   /** Deletes and their filters, with the Worker calls, in order. */
   log: [] as string[],
+  /** A select containing one of these strings answers with an error (a missing column or function). */
+  failingSelects: [] as string[],
 }));
 
 vi.mock('../../services/supabase/client', () => {
   const from = (table: string) => {
     let deleting = false;
+    let selected = '';
     const builder: any = new Proxy(
       {},
       {
         get: (_target, name: string) => {
           if (name === 'then') {
-            return (resolve: (v: unknown) => void) => resolve({ data: db.rows[table] ?? null, error: null, count: 2 });
+            const failing = db.failingSelects.some((part) => selected.includes(part));
+            return (resolve: (v: unknown) => void) =>
+              resolve(
+                failing
+                  ? { data: null, error: { message: 'missing' }, count: null }
+                  : { data: db.rows[table] ?? null, error: null, count: 2 }
+              );
           }
           return (...args: any[]) => {
-            if (name === 'select') db.selects.push([table, args[0]]);
+            if (name === 'select') {
+              selected = String(args[0]);
+              db.selects.push([table, args[0]]);
+            }
             if (name === 'upsert') db.writes.push([table, args[0]]);
             if (name === 'update') {
               deleting = true;
@@ -44,6 +56,7 @@ vi.mock('../../services/supabase/client', () => {
 vi.mock('../../services/auth', () => ({ getAccessToken: async () => 'jwt' }));
 
 import {
+  connectAndSyncIntervals,
   disconnectProviderConnection,
   loadUserBundle,
   saveActivityStreams,
@@ -58,6 +71,7 @@ afterEach(() => {
   db.selects = [];
   db.writes = [];
   db.log = [];
+  db.failingSelects = [];
   vi.unstubAllGlobals();
 });
 
@@ -104,6 +118,70 @@ describe('loadUserBundle', () => {
     expect(bundle.wellness[0]).toMatchObject({ ctl: 55.5, atl: 61, sportInfo: [{ type: 'Ride' }] });
     expect(estimateCriticalPower(bundle.powerCurve.recent!.samples, 'x').status).toBe('ok');
     expect(bundle.powerCurve.weightKg).toBe(70);
+  });
+});
+
+describe('Intervals.icu key', () => {
+  // Built, not written out: a literal would look like a leaked secret to the secret scanner.
+  const KEY = ['test', 'only', 'fake', 'intervals', 'key'].join('-');
+
+  it('goes to the Worker once and is never written or read by the browser', async () => {
+    const requests: Array<{ url: string; body?: string; auth: string | null }> = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, body: typeof init?.body === 'string' ? init.body : undefined, auth: new Headers(init?.headers).get('Authorization') });
+      if (url.endsWith('/api/intervals/connect')) return Response.json({ athleteId: 'i42' });
+      if (/\/(wellness|activities|events)\b/.test(url)) return Response.json([]);
+      return Response.json({ id: 'i42' });
+    });
+    try {
+      await connectAndSyncIntervals('u1', KEY, '0');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    const connect = requests.filter((r) => r.url.endsWith('/api/intervals/connect'));
+    expect(connect).toHaveLength(1);
+    expect(JSON.parse(connect[0].body!)).toEqual({ apiKey: KEY, athleteId: '0' });
+    // Every other call goes through the Worker proxy, with the session, never with the key.
+    const others = requests.filter((r) => !r.url.endsWith('/api/intervals/connect'));
+    expect(others.length).toBeGreaterThan(0);
+    for (const r of others) {
+      expect(r.url).toContain('/api/intervals/proxy/');
+      expect(r.auth).toBe('Bearer jwt');
+      expect(JSON.stringify(r)).not.toContain(KEY);
+    }
+    // Nothing written to the database carries the key, and it is never selected.
+    expect(JSON.stringify(db.writes)).not.toContain(KEY);
+    for (const [table, cols] of db.selects) if (table === 'provider_connections') expect(cols).not.toContain('api_key');
+  });
+});
+
+describe('wellness at startup', () => {
+  it('reads the compact raw_data, not the whole column', async () => {
+    await loadUserBundle('u1');
+    const wellness = db.selects.filter(([table]) => table === 'wellness').map(([, cols]) => cols);
+    expect(wellness).toHaveLength(1);
+    expect(wellness[0]).toContain('raw_data:wellness_raw_lite');
+  });
+
+  it('falls back to the whole raw_data before migration 0009 is applied', async () => {
+    db.failingSelects = ['wellness_raw_lite'];
+    db.rows.wellness = [{ date: '2026-11-29', ctl: 50, raw_data: { steps: 9000 } }];
+    const bundle = await loadUserBundle('u1');
+    const selects = db.selects.filter(([table]) => table === 'wellness').map(([, cols]) => cols);
+    expect(selects[1].split(',')).toContain('raw_data');
+    expect(bundle.wellness[0]).toMatchObject({ id: '2026-11-29', ctl: 50, steps: 9000 });
+  });
+
+  it('keeps the keys without a column of their own', async () => {
+    db.rows.wellness = [
+      { date: '2026-11-29', ctl: 50, hrv: null, raw_data: { sportInfo: [{ type: 'Ride', eftp: 260 }], steps: 9000 } },
+    ];
+    const [day] = (await loadUserBundle('u1')).wellness;
+    expect(day.sportInfo?.[0].eftp).toBe(260);
+    expect(day.steps).toBe(9000);
+    expect(day.hrv).toBeUndefined();
   });
 });
 

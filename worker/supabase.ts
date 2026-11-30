@@ -11,6 +11,7 @@
  */
 import { decryptToken, encryptToken, isEncrypted } from './crypto';
 import type { ConfiguredEnv } from './env';
+import { verifySupabaseJwt } from './jwt';
 
 export interface StravaConnection {
   user_id: string;
@@ -19,10 +20,12 @@ export interface StravaConnection {
   refresh_token: string | null;
   token_expires_at: string | null;
   scope?: string | null;
+  last_synced_at?: string | null;
 }
 
 const TOKEN_FIELDS = ['access_token', 'refresh_token'] as const;
-const CONNECTION_COLUMNS = 'user_id,external_athlete_id,access_token,refresh_token,token_expires_at,scope';
+const CONNECTION_COLUMNS =
+  'user_id,external_athlete_id,access_token,refresh_token,token_expires_at,scope,last_synced_at';
 
 export class SupabaseAdmin {
   constructor(private readonly env: ConfiguredEnv) {}
@@ -83,7 +86,17 @@ export class SupabaseAdmin {
     return res;
   }
 
-  /** Verifies a Supabase session JWT and returns the user id, or null. */
+  /**
+   * Like userIdFromJwt, but checks the signature here when it can, without a
+   * request to Supabase Auth. A token stays accepted until it expires even after
+   * sign-out, so use it only for reading the user's own data.
+   */
+  async userIdFromJwtForRead(jwt: string): Promise<string | null> {
+    const local = await verifySupabaseJwt(jwt, this.env.SUPABASE_URL);
+    return local === undefined ? this.userIdFromJwt(jwt) : local;
+  }
+
+  /** Verifies a Supabase session JWT with Supabase Auth and returns the user id, or null. */
   async userIdFromJwt(jwt: string): Promise<string | null> {
     const res = await fetch(`${this.env.SUPABASE_URL}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${jwt}`, apikey: this.env.SUPABASE_SERVICE_ROLE_KEY },
@@ -147,6 +160,31 @@ export class SupabaseAdmin {
     );
   }
 
+  /** The Intervals.icu connection; `api_key` as stored (encrypted, or plain text from old versions). */
+  async getIntervalsConnection(userId: string): Promise<{ api_key: string | null; status: string } | null> {
+    const res = await this.rest(
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.intervals&select=api_key,status&limit=1`
+    );
+    const rows = (await res.json()) as Array<{ api_key: string | null; status: string }>;
+    return rows[0] ?? null;
+  }
+
+  /** Writes the Intervals.icu connection. The caller encrypts `api_key`. */
+  async upsertIntervalsConnection(row: Record<string, unknown> & { user_id: string }): Promise<void> {
+    await this.rest('provider_connections?on_conflict=user_id,provider', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ ...row, provider: 'intervals' }),
+    });
+  }
+
+  async patchIntervalsConnection(userId: string, patch: Record<string, unknown>): Promise<void> {
+    await this.rest(
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.intervals`,
+      { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) }
+    );
+  }
+
   async activityExists(userId: string, provider: string, externalId: string): Promise<boolean> {
     const res = await this.rest(
       `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.${encodeURIComponent(provider)}` +
@@ -179,8 +217,10 @@ export class SupabaseAdmin {
     if (externalIds && externalIds.length === 0) return 0;
     let path = `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava`;
     if (externalIds) {
-      const list = externalIds.map((id) => encodeURIComponent(id.replace(/[^0-9]/g, ''))).join(',');
-      path += `&external_id=in.(${list})`;
+      // Strava ids are digits. Anything else is dropped, never trimmed into another id.
+      const valid = externalIds.filter((id) => /^[0-9]{1,20}$/.test(id));
+      if (valid.length === 0) return 0;
+      path += `&external_id=in.(${valid.join(',')})`;
     }
     const res = await this.rest(`${path}&select=id`, {
       method: 'DELETE',

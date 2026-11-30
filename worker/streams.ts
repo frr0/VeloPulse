@@ -13,17 +13,28 @@
  * the Workers Free plan. Apps without CompressionStream send plain JSON.
  */
 import type { ConfiguredEnv, Env, R2Bucket } from './env';
-import { bearerToken, json } from './http';
+import { bearerToken, json, tooManyRequests, withinLimit } from './http';
 import { isExternalId, isStreamProvider, providerPrefix, streamKey, userPrefix } from './streamKeys';
 import { SupabaseAdmin } from './supabase';
 
 export const MAX_STREAM_BYTES = 5 * 1024 * 1024;
+/**
+ * Most bytes of streams one account may keep. A gzipped ride is a few hundred
+ * kilobytes, so this is thousands of rides; it stops one account from filling
+ * the bucket with uploads.
+ */
+export const USER_STREAM_QUOTA_BYTES = 2 * 1024 * 1024 * 1024;
 /** Most keys R2 lists or deletes in one call. */
 const R2_BATCH = 1000;
 
 type Session = { bucket: R2Bucket; db: SupabaseAdmin; userId: string };
 
-async function openSession(request: Request, env: Env): Promise<Session | Response> {
+/**
+ * Checks the session. `read`: the token may be verified locally (no request to
+ * Supabase Auth); writes and deletions always ask Supabase Auth, so a session
+ * that was just closed cannot change anything.
+ */
+async function openSession(request: Request, env: Env, access: 'read' | 'write'): Promise<Session | Response> {
   if (!env.STREAMS || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
     return json({ error: 'Stream storage is not configured on this deployment.' }, 503);
   }
@@ -31,7 +42,7 @@ async function openSession(request: Request, env: Env): Promise<Session | Respon
   const db = new SupabaseAdmin(env as ConfiguredEnv);
   const jwt = bearerToken(request);
   if (!jwt) return json({ error: 'Missing Authorization header.' }, 401);
-  const userId = await db.userIdFromJwt(jwt);
+  const userId = access === 'read' ? await db.userIdFromJwtForRead(jwt) : await db.userIdFromJwt(jwt);
   if (!userId) return json({ error: 'Invalid session.' }, 401);
   return { bucket: env.STREAMS, db, userId };
 }
@@ -49,8 +60,10 @@ export async function handlePutStream(
   provider: string,
   externalId: string
 ): Promise<Response> {
-  const session = await openSession(request, env);
+  const session = await openSession(request, env, 'write');
   if (session instanceof Response) return session;
+  // Each upload can be 5 MB: cap how fast one account can fill the bucket.
+  if (!(await withinLimit(env.API_LIMITER, `streams-put:${session.userId}`))) return tooManyRequests();
   if (!isStreamProvider(provider) || !isExternalId(externalId)) {
     return json({ error: 'Invalid provider or activity id.' }, 400);
   }
@@ -68,7 +81,15 @@ export async function handlePutStream(
     return json({ error: 'Activity not found.' }, 404);
   }
 
-  await session.bucket.put(streamKey(session.userId, provider, externalId), body, {
+  const key = streamKey(session.userId, provider, externalId);
+  // Uploads are rare (one per ride), so the usage is counted from R2 itself:
+  // always exact, nothing to keep in step. A replaced object does not count twice.
+  const used = await prefixBytes(session.bucket, userPrefix(session.userId), key);
+  if (used + body.byteLength > USER_STREAM_QUOTA_BYTES) {
+    return json({ error: 'Stream storage for this account is full.' }, 413);
+  }
+
+  await session.bucket.put(key, body, {
     httpMetadata: { contentType: 'application/json', ...(format === 'gzip' ? { contentEncoding: 'gzip' } : {}) },
   });
   return json({ saved: true });
@@ -80,7 +101,7 @@ export async function handleGetStream(
   provider: string,
   externalId: string
 ): Promise<Response> {
-  const session = await openSession(request, env);
+  const session = await openSession(request, env, 'read');
   if (session instanceof Response) return session;
   if (!isStreamProvider(provider) || !isExternalId(externalId)) {
     return json({ error: 'Invalid provider or activity id.' }, 400);
@@ -101,6 +122,18 @@ export async function handleGetStream(
     },
     encodeBody: gzipped ? 'manual' : 'automatic',
   } as ResponseInit);
+}
+
+/** Total size of the objects under `prefix`, leaving out `exceptKey`. */
+async function prefixBytes(bucket: R2Bucket, prefix: string, exceptKey: string): Promise<number> {
+  let total = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await bucket.list({ prefix, cursor, limit: R2_BATCH });
+    for (const object of page.objects) if (object.key !== exceptKey) total += object.size ?? 0;
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return total;
 }
 
 /** Deletes every object under a prefix. Returns how many. */
@@ -132,7 +165,7 @@ export async function deleteStravaStreams(env: Env, userId: string, externalIds?
 }
 
 export async function handleDeleteStreams(request: Request, env: Env): Promise<Response> {
-  const session = await openSession(request, env);
+  const session = await openSession(request, env, 'write');
   if (session instanceof Response) return session;
   const provider = new URL(request.url).searchParams.get('provider');
   if (!isStreamProvider(provider)) return json({ error: 'Invalid provider.' }, 400);

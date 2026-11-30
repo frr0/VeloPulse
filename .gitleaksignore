@@ -1,0 +1,4 @@
+# Known false positives only, one exact finding per line (commit:file:rule:line).
+# A fake Intervals.icu key in two tests, replaced by a built string in the next commit.
+01b78da1083447f4d1cbb8ae18c17c9edcefe2e8:src/utils/__tests__/database.test.ts:generic-api-key:125
+01b78da1083447f4d1cbb8ae18c17c9edcefe2e8:worker/__tests__/intervals.test.ts:generic-api-key:8

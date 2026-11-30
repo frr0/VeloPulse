@@ -83,6 +83,14 @@ describe('token encryption', () => {
 });
 
 describe('webhook validation', () => {
+  it('rejects a verify token that only shares a prefix', () => {
+    const res = handleWebhookValidation(
+      new Request('https://app.example/api/strava/webhook?hub.mode=subscribe&hub.verify_token=verify-me-too&hub.challenge=c'),
+      env
+    );
+    expect(res.status).toBe(403);
+  });
+
   const url = (token: string) =>
     `https://app.example/api/strava/webhook?hub.mode=subscribe&hub.verify_token=${token}&hub.challenge=abc`;
 
@@ -95,7 +103,13 @@ describe('webhook validation', () => {
 });
 
 /** Fake Supabase + Strava backed by in-memory state, recording every call. */
-function stubBackend(opts: { activityOnStrava: boolean; tokenRevoked?: boolean }) {
+function stubBackend(opts: {
+  activityOnStrava: boolean;
+  tokenRevoked?: boolean;
+  /** Strava athlete owning the activity Strava returns (the connected one by default). */
+  activityOwner?: number;
+  lastSyncedAt?: string | null;
+}) {
   const calls: string[] = [];
   const bodies: string[] = [];
   const connection = {
@@ -104,15 +118,19 @@ function stubBackend(opts: { activityOnStrava: boolean; tokenRevoked?: boolean }
     access_token: 'at',
     refresh_token: 'rt',
     token_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    last_synced_at: opts.lastSyncedAt ?? null,
   };
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method || 'GET';
     calls.push(`${method} ${url}`);
     if (typeof init?.body === 'string') bodies.push(init.body);
+    if (url === 'https://db.example/auth/v1/user') return Response.json({ id: 'user-1' });
+    if (url.startsWith('https://www.strava.com/api/v3/athlete/activities')) return Response.json([]);
     if (url.startsWith('https://db.example/rest/v1/provider_connections') && method === 'GET') {
       return Response.json([connection]);
     }
+    if (url.startsWith('https://db.example/rest/v1/activities') && method === 'GET') return Response.json([]);
     if (url.startsWith('https://db.example/rest/v1/') && method === 'DELETE') {
       return Response.json([{ id: 'x' }]);
     }
@@ -122,7 +140,12 @@ function stubBackend(opts: { activityOnStrava: boolean; tokenRevoked?: boolean }
     }
     if (url.startsWith('https://www.strava.com/api/v3/activities/')) {
       return opts.activityOnStrava
-        ? Response.json({ id: 7, name: 'Ride', start_date_local: '2026-11-20T08:00:00Z' })
+        ? Response.json({
+            id: 7,
+            athlete: { id: opts.activityOwner ?? 42 },
+            name: 'Ride',
+            start_date_local: '2026-11-20T08:00:00Z',
+          })
         : new Response(null, { status: 404 });
     }
     throw new Error(`unexpected fetch ${method} ${url}`);
@@ -173,6 +196,60 @@ describe('webhook events', () => {
       event({ object_type: 'athlete', aspect_type: 'update', updates: { authorized: 'false' } })
     );
     expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false);
+  });
+});
+
+describe('forged webhook events', () => {
+  it("does not copy another athlete's public activity into the account", async () => {
+    const calls = stubBackend({ activityOnStrava: true, activityOwner: 99 });
+    await processWebhookEvent(env, event({}));
+    expect(calls.some((c) => c.startsWith('POST https://db.example/rest/v1/activities'))).toBe(false);
+  });
+
+  it('rejects ids that are not Strava ids, before any call', async () => {
+    const calls = stubBackend({ activityOnStrava: false });
+    for (const object_id of ['12a3', '../athlete', -1, 1.5, 'x'] as unknown[]) {
+      const res = await worker.fetch(
+        new Request('https://app.example/api/strava/webhook', {
+          method: 'POST',
+          body: JSON.stringify({ ...event({}), object_id, aspect_type: 'delete' }),
+        }),
+        env,
+        { waitUntil: () => undefined }
+      );
+      expect(res.status).toBe(400);
+    }
+    await processWebhookEvent(env, { ...event({ aspect_type: 'delete' }), object_id: '12a3' as unknown as number });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('sync limits', () => {
+  const ctx = { waitUntil: () => undefined };
+  const sync = (extra: Partial<ConfiguredEnv> = {}) =>
+    worker.fetch(
+      new Request('https://app.example/api/strava/sync', { method: 'POST', headers: { Authorization: 'Bearer jwt' } }),
+      { ...env, ...extra },
+      ctx
+    );
+
+  it('refuses a second sync within a minute', async () => {
+    const calls = stubBackend({ activityOnStrava: true, lastSyncedAt: new Date(Date.now() - 10_000).toISOString() });
+    const res = await sync();
+    expect(res.status).toBe(429);
+    expect(calls.some((c) => c.includes('www.strava.com'))).toBe(false);
+  });
+
+  it('syncs again once the minute has passed', async () => {
+    stubBackend({ activityOnStrava: true, lastSyncedAt: new Date(Date.now() - 61_000).toISOString() });
+    expect((await sync()).status).toBe(200);
+  });
+
+  it('stops a user over the per-minute limit', async () => {
+    const calls = stubBackend({ activityOnStrava: true });
+    const res = await sync({ API_LIMITER: { limit: async () => ({ success: false }) } });
+    expect(res.status).toBe(429);
+    expect(calls.some((c) => c.includes('www.strava.com'))).toBe(false);
   });
 });
 

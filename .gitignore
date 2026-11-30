@@ -38,6 +38,11 @@ release/*
 *.AppImage
 *.apk
 
+# Environment files with real values (only the example is committed)
+.env
+.env.*
+!.env.example
+
 # Wrangler local secrets
 .dev.vars
 .wrangler/
@@ -45,3 +50,6 @@ release/*
 # Signing keys never go in the repository
 *.jks
 *.keystore
+
+# TypeScript incremental build info
+*.tsbuildinfo

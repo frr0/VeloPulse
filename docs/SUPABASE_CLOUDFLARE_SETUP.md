@@ -14,7 +14,16 @@ This guide walks through configuring the authenticated **Veloberg** webapp on **
 1. In the Supabase dashboard, open **SQL Editor → New query**.
 2. Paste the full contents of `supabase/migrations/0001_initial_schema.sql`.
 3. Click **Run**.
-4. Verify in **Table Editor** that all 6 RLS-protected tables exist:
+4. Run the later files of `supabase/migrations/` the same way, in order. `0008_rls_initplan.sql`
+   and `0009_wellness_raw_lite.sql` only make the startup queries faster; the app still works
+   without them.
+   `0010_privilege_hardening.sql` and `0011_abuse_limits.sql` remove privileges the app never
+   uses and cap the size and number of rows per account.
+   **`0012_intervals_key_server_only.sql` goes last, only after** the web app with the Intervals.icu
+   proxy is deployed and the phone apps in use are updated: from then on only the Worker can read
+   the Intervals.icu API key (stored encrypted with `STRAVA_TOKEN_KEY`, so that secret is needed
+   even without Strava).
+5. Verify in **Table Editor** that all 6 RLS-protected tables exist:
    - `profiles`
    - `provider_connections`
    - `activities`
@@ -161,7 +170,7 @@ Steps:
    npx wrangler secret put STRAVA_CLIENT_ID
    npx wrangler secret put STRAVA_CLIENT_SECRET
    openssl rand -base64 32 | npx wrangler secret put STRAVA_STATE_SECRET
-   openssl rand -base64 32 | npx wrangler secret put STRAVA_TOKEN_KEY   # encrypts Strava tokens in the DB
+   openssl rand -base64 32 | npx wrangler secret put STRAVA_TOKEN_KEY   # encrypts Strava tokens and the Intervals.icu key in the DB
    openssl rand -hex 16    | npx wrangler secret put STRAVA_WEBHOOK_VERIFY_TOKEN   # note the value
    npx wrangler secret put SUPABASE_URL
    npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY

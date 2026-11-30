@@ -35,6 +35,25 @@ namespace_id = "1001"
   limit = 30
   period = 60
 
+# Intervals.icu calls through the Worker (/api/intervals/proxy), per user and per minute.
+[[ratelimits]]
+name = "INTERVALS_LIMITER"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60
+
+# Signed-in users' costly calls, per user and per minute (per Cloudflare location):
+# Strava syncs (`sync:<user>`) and stream uploads (`streams-put:<user>`).
+[[ratelimits]]
+name = "API_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
 [observability]
 enabled = true
 

@@ -1,7 +1,12 @@
 export function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers },
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...headers,
+    },
   });
 }
 
@@ -49,6 +54,27 @@ export function corsHeaders(request: Request): Record<string, string> {
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
+}
+
+/**
+ * True when `limiter` lets `key` through. Without the binding (tests, local
+ * dev) nothing is limited. The limit is counted per Cloudflare location.
+ */
+export async function withinLimit(limiter: { limit(o: { key: string }): Promise<{ success: boolean }> } | undefined, key: string) {
+  if (!limiter) return true;
+  return (await limiter.limit({ key })).success;
+}
+
+export const tooManyRequests = () =>
+  json({ error: 'Too many requests. Please wait a minute and try again.' }, 429, { 'Retry-After': '60' });
+
+/** Compares two secrets in constant time (for values of equal length). */
+export function timingSafeEqual(a: string, b: string): boolean {
+  const left = new TextEncoder().encode(a);
+  const right = new TextEncoder().encode(b);
+  let diff = left.length ^ right.length;
+  for (let i = 0; i < Math.max(left.length, right.length); i++) diff |= (left[i] ?? 0) ^ (right[i] ?? 0);
+  return diff === 0;
 }
 
 export function bearerToken(request: Request): string | null {

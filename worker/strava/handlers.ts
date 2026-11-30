@@ -15,7 +15,16 @@
  *   5.16 / 8.1 tokens stay server-side, signed state, no token in URLs
  */
 import { isConfigured, type ConfiguredEnv, type Env, type WorkerContext } from '../env';
-import { bearerToken, json, readCookie, redirectToApp, redirectToNativeApp } from '../http';
+import {
+  bearerToken,
+  json,
+  readCookie,
+  redirectToApp,
+  redirectToNativeApp,
+  timingSafeEqual,
+  tooManyRequests,
+  withinLimit,
+} from '../http';
 import { decryptToken, encryptToken, isEncrypted } from '../crypto';
 import { deleteStravaStreams } from '../streams';
 import { SupabaseAdmin, type StravaConnection } from '../supabase';
@@ -44,6 +53,11 @@ import {
 const SYNC_WINDOW_DAYS = 60;
 const SYNC_PAGE_SIZE = 100;
 const SYNC_MAX_PAGES = 5;
+/**
+ * Fewest seconds between two syncs of one user. Strava's rate limit is shared
+ * by every user of the app, so one account must not be able to use it up.
+ */
+export const SYNC_COOLDOWN_SECONDS = 60;
 
 const notConfigured = () =>
   json({ error: 'Strava is not configured on this deployment.' }, 503);
@@ -282,8 +296,18 @@ export async function handleSync(request: Request, env: Env): Promise<Response> 
   const auth = await requireUser(request, db);
   if ('response' in auth) return auth.response;
 
+  if (!(await withinLimit(env.API_LIMITER, `sync:${auth.userId}`))) return tooManyRequests();
   const conn = await db.getStravaConnection(auth.userId);
   if (!conn) return json({ error: 'Strava account is not connected.' }, 404);
+
+  const lastSync = conn.last_synced_at ? Date.parse(conn.last_synced_at) : NaN;
+  if (Number.isFinite(lastSync) && Date.now() - lastSync < SYNC_COOLDOWN_SECONDS * 1000) {
+    return json(
+      { error: 'Strava was synced less than a minute ago. Please wait a moment and try again.' },
+      429,
+      { 'Retry-After': String(SYNC_COOLDOWN_SECONDS) }
+    );
+  }
 
   try {
     const result = await syncUser(env, db, conn);
@@ -389,7 +413,7 @@ export function handleWebhookValidation(request: Request, env: Env): Response {
   if (
     !token ||
     params.get('hub.mode') !== 'subscribe' ||
-    params.get('hub.verify_token') !== token ||
+    !timingSafeEqual(params.get('hub.verify_token') ?? '', token) ||
     !params.get('hub.challenge')
   ) {
     return json({ error: 'Forbidden' }, 403);
@@ -406,6 +430,21 @@ export interface StravaWebhookEvent {
   updates?: Record<string, string>;
 }
 
+const stravaId = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+
+/** The event has the shape Strava sends: numeric ids, known types. */
+export function isWebhookEvent(value: unknown): value is StravaWebhookEvent {
+  if (!value || typeof value !== 'object') return false;
+  const event = value as Record<string, unknown>;
+  return (
+    stravaId(event.object_id) &&
+    stravaId(event.owner_id) &&
+    (event.object_type === 'activity' || event.object_type === 'athlete') &&
+    (event.aspect_type === 'create' || event.aspect_type === 'update' || event.aspect_type === 'delete') &&
+    (event.updates === undefined || (typeof event.updates === 'object' && event.updates !== null))
+  );
+}
+
 export async function handleWebhookEvent(
   request: Request,
   env: Env,
@@ -419,6 +458,8 @@ export async function handleWebhookEvent(
   } catch {
     return json({ error: 'Invalid JSON' }, 400);
   }
+
+  if (!isWebhookEvent(event)) return json({ error: 'Invalid event' }, 400);
 
   if (
     env.STRAVA_WEBHOOK_SUBSCRIPTION_ID &&
@@ -448,6 +489,8 @@ export async function processWebhookEvent(
   env: ConfiguredEnv,
   event: StravaWebhookEvent
 ): Promise<void> {
+  // Also checked on arrival; repeated here because this runs on its own in tests and retries.
+  if (!isWebhookEvent(event)) return;
   const db = new SupabaseAdmin(env);
   const conn = await db.getStravaConnectionByAthlete(String(event.owner_id));
   if (!conn) return;
@@ -475,6 +518,9 @@ export async function processWebhookEvent(
     if (event.object_type === 'activity') {
       const id = String(event.object_id);
       const activity = await getActivity(token, id);
+      // The athlete's token can also read other athletes' public activities: a
+      // forged event must not copy one of those into this account.
+      if (activity && String(activity.athlete?.id) !== String(event.owner_id)) return;
       if (activity) {
         if (event.aspect_type !== 'delete') {
           await db.upsertActivities([mapActivityRow(conn.user_id, activity)]);

@@ -1,6 +1,9 @@
 import { ParsedWorkout, WorkoutInterval, WorkoutIntervalType } from '../../types';
 import { getPowerZoneNumber } from '../../utils/zones';
 
+/** Most repetitions of one interval block accepted from a .zwo file. */
+const MAX_REPEATS = 100;
+
 export function parseZwoWorkout(xmlContent: string, ftp: number): ParsedWorkout {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlContent, 'application/xml');
@@ -72,7 +75,8 @@ export function parseZwoWorkout(xmlContent: string, ftp: number): ParsedWorkout 
       }));
       currentSecond += duration;
     } else if (tagName === 'intervalst') {
-      const repeats = Math.max(1, Math.round(parseNum('Repeat', 1)));
+      // A file can ask for any number: more than this is not a real workout and would freeze the page.
+      const repeats = Math.min(MAX_REPEATS, Math.max(1, Math.round(parseNum('Repeat', 1))));
       const onDuration = Math.round(parseNum('OnDuration', 60));
       const offDuration = Math.round(parseNum('OffDuration', 60));
       const onPower = parseNum('OnPower', 1.0);

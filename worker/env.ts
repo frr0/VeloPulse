@@ -11,7 +11,7 @@ export interface R2Bucket {
     prefix: string;
     cursor?: string;
     limit?: number;
-  }): Promise<{ objects: Array<{ key: string }>; truncated: boolean; cursor?: string }>;
+  }): Promise<{ objects: Array<{ key: string; size?: number }>; truncated: boolean; cursor?: string }>;
 }
 
 /**
@@ -36,10 +36,18 @@ export interface Env {
   /** Optional: id returned by Strava when the subscription was created. Events with another id are ignored. */
   STRAVA_WEBHOOK_SUBSCRIPTION_ID?: string;
   /** Rate limiting binding for webhook events (wrangler.toml `[[ratelimits]]`). */
-  WEBHOOK_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  WEBHOOK_LIMITER?: RateLimiter;
+  /** Rate limiting binding for signed-in users' costly calls (wrangler.toml `[[ratelimits]]`). */
+  API_LIMITER?: RateLimiter;
+  /** Rate limiting binding for Intervals.icu calls through the Worker (wrangler.toml `[[ratelimits]]`). */
+  INTERVALS_LIMITER?: RateLimiter;
 
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+}
+
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 /** The subset of the Workers ExecutionContext the code uses. */
