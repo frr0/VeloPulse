@@ -17,6 +17,7 @@ import {
 import type { Activity } from '../types/intervals';
 import { formatDateShort } from '../utils/formatters';
 import { LatLng, sectionShape } from '../utils/sectionMatching';
+import { useChartZoom, ZoomFrame } from './charts/ChartZoom';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './charts/ChartReadout';
 
 const ACCENT = '#FC5200';
@@ -328,6 +329,7 @@ const SectionHistory: React.FC<{
         .sort((a, b) => a.ts - b.ts),
     [efforts]
   );
+  const zoom = useChartZoom(rows, { numericX: { value: (row) => row.ts } });
   const best = rows.length > 0 ? Math.min(...rows.map((r) => r.durationSecs)) : null;
   const readout = useChartReadout<EffortRow>(rows[rows.length - 1] ?? null);
   const point = readout.point;
@@ -366,14 +368,19 @@ const SectionHistory: React.FC<{
             }
           />
           <div className="h-48 sm:h-56">
+            <ZoomFrame zoom={zoom} className="w-full h-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} {...readout.chartProps}>
+              <LineChart data={zoom.rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} {...readout.chartProps}>
                 <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <XAxis
                   dataKey="ts"
                   type="number"
                   scale="time"
-                  domain={rows.length === 1 ? [rows[0].ts - 86400000 * 3, rows[0].ts + 86400000 * 3] : ['dataMin', 'dataMax']}
+                  domain={
+                    rows.length === 1
+                      ? [rows[0].ts - 86400000 * 3, rows[0].ts + 86400000 * 3]
+                      : zoom.xDomain ?? ['dataMin', 'dataMax']
+                  }
                   tickFormatter={dateLabel}
                   tick={{ fill: '#7d8291', fontSize: 10 }}
                   axisLine={false}
@@ -401,6 +408,7 @@ const SectionHistory: React.FC<{
                 />
               </LineChart>
             </ResponsiveContainer>
+            </ZoomFrame>
           </div>
 
           <div className="mt-3 flex flex-col">

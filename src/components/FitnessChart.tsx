@@ -15,6 +15,7 @@ import { Wellness } from '../types/intervals';
 import { formatDateShort, getFormStatus } from '../utils/formatters';
 import { LOAD_COLORS } from '../utils/loadColors';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, ReadoutItem, useChartReadout } from './charts/ChartReadout';
+import { useChartZoom, ZoomFrame } from './charts/ChartZoom';
 
 interface FitnessChartProps {
   data: Wellness[];
@@ -53,6 +54,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
   }, [data, range]);
 
   const latest = rows[rows.length - 1] ?? null;
+  const zoom = useChartZoom(rows);
   const { point, chartProps } = useChartReadout<Row>(latest);
   const formStatus = latest?.tsb != null ? getFormStatus(latest.tsb) : null;
   const pointStatus = point?.tsb != null ? getFormStatus(point.tsb) : null;
@@ -142,8 +144,9 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
       />
 
       <div className="w-full h-[240px] sm:h-[280px]">
+        <ZoomFrame zoom={zoom} className="w-full h-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
+          <ComposedChart data={zoom.rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
             <defs>
               <linearGradient id="ctlFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={LOAD_COLORS.ctl} stopOpacity={0.22} />
@@ -213,6 +216,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
             )}
           </ComposedChart>
         </ResponsiveContainer>
+        </ZoomFrame>
       </div>
 
       <p className="mt-3 text-xs text-[#7d8291]">

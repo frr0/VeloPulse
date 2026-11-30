@@ -23,7 +23,7 @@ import { PowerCurveChart } from '../charts/PowerCurveChart';
 import { RestingHrChart } from '../charts/RestingHrChart';
 import { SleepChart } from '../charts/SleepChart';
 import { Vo2MaxChart } from '../charts/Vo2MaxChart';
-import { isAndroid } from '../../utils/platform';
+import { isAndroid, isMobile } from '../../utils/platform';
 
 import { t } from '../../i18n';
 export type AnalyticsTab =
@@ -92,6 +92,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
   if (isAndroidApp) {
     return (
       <div className="space-y-4 animate-fadeIn">
+        <p className="text-[11px] text-slate-500">{t('Double-tap and drag on any chart to zoom a segment')}</p>
         <FitnessChart data={wellness} />
         <PowerCurveChart data={powerCurve} ftp={ftp} isLoading={isPowerCurveLoading} />
         <Vo2MaxChart data={wellness} currentVo2Max={vo2max} />
@@ -107,6 +108,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ initialTab = 'fitness'
 
   return (
     <div className="space-y-8 animate-fadeIn">
+      <p className="-mb-6 text-[11px] text-slate-500 text-right">
+        {isMobile()
+          ? t('Double-tap and drag on any chart to zoom a segment')
+          : t('Click & drag on any chart to zoom a segment')}
+      </p>
       {/* Category Navigation Tabs (Pill strip matching editorial style) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-4 scrollbar-none border-b border-white/10">
         {tabOptions.map((tab) => {

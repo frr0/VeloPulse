@@ -17,7 +17,8 @@ import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
 import { t } from '../../i18n';
-import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
+import { ChartReadout, NO_TOOLTIP, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface SleepChartProps {
   data: Wellness[];
 }
@@ -155,6 +156,8 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       })),
     [stagesData]
   );
+  const durationZoom = useChartZoom(durationData, { band: true });
+  const scoreZoom = useChartZoom(scoreData, { band: true });
   const durationReadout = useChartReadout<(typeof durationData)[number]>(durationData[durationData.length - 1] ?? null);
   const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreData[scoreData.length - 1] ?? null);
   const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows[stageRows.length - 1] ?? null);
@@ -595,7 +598,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     axisLine={{ stroke: '#383941' }}
                     unit="h"
                   />
-                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
                   <Bar dataKey="deep" stackId="stages" fill="#3B82F6" name="Deep" />
                   <Bar dataKey="rem" stackId="stages" fill="#A855F7" name="REM" />
                   <Bar dataKey="light" stackId="stages" fill="#38BDF8" name="Light" />
@@ -651,9 +654,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
           {effectiveTab === 'duration' ? (
             durationData.length > 0 ? (
+              <ZoomFrame zoom={durationZoom} className="w-full h-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={durationData}
+                  data={durationZoom.rows}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                   {...durationReadout.chartProps}
                 >
@@ -697,7 +701,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     unit="h"
                   />
 
-                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
 
                   <Bar dataKey="hours" radius={[4, 4, 0, 0]}>
                     {durationData.map((entry, index) => (
@@ -706,6 +710,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+              </ZoomFrame>
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
                 <Moon className="w-5 h-5 text-slate-500" />
@@ -716,9 +721,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               </div>
             )
           ) : scoreData.length > 0 ? (
+            <ZoomFrame zoom={scoreZoom} className="w-full h-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={scoreData}
+                data={scoreZoom.rows}
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 {...scoreReadout.chartProps}
               >
@@ -762,7 +768,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   unit="%"
                 />
 
-                <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+                <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
 
                 <Bar dataKey="score" radius={[4, 4, 0, 0]}>
                   {scoreData.map((entry, index) => (
@@ -771,6 +777,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            </ZoomFrame>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
               <Moon className="w-5 h-5 text-slate-500" />
