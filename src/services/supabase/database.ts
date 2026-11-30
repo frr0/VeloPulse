@@ -115,9 +115,31 @@ const ACTIVITY_COLUMNS = [
 /** Activities loaded at startup, and per "load older" request. */
 export const ACTIVITY_PAGE_SIZE = 300;
 
-const WELLNESS_COLUMNS =
+const WELLNESS_BASE_COLUMNS =
   'date,ctl,atl,tsb,ramp_rate,resting_hr,hrv,sleep_secs,sleep_score,sleep_quality,weight_kg,' +
-  'readiness,vo2max,soreness,fatigue,stress,mood,comments,raw_data';
+  'readiness,vo2max,soreness,fatigue,stress,mood,comments';
+
+/** Days of wellness loaded: the daily charts go back 180 days, and "All" further. */
+const WELLNESS_DAYS = 400;
+
+/**
+ * Wellness rows, newest first. `raw_data` comes through `wellness_raw_lite`
+ * (migration 0009): only the keys the app reads, about a seventh of the size.
+ * Before that migration is applied, the whole `raw_data` is read.
+ */
+async function queryWellness(userId: string) {
+  const client = requireSupabase();
+  const run = (rawColumn: string) =>
+    client
+      .from('wellness')
+      .select(`${WELLNESS_BASE_COLUMNS},${rawColumn}`)
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .limit(WELLNESS_DAYS);
+  const res = await run('raw_data:wellness_raw_lite');
+  if (!res.error) return res;
+  return run('raw_data');
+}
 
 const CALENDAR_COLUMNS =
   'id,external_id,start_date_local,name,type,category,moving_time_s,load,description,completed,' +
@@ -255,13 +277,7 @@ export async function loadUserBundle(
       // Fitness (CTL/ATL) and the power curve come from their own tables, so they
       // do not depend on how many activities are loaded.
       queryActivities(userId, 0),
-      client
-        .from('wellness')
-        .select(WELLNESS_COLUMNS)
-        .eq('user_id', userId)
-        .order('date', { ascending: false })
-        // A year and a bit: the daily charts go back 180 days, and "All" further.
-        .limit(400),
+      queryWellness(userId),
       client
         .from('calendar_events')
         .select(CALENDAR_COLUMNS)

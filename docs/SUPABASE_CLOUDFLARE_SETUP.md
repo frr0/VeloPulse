@@ -14,7 +14,10 @@ This guide walks through configuring the authenticated **Veloberg** webapp on **
 1. In the Supabase dashboard, open **SQL Editor → New query**.
 2. Paste the full contents of `supabase/migrations/0001_initial_schema.sql`.
 3. Click **Run**.
-4. Verify in **Table Editor** that all 6 RLS-protected tables exist:
+4. Run the later files of `supabase/migrations/` the same way, in order. `0008_rls_initplan.sql`
+   and `0009_wellness_raw_lite.sql` only make the startup queries faster; the app still works
+   without them.
+5. Verify in **Table Editor** that all 6 RLS-protected tables exist:
    - `profiles`
    - `provider_connections`
    - `activities`
