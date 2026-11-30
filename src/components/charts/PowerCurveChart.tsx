@@ -1,5 +1,9 @@
 import { AlertTriangle, Zap } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
+import { useApp } from '../../context/AppContext';
+import type { Activity } from '../../types/intervals';
+import { activityToOpen, findActivity } from '../../utils/activityLookup';
 import {
   Area,
   AreaChart,
@@ -26,6 +30,8 @@ interface PowerCurveChartProps {
   data: PowerCurveData;
   ftp: number | null;
   isLoading?: boolean;
+  /** Opens the activity behind a best; without it the bests are plain numbers. */
+  onSelectActivity?: (activity: Activity) => void;
 }
 
 /** Why the critical power model has no estimate, in the language of this view. */
@@ -80,7 +86,13 @@ function hasWkgValues(series: PowerCurveSeries | null): boolean {
   return !!series && series.samples.some((sample) => sample.wkg !== null);
 }
 
-export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isLoading = false }) => {
+export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
+  data,
+  ftp,
+  isLoading = false,
+  onSelectActivity,
+}) => {
+  const { activities } = useApp();
   const [metric, setMetric] = useState<PowerMetric>('watts');
   const [mode, setMode] = useState<ComparisonMode>('recent');
 
@@ -272,106 +284,82 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
         )}
       </div>
 
-      {/* Benchmark Summary Strip (Desktop / Web only in header) */}
-      {!isAndroidApp && (
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-6">
-          {BENCHMARKS.map((benchmark, index) => {
-            const reading = readings[index];
-            return (
-              <div
-                key={benchmark.secs}
-                className={`pl-3.5 border-l-2 ${
-                  index === BENCHMARKS.length - 1 ? 'col-span-2 sm:col-span-1' : ''
-                }`}
-                style={{ borderColor: `${benchmark.color}99` }}
-              >
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                  {benchmark.title}
-                </span>
-                <span className="text-xl font-black text-white mt-0.5 block tabular-nums">
-                  {reading ? (
-                    <>
-                      {reading.interpolated ? '~' : ''}
-                      {reading.watts} <span className="text-xs font-semibold text-slate-400">W</span>
-                    </>
-                  ) : (
-                    '--'
-                  )}
-                </span>
-                <span className="text-[11px] font-semibold" style={{ color: benchmark.color }}>
-                  {reading && reading.wkg !== null
-                    ? `${reading.interpolated ? '~' : ''}${reading.wkg.toFixed(1)} W/kg`
-                    : '--'}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {/* Best power at the key durations; each one links to the ride that set it. */}
+      <StatStrip
+        wide
+        className={isAndroidApp ? 'mb-4' : 'mb-6'}
+        items={BENCHMARKS.map((benchmark, index) => {
+          const reading = readings[index];
+          const source = reading?.activityId ? findActivity(activities, reading.activityId) : null;
+          const wkgText =
+            reading && reading.wkg !== null ? `${reading.interpolated ? '~' : ''}${reading.wkg.toFixed(1)} W/kg` : '--';
+          return {
+            key: `b${benchmark.secs}`,
+            label: t(benchmark.title),
+            value: reading ? `${reading.interpolated ? '~' : ''}${reading.watts}` : '--',
+            unit: reading ? 'W' : undefined,
+            sub: source ? `${wkgText} · ${source.name}` : wkgText,
+            subColor: source ? undefined : benchmark.color,
+            color: benchmark.color,
+            onClick:
+              reading?.activityId && onSelectActivity
+                ? () => onSelectActivity(activityToOpen(activities, reading.activityId!))
+                : undefined,
+          };
+        })}
+      />
 
-      {/* Critical power model (Desktop / Web only in header) */}
-      {!isAndroidApp && (
-        <div className="py-4 mb-6 border-y border-white/10">
-          <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                {t('Critical Power Model')}
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#A855F7]/15 text-[#A855F7]">
-                {t('Estimates')}
-              </span>
-            </div>
-            {criticalPower.status === 'ok' && (
-              <span className="text-[10px] text-slate-500">
-                {t('Fitted on')} {criticalPower.estimate.durationsSecs.length} {t('durations between 2 and 20 min of the')} {criticalPower.estimate.sourceLabel} {t('curve')}
-              </span>
-            )}
+      {/* Critical power model */}
+      <div className={`py-4 border-y border-white/10 ${isAndroidApp ? 'mb-4' : 'mb-6'}`}>
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+              {t('Critical Power Model')}
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#A855F7]/15 text-[#A855F7]">
+              {t('Estimates')}
+            </span>
           </div>
-
-          {criticalPower.status === 'ok' ? (
-            <div className="grid grid-cols-3 gap-4">
-              <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                  {t('CP (estimated)')}
-                </span>
-                <span className="text-xl font-black text-[#00E5A3] tabular-nums">
-                  {criticalPower.estimate.cpWatts}{' '}
-                  <span className="text-xs font-semibold text-slate-400">W</span>
-                </span>
-              </div>
-              <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                  {t('W′ (estimated)')}
-                </span>
-                <span className="text-xl font-black text-[#A855F7] tabular-nums">
-                  {(criticalPower.estimate.wPrimeJoules / 1000).toFixed(1)}{' '}
-                  <span className="text-xs font-semibold text-slate-400">{t('kJ')}</span>
-                </span>
-              </div>
-              <div className="pl-3.5 border-l-2 border-white/25">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-                  {t('FTP (profile)')}
-                </span>
-                <span className="text-xl font-black text-white tabular-nums">
-                  {ftp !== null ? (
-                    <>
-                      {ftp} <span className="text-xs font-semibold text-slate-400">W</span>
-                    </>
-                  ) : (
-                    '--'
-                  )}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-slate-400">{t(CP_UNAVAILABLE_TEXT[criticalPower.reason])}</p>
+          {criticalPower.status === 'ok' && !isAndroidApp && (
+            <span className="text-[10px] text-slate-500">
+              {t('Fitted on')} {criticalPower.estimate.durationsSecs.length} {t('durations between 2 and 20 min of the')} {criticalPower.estimate.sourceLabel} {t('curve')}
+            </span>
           )}
-
-          <p className="mt-2.5 text-[11px] text-slate-500">
-            {t('Two-parameter critical power model (P = CP + W′/t), fitted on your Intervals.icu curve. These are estimates: they do not replace the FTP on your profile.')}
-          </p>
         </div>
-      )}
+
+        {criticalPower.status === 'ok' ? (
+          <StatStrip
+            items={[
+              {
+                label: t('CP (estimated)'),
+                value: criticalPower.estimate.cpWatts,
+                unit: 'W',
+                valueColor: '#00E5A3',
+                color: '#00E5A3',
+              },
+              {
+                label: t('W′ (estimated)'),
+                value: (criticalPower.estimate.wPrimeJoules / 1000).toFixed(1),
+                unit: t('kJ'),
+                valueColor: '#A855F7',
+                color: '#A855F7',
+              },
+              {
+                label: t('FTP (profile)'),
+                value: ftp ?? '--',
+                unit: ftp !== null ? 'W' : undefined,
+                color: '#94A3B8',
+              },
+            ]}
+          />
+        ) : (
+          <p className="text-xs text-slate-400">{t(CP_UNAVAILABLE_TEXT[criticalPower.reason])}</p>
+        )}
+
+        <p className="mt-2.5 text-[11px] text-slate-500">
+          {t('Two-parameter critical power model (P = CP + W′/t), fitted on your Intervals.icu curve. These are estimates: they do not replace the FTP on your profile.')}
+        </p>
+      </div>
 
       {hasChartData && readout.point && (
         <ChartReadout
@@ -543,53 +531,6 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({ data, ftp, isL
             </div>
           </div>
 
-          {/* Compact Benchmark Pills Below Chart */}
-          <div className="grid grid-cols-5 gap-1.5">
-            {BENCHMARKS.map((benchmark, index) => {
-              const reading = readings[index];
-              return (
-                <div
-                  key={benchmark.secs}
-                  className="pl-1.5 border-l-2 min-w-0"
-                  style={{ borderColor: `${benchmark.color}99` }}
-                >
-                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider block">
-                    {benchmark.title}
-                  </span>
-                  <span className="text-xs font-black text-white mt-0.5 block truncate">
-                    {reading ? `${reading.watts}W` : '--'}
-                  </span>
-                  <span className="text-[9px] font-bold block truncate" style={{ color: benchmark.color }}>
-                    {reading && reading.wkg !== null ? `${reading.wkg.toFixed(1)}` : '--'}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Compact CP & FTP Row */}
-          {criticalPower.status === 'ok' && (
-            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/10">
-              <div>
-                <span className="text-[8px] font-bold text-slate-400 uppercase block">{t('CP Model')}</span>
-                <span className="text-sm font-black text-[#00E5A3]">
-                  {criticalPower.estimate.cpWatts}W
-                </span>
-              </div>
-              <div>
-                <span className="text-[8px] font-bold text-slate-400 uppercase block">{t('W′ Energy')}</span>
-                <span className="text-sm font-black text-[#A855F7]">
-                  {(criticalPower.estimate.wPrimeJoules / 1000).toFixed(1)}{t('kJ')}
-                </span>
-              </div>
-              <div>
-                <span className="text-[8px] font-bold text-slate-400 uppercase block">{t('FTP Profile')}</span>
-                <span className="text-sm font-black text-white">
-                  {ftp !== null ? `${ftp}W` : '--'}
-                </span>
-              </div>
-            </div>
-          )}
         </div>
       ) : (
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">

@@ -1,5 +1,6 @@
 import { Moon } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
 import {
   Bar,
   BarChart,
@@ -308,87 +309,55 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       </div>
 
       {/* Hero Stats (Desktop / Web only in header) */}
-      {!isAndroidApp && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mb-6">
-          <div className="pl-3.5 border-l-2 border-[#818CF8]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Latest Night')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-white tabular-nums">
-                {effectiveTab === 'score'
-                  ? latestScore !== null
-                    ? `${latestScore}%`
-                    : '--'
-                  : latestHours ?? '--'}
-              </span>
-            </div>
-            <span className="text-[11px] text-[#818CF8] font-semibold">
-              {effectiveTab === 'score'
+      <StatStrip
+        className={isAndroidApp ? 'mb-4' : 'mb-6'}
+        items={[
+          {
+            label: t('Latest Night'),
+            value:
+              effectiveTab === 'score' ? (latestScore !== null ? `${latestScore}%` : '--') : latestHours ?? '--',
+            sub:
+              effectiveTab === 'score'
                 ? latestHours ?? t('No duration')
                 : latestScore !== null
                 ? `${latestScore}% Quality`
-                : t('No score recorded')}
-            </span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Avg Duration')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-[#00E5A3] tabular-nums">{avgHours ?? '--'}</span>
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">{t('Optimal 7h–9h target')}</span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Avg Score')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-[#38BDF8] tabular-nums">
-                {avgScore !== null ? `${avgScore}%` : '--'}
-              </span>
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">
-              {avgScore === null ? t('No score data') : avgScore >= 80 ? t('Optimal recovery') : t('Recorded average')}
-            </span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-white/25">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Sleep Debt')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span
-                className="text-2xl font-black tabular-nums"
-                style={{
-                  color:
-                    sleepDebtMinutes === null
-                      ? '#94A3B8'
-                      : sleepDebtMinutes >= 0
-                      ? '#00E5A3'
-                      : '#F59E0B',
-                }}
-              >
-                {sleepDebtMinutes === null
-                  ? '--'
-                  : sleepDebtMinutes >= 0
-                  ? `+${sleepDebtMinutes}m`
-                  : `${sleepDebtMinutes}m`}
-              </span>
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">
-              {sleepDebtMinutes === null
+                : t('No score recorded'),
+            subColor: '#818CF8',
+            color: '#818CF8',
+          },
+          {
+            label: t('7-Day Avg Duration'),
+            value: avgHours ?? '--',
+            sub: t('Optimal 7h–9h target'),
+            valueColor: '#00E5A3',
+            color: '#00E5A3',
+          },
+          {
+            label: t('7-Day Avg Score'),
+            value: avgScore !== null ? `${avgScore}%` : '--',
+            sub: avgScore === null ? t('No score data') : avgScore >= 80 ? t('Optimal recovery') : t('Recorded average'),
+            valueColor: '#38BDF8',
+            color: '#38BDF8',
+          },
+          {
+            label: t('7-Day Sleep Debt'),
+            value:
+              sleepDebtMinutes === null
+                ? '--'
+                : sleepDebtMinutes >= 0
+                ? `+${sleepDebtMinutes}m`
+                : `${sleepDebtMinutes}m`,
+            sub:
+              sleepDebtMinutes === null
                 ? t('vs 8h target')
                 : sleepDebtMinutes >= 0
                 ? t('Surplus ahead of target')
-                : t('Deficit vs 8h target')}
-            </span>
-          </div>
-        </div>
-      )}
+                : t('Deficit vs 8h target'),
+            valueColor: sleepDebtMinutes === null ? '#94A3B8' : sleepDebtMinutes >= 0 ? '#00E5A3' : '#F59E0B',
+            color: '#94A3B8',
+          },
+        ]}
+      />
 
       {/* Chart Canvas or Stages View */}
       {effectiveTab === 'stages' ? (
@@ -844,86 +813,6 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   {r}D
                 </button>
               ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Latest Night')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-white">
-                  {activeTab === 'score'
-                    ? latestScore !== null
-                      ? `${latestScore}%`
-                      : '--'
-                    : latestHours ?? '--'}
-                </span>
-              </div>
-              <span className="text-[10px] text-[#818CF8] font-semibold truncate block">
-                {activeTab === 'score'
-                  ? latestHours ?? '--'
-                  : latestScore !== null
-                  ? `${latestScore}% Quality`
-                  : '--'}
-              </span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Avg Duration')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-[#00E5A3]">{avgHours ?? '--'}</span>
-              </div>
-              <span className="text-[10px] text-slate-400">{t('Target 7–9h')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Avg Score')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-[#38BDF8]">
-                  {avgScore !== null ? `${avgScore}%` : '--'}
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400 font-medium">
-                {avgScore === null ? '--' : avgScore >= 80 ? t('Optimal') : t('Average')}
-              </span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Sleep Debt')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span
-                  className="text-lg font-black"
-                  style={{
-                    color:
-                      sleepDebtMinutes === null
-                        ? '#94A3B8'
-                        : sleepDebtMinutes >= 0
-                        ? '#00E5A3'
-                        : '#F59E0B',
-                  }}
-                >
-                  {sleepDebtMinutes === null
-                    ? '--'
-                    : sleepDebtMinutes >= 0
-                    ? `+${sleepDebtMinutes}m`
-                    : `${sleepDebtMinutes}m`}
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400 truncate block">
-                {sleepDebtMinutes === null
-                  ? t('No data')
-                  : sleepDebtMinutes >= 0
-                  ? t('Surplus')
-                  : t('Deficit')}
-              </span>
             </div>
           </div>
         </div>

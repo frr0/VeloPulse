@@ -178,7 +178,9 @@ click away from the studio.
   * Add workouts and whole training plans from the built-in library.
   * **"Ride in Studio"** button (on Plan and on Today): loads the scheduled workout as ERG intervals directly into the Smart Trainer HUD.
 * **Zoom on every chart**: drag across any Fitness chart (double-tap and drag on the phone) to zoom on a period.
-* **One Fitness page, with a filter**: every chart is on the page, one under the other, on the web and on the phone. The chips at the top narrow it to the charts you pick, and the choice is remembered. A number on Today (sleep, HRV, resting HR, VO2 Max, fitness, fatigue and form) opens Fitness filtered on its chart.
+* **One Fitness page, with a filter**: every chart is on the page, one under the other, on the web and on the phone. A menu at the top narrows it to the charts you pick (tick a box, or *Only* for a single one), and the choice is remembered. A number on Today (sleep, HRV, resting HR, VO2 Max, fitness, fatigue and form) opens Fitness filtered on its chart. The numbers above each chart are compact rows, like on Today.
+* **Records**: best time over 10, 20, 30, 40, 50, 80, 100, 160 and 200 km (read from the GPS track of every outdoor ride, then remembered), the longest ride, the most climbing and the distance of every year, over your whole Intervals.icu history. Each record opens its activity.
+* **Power bests link to their ride**: on Today and on the power curve, a best opens the activity that set it (Intervals.icu reports it with the curve).
 
 </details>
 

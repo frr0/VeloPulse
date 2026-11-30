@@ -183,7 +183,7 @@ export interface SearchContext {
 }
 
 /** The recorded streams of an activity, from the cheapest place that has them. */
-async function streamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
+export async function streamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
   if (ctx.credentials?.isDemo) return getDemoActivityStreams(activity.id);
   if (activity.velopulse_streams && activity.velopulse_streams.length > 0) return activity.velopulse_streams;
   const refs = streamRefs(activity);

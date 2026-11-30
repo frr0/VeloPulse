@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
 import {
   Bar,
   Cell,
@@ -128,20 +129,24 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
       </div>
 
-      <div className="flex items-baseline gap-8 mb-3">
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#7d8291]">{t('Latest')}</span>
-          <span className="text-2xl font-black font-mono" style={{ color }}>
-            {latestRow?.value != null ? format(latestRow.value) : '--'}
-          </span>
-          <span className="text-xs text-[#7d8291] ml-1">{unit}</span>
-        </div>
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#7d8291]">{t('Period Average')}</span>
-          <span className="text-2xl font-black font-mono text-white">{average !== null ? format(average) : '--'}</span>
-          <span className="text-xs text-[#7d8291] ml-1">{unit}</span>
-        </div>
-      </div>
+      <StatStrip
+        className="mb-3"
+        items={[
+          {
+            label: t('Latest'),
+            value: latestRow?.value != null ? format(latestRow.value) : '--',
+            unit: unit || undefined,
+            valueColor: color,
+            color,
+          },
+          {
+            label: t('Period Average'),
+            value: average !== null ? format(average) : '--',
+            unit: unit || undefined,
+            color: '#94A3B8',
+          },
+        ]}
+      />
 
       <ChartReadout className="mb-2" label={point ? formatDateShort(point.id) : undefined} items={readoutItems} />
 

@@ -1,0 +1,179 @@
+/**
+ * Personal records of the rides: best time over set distances (from the GPS
+ * track of each ride), the longest ride, the most climbing and the kilometres
+ * of every year.
+ */
+import type { Activity } from '../types/intervals';
+import { readActivitySeries } from '../utils/activityAnalysis';
+import { bestTimesOverDistances, DistanceBests, RECORD_DISTANCES_KM } from '../utils/rideRecords';
+import { getActivities } from './intervals/api';
+import { scopedStorageKey } from './localWorkouts';
+import { SearchContext, sportOf, streamsFor } from './savedSections';
+
+// ---------------------------------------------------------------------------
+// Cache: one entry per ride, kept even when empty so it is not read again
+// ---------------------------------------------------------------------------
+
+const CACHE_VERSION = 1;
+const cacheKey = () => scopedStorageKey(`velopulse_distance_bests_v${CACHE_VERSION}`);
+
+function readCache(): Record<string, DistanceBests> {
+  try {
+    const raw = localStorage.getItem(cacheKey());
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCache(cache: Record<string, DistanceBests>): void {
+  try {
+    localStorage.setItem(cacheKey(), JSON.stringify(cache));
+  } catch {
+    // storage full or unavailable: computed again next time
+  }
+}
+
+export interface DistanceRecord {
+  km: number;
+  secs: number;
+  activity: Activity;
+}
+
+/** Outdoor rides long enough for the shortest record distance. */
+export function speedCandidates(activities: Activity[]): Activity[] {
+  const minM = RECORD_DISTANCES_KM[0] * 1000;
+  return activities.filter((act) => {
+    if (!act.id || act.trainer) return false;
+    if ((act.type || '').toLowerCase().includes('virtual')) return false;
+    if (sportOf(act.type) !== 'ride') return false;
+    return !act.distance || act.distance >= minM * 0.98;
+  });
+}
+
+function bestByDistance(found: Map<string, { bests: DistanceBests; activity: Activity }>): DistanceRecord[] {
+  const records = new Map<number, DistanceRecord>();
+  for (const { bests, activity } of found.values()) {
+    for (const [kmText, secs] of Object.entries(bests)) {
+      const km = Number(kmText);
+      const current = records.get(km);
+      if (!current || secs < current.secs) records.set(km, { km, secs, activity });
+    }
+  }
+  return RECORD_DISTANCES_KM.map((km) => records.get(km)).filter((r): r is DistanceRecord => Boolean(r));
+}
+
+/**
+ * Best time over every record distance, across the given rides. Reads the track
+ * of each ride once (then remembers the result); reports progress as it goes.
+ */
+export async function searchDistanceRecords(
+  activities: Activity[],
+  ctx: SearchContext,
+  onProgress: (records: DistanceRecord[], checked: number, total: number) => void,
+  signal: AbortSignal
+): Promise<DistanceRecord[]> {
+  const candidates = speedCandidates(activities);
+  const cache = readCache();
+  const found = new Map<string, { bests: DistanceBests; activity: Activity }>();
+  const pending: Activity[] = [];
+  for (const act of candidates) {
+    const known = cache[act.id];
+    if (known) found.set(act.id, { bests: known, activity: act });
+    else pending.push(act);
+  }
+  let checked = candidates.length - pending.length;
+  onProgress(bestByDistance(found), checked, candidates.length);
+
+  let next = 0;
+  let sinceSave = 0;
+  const worker = async () => {
+    while (next < pending.length && !signal.aborted) {
+      const act = pending[next++];
+      try {
+        const streams = await streamsFor(act, ctx);
+        const series = streams ? readActivitySeries(streams) : null;
+        const bests =
+          series?.latlng && series.latlng.length === series.timeSecs.length
+            ? bestTimesOverDistances(series.latlng, series.timeSecs)
+            : {};
+        cache[act.id] = bests;
+        found.set(act.id, { bests, activity: act });
+        if (++sinceSave >= 10) {
+          sinceSave = 0;
+          writeCache(cache);
+        }
+      } catch {
+        // network trouble: not remembered, tried again next time
+      }
+      if (signal.aborted) return;
+      checked++;
+      onProgress(bestByDistance(found), checked, candidates.length);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  writeCache(cache);
+  return bestByDistance(found);
+}
+
+// ---------------------------------------------------------------------------
+// Whole history: the app loads only the last six months of activities
+// ---------------------------------------------------------------------------
+
+const HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v1');
+const HISTORY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+type SlimActivity = Pick<
+  Activity,
+  'id' | 'name' | 'type' | 'start_date_local' | 'distance' | 'total_elevation_gain' | 'moving_time' | 'trainer'
+>;
+
+const slim = (act: Activity): SlimActivity => ({
+  id: act.id,
+  name: act.name,
+  type: act.type,
+  start_date_local: act.start_date_local,
+  distance: act.distance,
+  total_elevation_gain: act.total_elevation_gain,
+  moving_time: act.moving_time,
+  trainer: act.trainer,
+});
+
+/**
+ * Every activity the athlete has, as light summaries: Intervals.icu from 2000
+ * on, plus the ones already loaded (Strava, recorded here). Kept for 12 hours.
+ */
+export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext): Promise<Activity[]> {
+  let history: Activity[] = [];
+  const apiKey = ctx.credentials?.apiKey;
+  if (apiKey && !ctx.credentials?.isDemo) {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY());
+      const cached = raw ? JSON.parse(raw) : null;
+      if (cached && Date.now() - cached.savedAt < HISTORY_MAX_AGE_MS && Array.isArray(cached.list)) {
+        history = cached.list;
+      }
+    } catch {
+      // unreadable cache: downloaded again
+    }
+    if (history.length === 0) {
+      try {
+        const list = await getActivities(apiKey, ctx.credentials?.athleteId, '2000-01-01');
+        history = list.map(slim) as Activity[];
+        try {
+          localStorage.setItem(HISTORY_KEY(), JSON.stringify({ savedAt: Date.now(), list: history }));
+        } catch {
+          // too big for storage: kept for this visit only
+        }
+      } catch (err) {
+        console.warn('Could not load the activity history:', err);
+      }
+    }
+  }
+  // The loaded activities are richer (merged records, routes): they win.
+  const byId = new Map<string, Activity>();
+  for (const act of history) byId.set(act.id, act);
+  for (const act of loaded) byId.set(act.id, act);
+  return [...byId.values()];
+}

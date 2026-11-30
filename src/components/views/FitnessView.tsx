@@ -2,6 +2,7 @@ import {
   Activity,
   Award,
   Bookmark,
+  Check,
   ChevronDown,
   Flame,
   Footprints,
@@ -11,6 +12,7 @@ import {
   ListOrdered,
   Moon,
   TrendingUp,
+  Trophy,
   Zap,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +21,8 @@ import type { Activity as ActivityItem } from '../../types/intervals';
 import { formatDateShort, formatDuration, getFormStatus } from '../../utils/formatters';
 import { FitnessChart } from '../FitnessChart';
 import { SavedSectionsPanel, SectionFocus } from '../SavedSections';
-import { MetricCard } from '../MetricCard';
+import { StatStrip } from '../StatStrip';
+import { RecordsPanel } from '../RecordsPanel';
 import { HrvChart } from '../charts/HrvChart';
 import { BodyTrends, EftpTrendChart, hasBodyTrends } from '../charts/HealthTrends';
 import { PowerCurveChart } from '../charts/PowerCurveChart';
@@ -41,6 +44,7 @@ export type AnalyticsTab =
   | 'vo2max'
   | 'body'
   | 'log'
+  | 'records'
   | 'stretches';
 
 type SectionId = Exclude<AnalyticsTab, 'all'>;
@@ -119,13 +123,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
     saveFilter(filter);
   }, [filter]);
 
-  const chipsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focus) window.scrollTo({ top: 0 });
-    // On a phone the strip scrolls sideways: bring the first chosen chip into view.
-    const strip = chipsRef.current;
-    const chosen = strip?.querySelector<HTMLElement>('[data-chosen="true"]');
-    if (strip && chosen) strip.scrollLeft = chosen.offsetLeft - strip.offsetLeft - 16;
   }, [focus]);
 
   const sortedWellness = useMemo(() => {
@@ -162,6 +161,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
       ? [{ id: 'body' as const, label: t('Activity & Body'), icon: Footprints, color: '#00E5A3' }]
       : []),
     { id: 'log', label: t('Wellness log'), icon: ListOrdered, color: '#94A3B8' },
+    { id: 'records', label: t('Records'), icon: Trophy, color: '#F59E0B' },
     { id: 'stretches', label: t('Saved stretches'), icon: Bookmark, color: '#FC5200' },
   ];
 
@@ -171,91 +171,177 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
   const isAll = !activeFilter || activeFilter.length === 0;
   const shows = (id: SectionId) => isAll || activeFilter!.includes(id);
 
-  // With everything shown, a chip shows only its block; after that chips add or remove blocks.
+  // Ticking a box adds or removes a block; "Only" keeps just that one.
   const toggle = (id: SectionId) => {
     setFilter(() => {
-      if (isAll) return [id];
-      const next = activeFilter!.includes(id) ? activeFilter!.filter((x) => x !== id) : [...activeFilter!, id];
+      const current = isAll ? available : activeFilter!;
+      const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
       return next.length === 0 || next.length === available.length ? null : next;
     });
   };
 
-  const chip = (active: boolean) =>
-    `flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
-      active ? 'bg-[#00E5A3]/15 text-[#00E5A3]' : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
-    }`;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('touchstart', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('touchstart', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const shown = sections.filter((s) => shows(s.id));
+  const filterLabel = isAll
+    ? t('All charts')
+    : shown.length === 1
+    ? shown[0].label
+    : t('{n} of {total} shown', { n: shown.length, total: sections.length });
+  const FilterIcon = !isAll && shown.length === 1 ? shown[0].icon : Layers;
+  const filterColor = !isAll && shown.length === 1 ? shown[0].color : '#00E5A3';
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      {/* Filter: every block is on the page; the chips narrow it down. */}
-      <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-2 pb-3 bg-[#090a0e]/90 backdrop-blur-md border-b border-white/10">
-        <div ref={chipsRef} className="flex items-center gap-2 overflow-x-auto scrollbar-none">
-          <button type="button" onClick={() => setFilter(null)} className={chip(isAll)} aria-pressed={isAll}>
-            <Layers className="w-3.5 h-3.5" style={{ color: isAll ? '#FFFFFF' : '#94A3B8' }} />
-            <span>{t('Show all')}</span>
-          </button>
-          {sections.map((section) => {
-            const Icon = section.icon;
-            const active = !isAll && shows(section.id);
-            return (
+      {/* Filter: every block is on the page; the menu narrows it down. */}
+      <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 bg-[#090a0e]/90 backdrop-blur-md border-b border-white/10">
+        <div className="flex items-center justify-between gap-3">
+          <div ref={menuRef} className="relative min-w-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              className="flex items-center gap-2 max-w-full pl-3 pr-2.5 py-1.5 rounded-full border border-white/10 bg-[#11131b] hover:border-white/25 text-xs font-bold text-white transition-colors"
+            >
+              <FilterIcon className="w-3.5 h-3.5 shrink-0" style={{ color: filterColor }} />
+              <span className="truncate">{filterLabel}</span>
+              <ChevronDown
+                className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+            {!isAll && (
               <button
-                key={section.id}
                 type="button"
-                onClick={() => toggle(section.id)}
-                className={chip(active)}
-                aria-pressed={active}
-                data-chosen={active}
+                onClick={() => setFilter(null)}
+                className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-[11px] font-bold text-slate-400 hover:text-white whitespace-nowrap"
               >
-                <Icon className="w-3.5 h-3.5" style={{ color: active ? section.color : '#94A3B8' }} />
-                <span>{section.label}</span>
+                {t('Show all')}
               </button>
-            );
-          })}
+            )}
+
+            {menuOpen && (
+              <div className="absolute left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#11131b] shadow-2xl shadow-black/60 p-1.5 animate-fadeIn">
+                <button
+                  type="button"
+                  onClick={() => setFilter(null)}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs font-bold hover:bg-white/[0.05]"
+                >
+                  <span
+                    className={`w-4 h-4 rounded flex items-center justify-center border ${
+                      isAll ? 'bg-[#00E5A3] border-[#00E5A3]' : 'border-white/25'
+                    }`}
+                  >
+                    {isAll && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
+                  </span>
+                  <Layers className="w-3.5 h-3.5 text-white" />
+                  <span className="text-white">{t('All charts')}</span>
+                </button>
+                <div className="my-1 border-t border-white/10" />
+                {sections.map((section) => {
+                  const Icon = section.icon;
+                  const on = shows(section.id);
+                  return (
+                    <div key={section.id} className="flex items-center rounded-xl hover:bg-white/[0.05] group">
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={on}
+                        onClick={() => toggle(section.id)}
+                        className="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-semibold"
+                      >
+                        <span
+                          className={`w-4 h-4 shrink-0 rounded flex items-center justify-center border ${
+                            on ? 'border-transparent' : 'border-white/25'
+                          }`}
+                          style={on ? { backgroundColor: section.color } : undefined}
+                        >
+                          {on && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
+                        </span>
+                        <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: section.color }} />
+                        <span className={`truncate ${on ? 'text-white' : 'text-slate-400'}`}>{section.label}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilter([section.id]);
+                          setMenuOpen(false);
+                        }}
+                        className="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-500 hover:text-[#00E5A3]"
+                      >
+                        {t('Only')}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <p className="hidden sm:block text-[11px] text-slate-500 text-right">
+            {isMobile()
+              ? t('Double-tap and drag on any chart to zoom a segment')
+              : t('Click & drag on any chart to zoom a segment')}
+          </p>
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">
-          {isMobile()
-            ? t('Double-tap and drag on any chart to zoom a segment')
-            : t('Click & drag on any chart to zoom a segment')}
-        </p>
       </div>
 
       {shows('fitness') && (
         <section className="space-y-8">
           <FitnessChart data={wellness} />
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-            <MetricCard
-              label={t('Fitness (CTL)')}
-              value={ctl !== null ? Math.round(ctl) : '--'}
-              subValue={t('42-day rolling base')}
-              icon={<TrendingUp className="w-4 h-4" />}
-              accentColor="#38BDF8"
-            />
-
-            <MetricCard
-              label={t('Fatigue (ATL)')}
-              value={atl !== null ? Math.round(atl) : '--'}
-              subValue={t('7-day acute stress')}
-              icon={<Flame className="w-4 h-4" />}
-              accentColor="#A855F7"
-            />
-
-            <MetricCard
-              label={t('Form (TSB)')}
-              value={tsb === null ? '--' : tsb > 0 ? `+${tsb.toFixed(1)}` : tsb.toFixed(1)}
-              subValue={formStatus?.label ?? t('No data')}
-              icon={<Zap className="w-4 h-4" />}
-              accentColor={formStatus?.color ?? '#94A3B8'}
-            />
-
-            <MetricCard
-              label={t('eFTP')}
-              value={athlete?.ftp ? `${athlete.ftp} W` : '--'}
-              subValue={t('Profile threshold')}
-              icon={<Activity className="w-4 h-4" />}
-              accentColor="#FC5200"
-            />
-          </div>
+          <StatStrip
+            items={[
+              {
+                label: t('Fitness (CTL)'),
+                value: ctl !== null ? Math.round(ctl) : '--',
+                sub: t('42-day rolling base'),
+                icon: <TrendingUp className="w-4 h-4" />,
+                valueColor: '#38BDF8',
+                color: '#38BDF8',
+              },
+              {
+                label: t('Fatigue (ATL)'),
+                value: atl !== null ? Math.round(atl) : '--',
+                sub: t('7-day acute stress'),
+                icon: <Flame className="w-4 h-4" />,
+                valueColor: '#A855F7',
+                color: '#A855F7',
+              },
+              {
+                label: t('Form (TSB)'),
+                value: tsb === null ? '--' : tsb > 0 ? `+${tsb.toFixed(1)}` : tsb.toFixed(1),
+                sub: formStatus?.label ?? t('No data'),
+                icon: <Zap className="w-4 h-4" />,
+                valueColor: formStatus?.color ?? '#94A3B8',
+                color: formStatus?.color ?? '#94A3B8',
+              },
+              {
+                label: t('eFTP'),
+                value: athlete?.ftp ?? '--',
+                unit: athlete?.ftp ? 'W' : undefined,
+                sub: t('Profile threshold'),
+                icon: <Activity className="w-4 h-4" />,
+                valueColor: '#FC5200',
+                color: '#FC5200',
+              },
+            ]}
+          />
 
           <Guide title={t('Form Zones Reference (TSB = CTL − ATL)')} color="#00B4D8" bordered>
           <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
@@ -309,7 +395,12 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
 
       {shows('power') && (
         <section className="space-y-8">
-          <PowerCurveChart data={powerCurve} ftp={ftp} isLoading={isPowerCurveLoading} />
+          <PowerCurveChart
+            data={powerCurve}
+            ftp={ftp}
+            isLoading={isPowerCurveLoading}
+            onSelectActivity={onSelectActivity}
+          />
           <EftpTrendChart wellness={wellness} />
           <Guide title={t('Power Profiling & Energy Systems Guide')} color="#FC5200">
           <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
@@ -546,6 +637,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           )}
         </div>
       )}
+
+      {shows('records') && <RecordsPanel onSelectActivity={onSelectActivity} />}
 
       {shows('stretches') && <SavedSectionsPanel onSelectActivity={onSelectActivity} />}
     </div>

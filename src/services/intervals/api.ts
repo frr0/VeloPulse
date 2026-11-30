@@ -374,6 +374,8 @@ function parseCurveSamples(value: unknown, weightKg: number | null): PowerCurveS
 
   const secs = obj.secs;
   const wkgArray = Array.isArray(obj.watts_per_kg) ? obj.watts_per_kg : null;
+  // The activity of each best, parallel to secs (ids like "i12345").
+  const activityIds = Array.isArray(obj.activity_id) ? obj.activity_id : null;
   // The answer has no W/kg column: the weight of the curve is the real source.
   const curveWeight = curveWeightKg(obj) ?? weightKg;
   const length = Math.min(secs.length, watts.length);
@@ -398,7 +400,10 @@ function parseCurveSamples(value: unknown, weightKg: number | null): PowerCurveS
       wkg = watt / curveWeight;
     }
 
-    samples.push({ secs: roundedSecs, watts: roundedWatts, wkg });
+    const rawActivity = activityIds ? activityIds[i] : null;
+    const activityId =
+      typeof rawActivity === 'string' && rawActivity ? rawActivity : isFiniteNumber(rawActivity) ? String(rawActivity) : null;
+    samples.push({ secs: roundedSecs, watts: roundedWatts, wkg, activityId });
   }
 
   samples.sort((a, b) => a.secs - b.secs);
@@ -499,7 +504,13 @@ export function powerAtSecs(
 
   for (const sample of samples) {
     if (sample.secs === targetSecs) {
-      return { secs: targetSecs, watts: sample.watts, wkg: sample.wkg, interpolated: false };
+      return {
+        secs: targetSecs,
+        watts: sample.watts,
+        wkg: sample.wkg,
+        interpolated: false,
+        activityId: sample.activityId ?? null,
+      };
     }
   }
 
