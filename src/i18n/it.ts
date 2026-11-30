@@ -895,6 +895,7 @@ export const it: Record<string, string> = {
   "42-day rolling base": "Base mobile di 42 giorni",
   "7-day acute stress": "Stress acuto di 7 giorni",
   "Profile threshold": "Soglia del profilo",
+  "Profile FTP {n} W": "FTP profilo {n} W",
   "Delete account": "Elimina account",
   "Delete my account": "Elimina il mio account",
   "Permanently deletes your account, activities, wellness data and stored connections, and revokes access on Strava. Your data on Strava and Intervals.icu is not touched. This cannot be undone.": "Elimina definitivamente il tuo account, le attività, i dati benessere e i collegamenti salvati, e revoca l'accesso su Strava. I tuoi dati su Strava e Intervals.icu non vengono toccati. L'operazione non si può annullare.",

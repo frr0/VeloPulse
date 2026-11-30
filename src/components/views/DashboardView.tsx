@@ -18,6 +18,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
+import { profileValues } from '../../utils/athleteProfile';
 import React, { useMemo } from 'react';
 import { activityToOpen, findActivity } from '../../utils/activityLookup';
 import { useApp } from '../../context/AppContext';
@@ -78,8 +79,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       : null;
   const formStatus = tsb !== null ? getFormStatus(tsb) : null;
 
-  const rhrValue = latestWellness?.restingHR ?? athlete?.restingHR ?? null;
-  const vo2Value = latestWellness?.vo2max ?? athlete?.vo2max ?? null;
+  const profile = useMemo(() => profileValues(athlete, wellness), [athlete, wellness]);
+  const rhrValue = latestWellness?.restingHR ?? profile.restingHR;
+  // The last VO2 max measured, until a new one arrives.
+  const vo2Value = profile.vo2max?.value ?? null;
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todayEvent = events.find((e) =>
