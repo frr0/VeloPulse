@@ -196,7 +196,9 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
     [zoom.xDomain, xTicks]
   );
   const readout = useChartReadout<ChartRow>(
-    chartRows.find((row) => row.secs === 1200) ?? chartRows[chartRows.length - 1] ?? null
+    zoom.rows,
+    chartRows.find((row) => row.secs === 1200) ?? chartRows[chartRows.length - 1] ?? null,
+    zoom.tapped
   );
   const isAndroidApp = isAndroid();
 

@@ -159,9 +159,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
   );
   const durationZoom = useChartZoom(durationData, { band: true });
   const scoreZoom = useChartZoom(scoreData, { band: true });
-  const durationReadout = useChartReadout<(typeof durationData)[number]>(durationData[durationData.length - 1] ?? null);
-  const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreData[scoreData.length - 1] ?? null);
-  const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows[stageRows.length - 1] ?? null);
+  const durationReadout = useChartReadout<(typeof durationData)[number]>(durationZoom.rows, durationData[durationData.length - 1] ?? null, durationZoom.tapped);
+  const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreZoom.rows, scoreData[scoreData.length - 1] ?? null, scoreZoom.tapped);
+  const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows, stageRows[stageRows.length - 1] ?? null);
 
   const hasRealStagesData = stagesData.length > 0;
   const effectiveTab: SleepTab = activeTab === 'stages' && !hasRealStagesData ? 'duration' : activeTab;

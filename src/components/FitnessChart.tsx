@@ -55,7 +55,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
 
   const latest = rows[rows.length - 1] ?? null;
   const zoom = useChartZoom(rows);
-  const { point, chartProps } = useChartReadout<Row>(latest);
+  const { point, chartProps } = useChartReadout<Row>(zoom.rows, latest, zoom.tapped);
   const formStatus = latest?.tsb != null ? getFormStatus(latest.tsb) : null;
   const pointStatus = point?.tsb != null ? getFormStatus(point.tsb) : null;
 

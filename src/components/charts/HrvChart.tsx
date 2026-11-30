@@ -107,7 +107,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
     };
   }, [chartData, getLang()]);
   const zoom = useChartZoom(chartData);
-  const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(chartData[chartData.length - 1] ?? null);
+  const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
 
 
   const isAndroidApp = isAndroid();

@@ -47,7 +47,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
     }));
   }, [data, range]);
   const zoom = useChartZoom(chartData);
-  const readout = useChartReadout<{ id: string; vo2max: number }>(chartData[chartData.length - 1] ?? null);
+  const readout = useChartReadout<{ id: string; vo2max: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
 
 
   const latest =

@@ -378,7 +378,7 @@ const SectionHistory: React.FC<{
   );
   const zoom = useChartZoom(rows, { numericX: { value: (row) => row.ts } });
   const best = rows.length > 0 ? Math.min(...rows.map((r) => r.durationSecs)) : null;
-  const readout = useChartReadout<EffortRow>(rows[rows.length - 1] ?? null);
+  const readout = useChartReadout<EffortRow>(zoom.rows, rows[rows.length - 1] ?? null, zoom.tapped);
   const point = readout.point;
 
   const dateLabel = (ts: number) => formatDateShort(new Date(ts).toISOString());

@@ -75,3 +75,21 @@ html.android-app * {
 .glow-red {
   box-shadow: 0 0 25px -5px rgba(242, 139, 130, 0.25);
 }
+
+/* Recharts 3 redraws the shapes under the pointer. A finger that landed on one of them would keep
+   sending its moves to the removed node, so the shapes do not take events: the svg itself does. */
+.recharts-surface * {
+  pointer-events: none;
+}
+
+/* Recharts 3 makes the chart focusable (keyboard access): a tap must not draw the browser's focus
+   ring around it, nor an outline around the bar under the finger. */
+.recharts-wrapper:focus,
+.recharts-wrapper:focus-visible,
+.recharts-surface:focus,
+.recharts-surface:focus-visible {
+  outline: none;
+}
+.recharts-tooltip-cursor {
+  stroke: none;
+}

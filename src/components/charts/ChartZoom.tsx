@@ -27,6 +27,11 @@ export interface ChartZoom<T> {
   xDomain: [number, number] | undefined;
   isZoomed: boolean;
   reset: () => void;
+  /**
+   * The row under the last single tap. Recharts 3 does not activate a point on a
+   * tap, so the readout takes it from here (`seq` tells two taps on one row apart).
+   */
+  tapped: { row: T; seq: number } | null;
   /** Internal: wiring for ZoomFrame. */
   frame: {
     setElement: (el: HTMLDivElement | null) => void;
@@ -66,6 +71,7 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
   const [range, setRange] = useState<{ start: number; end: number } | null>(null);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [dragBox, setDragBox] = useState<ChartZoom<T>['frame']['band']>(null);
+  const [tapped, setTapped] = useState<ChartZoom<T>['tapped']>(null);
 
   const signature = signatureOf(allRows);
   useEffect(() => setRange(null), [signature]);
@@ -221,6 +227,11 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
           ? { time: Date.now(), x: touch.clientX, y: touch.clientY }
           : null;
       touchStart = null;
+      // A single tap shows the values of that day in the readout.
+      if (lastTap && live.current.rows.length > 0) {
+        const row = live.current.rows[indexAt(localX(lastTap.x))];
+        if (row !== undefined) setTapped({ row, seq: lastTap.time });
+      }
     };
     const onTouchCancel = () => {
       drag = null;
@@ -251,6 +262,7 @@ export function useChartZoom<T>(allRows: T[], options: ChartZoomOptions<T> = {})
     xDomain,
     isZoomed: range !== null,
     reset,
+    tapped,
     frame: { setElement, band: dragBox },
   };
 }

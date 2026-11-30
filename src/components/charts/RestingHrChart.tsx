@@ -106,7 +106,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
     };
   }, [chartData, defaultRHR, getLang()]);
   const zoom = useChartZoom(chartData);
-  const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(chartData[chartData.length - 1] ?? null);
+  const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
 
 
   const isAndroidApp = isAndroid();

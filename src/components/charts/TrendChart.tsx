@@ -85,7 +85,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const latestRow = [...plotRows].reverse().find((r) => r.value !== null) ?? null;
   const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
   const zoom = useChartZoom(plotRows, { band: kind === 'bar' });
-  const { point, chartProps } = useChartReadout<PlotRow>(latestRow);
+  const { point, chartProps } = useChartReadout<PlotRow>(zoom.rows, latestRow, zoom.tapped);
 
   const barColor = (v: number | null) =>
     signColors && v !== null ? (v >= 0 ? signColors.positive : signColors.negative) : color;
