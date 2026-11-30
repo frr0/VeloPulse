@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseHandlerDataParam } from 'recharts';
 
 /**
@@ -34,8 +34,16 @@ export function activeRow<T>(state: Partial<MouseHandlerDataParam> | null | unde
  * Tracks the point under the pointer; `point` falls back to `fallback` (usually the latest day).
  * `rows` must be the same array passed to the chart as `data`.
  */
-export function useChartReadout<T>(rows: readonly T[], fallback?: T | null) {
+export function useChartReadout<T>(
+  rows: readonly T[],
+  fallback?: T | null,
+  /** The row of the last tap, from the chart's ZoomFrame (Recharts 3 has no active point on a tap). */
+  tapped?: { row: T; seq: number } | null
+) {
   const [hovered, setHovered] = useState<T | null>(null);
+  useEffect(() => {
+    if (tapped) setHovered(tapped.row);
+  }, [tapped]);
 
   const onMove = useCallback(
     (state: MouseHandlerDataParam) => {

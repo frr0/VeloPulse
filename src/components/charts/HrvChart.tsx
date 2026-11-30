@@ -1,5 +1,6 @@
 import { Heart } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
 import {
   Bar,
   CartesianGrid,
@@ -17,6 +18,7 @@ import { isAndroid } from '../../utils/platform';
 
 import { t, getLang } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface HrvChartProps {
   data: Wellness[];
 }
@@ -104,7 +106,8 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       hrvStatus: status,
     };
   }, [chartData, getLang()]);
-  const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(chartData, chartData[chartData.length - 1] ?? null);
+  const zoom = useChartZoom(chartData);
+  const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
 
 
   const isAndroidApp = isAndroid();
@@ -160,75 +163,45 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       </div>
 
       {/* Hero Stats (Desktop / Web only in header) */}
-      {!isAndroidApp && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mb-6">
-          <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Latest HRV')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-white tabular-nums">
-                {todayHrv !== null ? todayHrv : '--'}
-              </span>
-              {todayHrv !== null && <span className="text-xs text-slate-400 font-bold">{t('ms')}</span>}
-            </div>
-            <span
-              className="text-[11px] font-semibold"
-              style={{ color: hrvStatus?.color ?? '#94A3B8' }}
-            >
-              {hrvStatus ? hrvStatus.label : t('No data')}
-            </span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Rolling Avg')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-[#00E5A3] tabular-nums">
-                {avg7d !== null ? avg7d : '--'}
-              </span>
-              {avg7d !== null && <span className="text-xs text-slate-400 font-bold">{t('ms')}</span>}
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">{t('Smoothed trend')}</span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-white/25">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Normal Baseline')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-white tabular-nums">
-                {baselineLow !== null && baselineHigh !== null
-                  ? `${baselineLow}–${baselineHigh}`
-                  : '--'}
-              </span>
-              {baselineLow !== null && (
-                <span className="text-xs text-slate-400 font-bold">{t('ms')}</span>
-              )}
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">{t('Personal range')}</span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-white/15">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Readiness State')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-xl font-black text-white truncate">
-                {hrvStatus ? hrvStatus.label : '--'}
-              </span>
-            </div>
-            <span className="text-[10px] text-slate-400 truncate block mt-0.5">
-              {todayHrv === null || baselineLow === null
+      <StatStrip
+        className={isAndroidApp ? 'mb-4' : 'mb-6'}
+        items={[
+          {
+            label: t('Latest HRV'),
+            value: todayHrv ?? '--',
+            unit: todayHrv !== null ? t('ms') : undefined,
+            sub: hrvStatus ? hrvStatus.label : t('No data'),
+            subColor: hrvStatus?.color,
+            color: '#00E5A3',
+          },
+          {
+            label: t('7-Day Rolling Avg'),
+            value: avg7d ?? '--',
+            unit: avg7d !== null ? t('ms') : undefined,
+            sub: t('Smoothed trend'),
+            valueColor: '#00E5A3',
+            color: '#38BDF8',
+          },
+          {
+            label: t('Normal Baseline'),
+            value: baselineLow !== null && baselineHigh !== null ? `${baselineLow}–${baselineHigh}` : '--',
+            unit: baselineLow !== null ? t('ms') : undefined,
+            sub: t('Personal range'),
+            color: '#94A3B8',
+          },
+          {
+            label: t('Readiness State'),
+            value: hrvStatus ? hrvStatus.label : '--',
+            sub:
+              todayHrv === null || baselineLow === null
                 ? t('Insufficient HRV data')
                 : todayHrv >= baselineLow
                 ? t('Within or above baseline')
-                : t('Below personal baseline')}
-            </span>
-          </div>
-        </div>
-      )}
+                : t('Below personal baseline'),
+            color: '#64748B',
+          },
+        ]}
+      />
 
       {/* Legend (Desktop / Web only in header) */}
       {!isAndroidApp && chartData.length > 0 && (
@@ -263,9 +236,10 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {chartData.length > 0 ? (
+          <ZoomFrame zoom={zoom} className="w-full h-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
-              data={chartData}
+              data={zoom.rows}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
              {...readout.chartProps}>
               <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
@@ -318,6 +292,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
               />
             </ComposedChart>
           </ResponsiveContainer>
+          </ZoomFrame>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <Heart className="w-5 h-5 text-slate-500" />
@@ -353,73 +328,6 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Latest HRV')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-white">
-                  {todayHrv !== null ? todayHrv : '--'}
-                </span>
-                {todayHrv !== null && <span className="text-[10px] text-slate-400 font-bold">{t('ms')}</span>}
-              </div>
-              <span
-                className="text-[10px] font-semibold block truncate"
-                style={{ color: hrvStatus?.color ?? '#94A3B8' }}
-              >
-                {hrvStatus ? hrvStatus.label : '--'}
-              </span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Avg')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-[#00E5A3]">
-                  {avg7d !== null ? avg7d : '--'}
-                </span>
-                {avg7d !== null && <span className="text-[10px] text-slate-400 font-bold">{t('ms')}</span>}
-              </div>
-              <span className="text-[10px] text-slate-400 font-medium">{t('Smoothed')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Target Baseline')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-white">
-                  {baselineLow !== null && baselineHigh !== null
-                    ? `${baselineLow}–${baselineHigh}`
-                    : '--'}
-                </span>
-                {baselineLow !== null && (
-                  <span className="text-[10px] text-slate-400 font-bold">{t('ms')}</span>
-                )}
-              </div>
-              <span className="text-[10px] text-slate-400">{t('Personal range')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Readiness')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-sm font-black text-white truncate">
-                  {hrvStatus ? hrvStatus.label : '--'}
-                </span>
-              </div>
-              <span className="text-[9px] text-slate-400 block truncate">
-                {todayHrv === null || baselineLow === null
-                  ? t('No data')
-                  : todayHrv >= baselineLow
-                  ? t('Within baseline')
-                  : t('Below baseline')}
-              </span>
-            </div>
-          </div>
         </div>
       ) : (
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">

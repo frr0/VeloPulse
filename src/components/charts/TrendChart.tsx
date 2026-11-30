@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
 import {
   Bar,
   Cell,
@@ -13,6 +14,7 @@ import {
 import { getLang, getLocale, t } from '../../i18n';
 import { formatDateShort } from '../../utils/formatters';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, ReadoutItem, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 
 /** One day of a daily series. `value` is null on days without a recording. */
 export interface TrendRow {
@@ -82,7 +84,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const values = plotRows.map((r) => r.value).filter((v): v is number => v !== null);
   const latestRow = [...plotRows].reverse().find((r) => r.value !== null) ?? null;
   const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-  const { point, chartProps } = useChartReadout<PlotRow>(plotRows, latestRow);
+  const zoom = useChartZoom(plotRows, { band: kind === 'bar' });
+  const { point, chartProps } = useChartReadout<PlotRow>(zoom.rows, latestRow, zoom.tapped);
 
   const barColor = (v: number | null) =>
     signColors && v !== null ? (v >= 0 ? signColors.positive : signColors.negative) : color;
@@ -126,26 +129,31 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
       </div>
 
-      <div className="flex items-baseline gap-8 mb-3">
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#7d8291]">{t('Latest')}</span>
-          <span className="text-2xl font-black font-mono" style={{ color }}>
-            {latestRow?.value != null ? format(latestRow.value) : '--'}
-          </span>
-          <span className="text-xs text-[#7d8291] ml-1">{unit}</span>
-        </div>
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#7d8291]">{t('Period Average')}</span>
-          <span className="text-2xl font-black font-mono text-white">{average !== null ? format(average) : '--'}</span>
-          <span className="text-xs text-[#7d8291] ml-1">{unit}</span>
-        </div>
-      </div>
+      <StatStrip
+        className="mb-3"
+        items={[
+          {
+            label: t('Latest'),
+            value: latestRow?.value != null ? format(latestRow.value) : '--',
+            unit: unit || undefined,
+            valueColor: color,
+            color,
+          },
+          {
+            label: t('Period Average'),
+            value: average !== null ? format(average) : '--',
+            unit: unit || undefined,
+            color: '#94A3B8',
+          },
+        ]}
+      />
 
       <ChartReadout className="mb-2" label={point ? formatDateShort(point.id) : undefined} items={readoutItems} />
 
       <div className="w-full h-[200px] sm:h-[230px]">
+        <ZoomFrame zoom={zoom} className="w-full h-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={plotRows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
+          <ComposedChart data={zoom.rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
             <XAxis
               dataKey="id"
               tickFormatter={(v) => formatDateShort(v)}
@@ -208,6 +216,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             )}
           </ComposedChart>
         </ResponsiveContainer>
+        </ZoomFrame>
       </div>
       {reference && <p className="mt-2 text-[11px] text-[#7d8291]">{reference.label}</p>}
     </div>

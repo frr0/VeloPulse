@@ -1,4 +1,4 @@
-# VeloLab | Smart Cycling Studio & Athletic Analytics
+# Veloberg | Smart Cycling Studio & Athletic Analytics
 
 [![React 19](https://img.shields.io/badge/React-19.0-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -8,14 +8,14 @@
 [![Three.js](https://img.shields.io/badge/Three.js-3D_Road-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Garmin FIT SDK](https://img.shields.io/badge/Garmin_FIT_SDK-21.2-00508F)](https://developer.garmin.com/fit/overview/)
 
-**VeloLab** is an indoor cycling studio and training analysis app. Ride structured workouts on your
+**Veloberg** is an indoor cycling studio and training analysis app. Ride structured workouts on your
 smart trainer with automatic ERG control and a light 3D road, then study power, zones, maps, fitness and
 recovery from **Intervals.icu**, **Strava** and **Garmin `.fit`** files.
 
-**[Open the web app](https://velopulse.velopulse-app.workers.dev/)** · [Website](https://frr0.github.io/VeloPulse/) · [Download the phone app](https://github.com/frr0/VeloPulse/releases/latest)
+**[Open the web app](https://app.veloberg.cc/)** · [Website](https://veloberg.cc/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
 
 <p align="center">
-  <img src="docs/screenshots/web-ride.jpg" alt="VeloLab web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
+  <img src="docs/screenshots/web-ride.jpg" alt="Veloberg web app - 3D Road View with frameless HUD during a structured workout" width="100%" />
 </p>
 
 ## Contents
@@ -42,18 +42,18 @@ sign-in work in both (through the system browser on the phone). The interface is
 Italian: the IT / EN switch in the header changes the language with one click.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-today.jpg" width="23%" alt="Phone app - Today: recovery ring, fitness, fatigue, form and weekly load" />
+  <img src="docs/screenshots/mobile-today.jpg" width="23%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, then the daily biometrics" />
   &nbsp;
-  <img src="docs/screenshots/mobile-ride.jpg" width="23%" alt="Phone app - data-only ride cockpit with live power, cadence, heart rate and speed" />
+  <img src="docs/screenshots/mobile-stretch-select.jpg" width="23%" alt="Phone app - a stretch selected on the activity charts, named and ready to save" />
   &nbsp;
-  <img src="docs/screenshots/mobile-fitness.jpg" width="23%" alt="Phone app - Fitness and Form chart with CTL, ATL and TSB" />
+  <img src="docs/screenshots/mobile-stretch-history.jpg" width="23%" alt="Phone app - a saved stretch in Fitness with the time of every pass" />
   &nbsp;
-  <img src="docs/screenshots/mobile-activity-map.jpg" width="23%" alt="Phone app - activity detail with GPS map and summary metrics" />
+  <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="Phone app - workout library with power profiles, duration and TSS" />
 </p>
 
 ## Getting started
 
-1. Open the [web app](https://velopulse.velopulse-app.workers.dev/) and sign up with email or Google.
+1. Open the [web app](https://app.veloberg.cc/) and sign up with email or Google.
 2. Under **Profile > Data Sources**, connect Intervals.icu or Strava, or import `.fit` files.
 3. To ride, open **Studio**, pair the trainer with **Sensors**, and pick a workout. Without a trainer,
    **Simulate** generates power, cadence and heart rate so you can try everything.
@@ -66,8 +66,8 @@ On Linux, Chrome needs Web Bluetooth enabled at `chrome://flags/#enable-web-blue
 
 ### Ride studio and smart trainer control
 
-Full-screen 3D road with a frameless HUD, automatic FTMS ERG control, 12 built-in workouts plus any
-Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
+Full-screen 3D road with a frameless HUD, automatic FTMS ERG control, 36 built-in workouts plus any
+Zwift `.zwo` file, a library of training plans, pedal-to-start, and a `.fit` export with a virtual GPS route.
 
 <details>
 <summary>All studio features</summary>
@@ -84,12 +84,12 @@ Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
   * **Smart Trainer (FTMS & Cycling Power)**: connects via Bluetooth FTMS (`0x1826`) or Cycling Power (`0x1818`). Live instantaneous power (W), 3-second smoothing, cadence (RPM), and hardware flywheel speed.
   * **Pedal-to-Start**: simply start pedaling on your trainer to launch the session automatically—no need to reach for the Start button. Stopping pedaling never auto-stops your workout; Pause, Resume, and Finish remain strictly manual.
   * **Dedicated Sensors & Simulator**: Bluetooth Cadence (`0x1816`), Heart Rate (`0x180D`), and a built-in **Virtual Simulator** for testing without hardware.
-* **12 Built-In Structured Workouts & Zwift `.zwo` Runner**:
+* **36 Built-In Structured Workouts & Zwift `.zwo` Runner**:
   * Redesigned **Workout Library** with category filters (*Recovery*, *Endurance*, *Sweet Spot*, *Threshold*, *VO2 Max*, *Sprint*, *Test*), live SVG power-profile sparklines, duration/TSS/IF badges, and drag-and-drop `.zwo` upload.
   * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
 * **Virtual GPS `.FIT` Export, Permanent Storage & Intervals.icu Upload**:
   * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) so Strava, Garmin Connect, and Intervals.icu display a full route map.
-  * Real trainer sessions are saved **permanently inside VeloLab** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
+  * Real trainer sessions are saved **permanently inside Veloberg** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
 
 </details>
 
@@ -103,6 +103,31 @@ Zwift `.zwo` file, pedal-to-start, and a `.fit` export with a virtual GPS route.
 Every activity opens with its route map, synchronized power, heart rate, speed, cadence and altitude
 charts, zone histograms, W'bal and aerobic decoupling.
 
+### Saved stretches
+
+<p align="center">
+  <img src="docs/screenshots/web-stretch-select.jpg" alt="Activity page - a stretch selected on the charts, drawn in orange on the map, with a name to save it" width="49%" />
+  <img src="docs/screenshots/web-stretch-history.jpg" alt="Fitness - a saved stretch with the time of every pass by date" width="49%" />
+</p>
+
+Drag across any activity chart (on the phone: double-tap and drag) and the stretch turns orange on
+the map and the charts, with its power, heart rate and speed. Save it with a name: Veloberg looks for
+it in all your GPS rides and, at the bottom of Fitness, charts the time of every pass by date, with
+the best one highlighted. Click a pass to open that activity with the stretch already selected.
+
+### Workout library and training plans
+
+<p align="center">
+  <img src="docs/screenshots/web-workout-library.jpg" alt="Workout library - category filters and cards with power profile, duration and estimated TSS" width="49%" />
+  <img src="docs/screenshots/web-training-plan.jpg" alt="Training plan - FTP Builder, 8 weeks, with every session day by day" width="49%" />
+</p>
+
+In **Plan**, *Add workout* and *Add training plan* open a library of 24 structured workouts (recovery,
+endurance, sweet spot, threshold, VO2 max, sprint, FTP tests) and 4 plans: Aerobic Base (4 weeks),
+Sweet Spot Build (6), FTP Builder (8) and VO2 Max Block (3). A workout goes on the day you pick, a
+plan from the Monday you pick; *Ride in Studio*, on Plan or on Today, loads its exact structure with
+ERG control. Sessions can be removed one by one or with the rest of their plan.
+
 <details>
 <summary>All activity features</summary>
 
@@ -111,7 +136,7 @@ charts, zone histograms, W'bal and aerobic decoupling.
   * **Left column**: interactive Leaflet GPS route map (Street, Satellite, and OSM tiles with fullscreen expand), compact summary cards, and **Coggan 7-zone Power & Heart Rate histograms**.
   * **Right column**: crisp synchronized telemetry charts over time (**Altitude**, **Power**, **Speed** with elevation backdrop & hover tooltips, **Heart Rate**, **Cadence**, and **W'bal anaerobic reserve**), each expandable to fullscreen, plus aerobic decoupling (`Pw:Hr`).
 * **Interactive Leaflet Route Map**:
-  * Decodes GPS tracks from `.fit` files (including VeloLab virtual routes), Strava polylines, and Intervals.icu streams.
+  * Decodes GPS tracks from `.fit` files (including Veloberg virtual routes), Strava polylines, and Intervals.icu streams.
   * Custom **START** and **FINISH** markers plus a live cursor synced with every telemetry chart.
 * **Comprehensive Metrics**:
   * Distance, duration, elevation gain, TSS, average/normalized power (NP), Intensity Factor (IF), work (kJ), speed, cadence, and heart rate.
@@ -123,7 +148,7 @@ charts, zone histograms, W'bal and aerobic decoupling.
 ### Fitness, recovery and planning
 
 <p align="center">
-  <img src="docs/screenshots/web-today.jpg" alt="Today page - recovery ring, fitness, fatigue and form, weekly load, wellness, power bests and recent activities" width="49%" />
+  <img src="docs/screenshots/web-today.jpg" alt="Today page - recovery ring, fitness, fatigue and form, weekly load, daily biometrics, power bests and recent activities" width="49%" />
   <img src="docs/screenshots/web-fitness.jpg" alt="Fitness and Form - 180-day CTL, ATL and TSB chart" width="49%" />
 </p>
 
@@ -150,7 +175,12 @@ click away from the studio.
   * Longitudinal tracking for VO2max, HRV ($rMSSD$), Resting Heart Rate, and Sleep Duration/Quality—displaying only recorded values with zero fabricated fallbacks.
 * **Calendar & Workout Planner**:
   * View scheduled workouts with planned TSS and targets.
-  * **"Ride in Studio"** button: instantly converts any scheduled workout into ERG intervals and loads it directly into the Smart Trainer HUD.
+  * Add workouts and whole training plans from the built-in library.
+  * **"Ride in Studio"** button (on Plan and on Today): loads the scheduled workout as ERG intervals directly into the Smart Trainer HUD.
+* **Zoom on every chart**: drag across any Fitness chart (double-tap and drag on the phone) to zoom on a period.
+* **One Fitness page, with a filter**: every chart is on the page, one under the other, on the web and on the phone. A menu at the top narrows it to the charts you pick (tick a box, or *Only* for a single one), and the choice is remembered. A number on Today (sleep, HRV, resting HR, VO2 Max, fitness, fatigue and form) opens Fitness filtered on its chart. The numbers above each chart are compact rows, like on Today.
+* **Records**: best time over 10, 20, 30, 40, 50, 80, 100, 160 and 200 km (read from the GPS track of every outdoor ride, then remembered), the longest ride, the most climbing and the distance of every year, over your whole Intervals.icu history. Each record opens its activity.
+* **Power bests link to their ride**: on Today and on the power curve, a best opens the activity that set it (Intervals.icu reports it with the curve).
 
 </details>
 
@@ -158,30 +188,30 @@ click away from the studio.
 
 ## Install the phone app
 
-Both files are attached to every [release](https://github.com/frr0/VeloPulse/releases/latest).
+Both files are attached to every [release](https://github.com/frr0/Veloberg/releases/latest).
 
 <details>
-<summary><b>Android</b>: VeloPulse.apk</summary>
+<summary><b>Android</b>: Veloberg.apk</summary>
 
-1. Download `VeloPulse.apk` on the phone and open it, allowing installs from that source when asked.
-   From a computer you can also use `adb install -r VeloPulse.apk`.
+1. Download `Veloberg.apk` on the phone and open it, allowing installs from that source when asked.
+   From a computer you can also use `adb install -r Veloberg.apk`.
 2. Grant Bluetooth and Location permissions when prompted.
 
 </details>
 
 <details>
-<summary><b>iPhone</b>: VeloPulse.ipa</summary>
+<summary><b>iPhone</b>: Veloberg.ipa</summary>
 
-The iPhone app is not on the App Store. The release has an unsigned `VeloPulse.ipa`, built on
+The iPhone app is not on the App Store. The release has an unsigned `Veloberg.ipa`, built on
 GitHub's macOS runners:
 
 1. Install [Sideloadly](https://sideloadly.io/) (Windows/macOS) or AltStore on a computer.
-2. Connect the iPhone, drop `VeloPulse.ipa` into Sideloadly, and sign in with your Apple ID: it signs
+2. Connect the iPhone, drop `Veloberg.ipa` into Sideloadly, and sign in with your Apple ID: it signs
    and installs the app.
 3. On the iPhone, trust your Apple ID under Settings > General > VPN & Device Management.
 
 With a free Apple ID the app expires after 7 days; install it again to renew it.
-To build it yourself instead, `VeloPulse-iOS.zip` holds the Xcode project: open
+To build it yourself instead, `Veloberg-iOS.zip` holds the Xcode project: open
 `ios/App/App.xcodeproj` on a Mac, choose your team under Signing & Capabilities, and run it.
 
 </details>
@@ -200,8 +230,8 @@ To build it yourself instead, `VeloPulse-iOS.zip` holds the Xcode project: open
 
 ### Install and run
 ```bash
-git clone https://github.com/frr0/VeloPulse.git
-cd VeloPulse
+git clone https://github.com/frr0/Veloberg.git
+cd Veloberg
 npm install
 npm run dev
 ```
@@ -229,7 +259,7 @@ make down      # or: docker compose --profile prod down
 ```bash
 npm run build           # production web assets
 npm test                # unit tests
-npm run android:build   # VeloPulse.apk
+npm run android:build   # Veloberg.apk
 npm run ios:sync        # copy the web app into the Xcode project
 npm run ios:open        # open it in Xcode
 ```
@@ -262,7 +292,7 @@ the Xcode project zip and attaches them to a GitHub release.
 <summary>Folders and main files</summary>
 
 ```
-VeloPulse/
+Veloberg/
 ├── android/                     # Capacitor Android project (Gradle, BLE permissions)
 ├── ios/                         # Capacitor iOS project (Xcode, BLE background capability)
 ├── docs/                        # Landing page (GitHub Pages), screenshots, setup guides

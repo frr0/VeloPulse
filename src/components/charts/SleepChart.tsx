@@ -1,5 +1,6 @@
 import { Moon } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
 import {
   Bar,
   BarChart,
@@ -17,7 +18,8 @@ import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
 
 import { t } from '../../i18n';
-import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
+import { ChartReadout, NO_TOOLTIP, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface SleepChartProps {
   data: Wellness[];
 }
@@ -155,8 +157,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       })),
     [stagesData]
   );
-  const durationReadout = useChartReadout<(typeof durationData)[number]>(durationData, durationData[durationData.length - 1] ?? null);
-  const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreData, scoreData[scoreData.length - 1] ?? null);
+  const durationZoom = useChartZoom(durationData, { band: true });
+  const scoreZoom = useChartZoom(scoreData, { band: true });
+  const durationReadout = useChartReadout<(typeof durationData)[number]>(durationZoom.rows, durationData[durationData.length - 1] ?? null, durationZoom.tapped);
+  const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreZoom.rows, scoreData[scoreData.length - 1] ?? null, scoreZoom.tapped);
   const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows, stageRows[stageRows.length - 1] ?? null);
 
   const hasRealStagesData = stagesData.length > 0;
@@ -305,87 +309,55 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       </div>
 
       {/* Hero Stats (Desktop / Web only in header) */}
-      {!isAndroidApp && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mb-6">
-          <div className="pl-3.5 border-l-2 border-[#818CF8]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Latest Night')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-white tabular-nums">
-                {effectiveTab === 'score'
-                  ? latestScore !== null
-                    ? `${latestScore}%`
-                    : '--'
-                  : latestHours ?? '--'}
-              </span>
-            </div>
-            <span className="text-[11px] text-[#818CF8] font-semibold">
-              {effectiveTab === 'score'
+      <StatStrip
+        className={isAndroidApp ? 'mb-4' : 'mb-6'}
+        items={[
+          {
+            label: t('Latest Night'),
+            value:
+              effectiveTab === 'score' ? (latestScore !== null ? `${latestScore}%` : '--') : latestHours ?? '--',
+            sub:
+              effectiveTab === 'score'
                 ? latestHours ?? t('No duration')
                 : latestScore !== null
                 ? `${latestScore}% Quality`
-                : t('No score recorded')}
-            </span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Avg Duration')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-[#00E5A3] tabular-nums">{avgHours ?? '--'}</span>
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">{t('Optimal 7h–9h target')}</span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Avg Score')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-[#38BDF8] tabular-nums">
-                {avgScore !== null ? `${avgScore}%` : '--'}
-              </span>
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">
-              {avgScore === null ? t('No score data') : avgScore >= 80 ? t('Optimal recovery') : t('Recorded average')}
-            </span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-white/25">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Sleep Debt')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span
-                className="text-2xl font-black tabular-nums"
-                style={{
-                  color:
-                    sleepDebtMinutes === null
-                      ? '#94A3B8'
-                      : sleepDebtMinutes >= 0
-                      ? '#00E5A3'
-                      : '#F59E0B',
-                }}
-              >
-                {sleepDebtMinutes === null
-                  ? '--'
-                  : sleepDebtMinutes >= 0
-                  ? `+${sleepDebtMinutes}m`
-                  : `${sleepDebtMinutes}m`}
-              </span>
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">
-              {sleepDebtMinutes === null
+                : t('No score recorded'),
+            subColor: '#818CF8',
+            color: '#818CF8',
+          },
+          {
+            label: t('7-Day Avg Duration'),
+            value: avgHours ?? '--',
+            sub: t('Optimal 7h–9h target'),
+            valueColor: '#00E5A3',
+            color: '#00E5A3',
+          },
+          {
+            label: t('7-Day Avg Score'),
+            value: avgScore !== null ? `${avgScore}%` : '--',
+            sub: avgScore === null ? t('No score data') : avgScore >= 80 ? t('Optimal recovery') : t('Recorded average'),
+            valueColor: '#38BDF8',
+            color: '#38BDF8',
+          },
+          {
+            label: t('7-Day Sleep Debt'),
+            value:
+              sleepDebtMinutes === null
+                ? '--'
+                : sleepDebtMinutes >= 0
+                ? `+${sleepDebtMinutes}m`
+                : `${sleepDebtMinutes}m`,
+            sub:
+              sleepDebtMinutes === null
                 ? t('vs 8h target')
                 : sleepDebtMinutes >= 0
                 ? t('Surplus ahead of target')
-                : t('Deficit vs 8h target')}
-            </span>
-          </div>
-        </div>
-      )}
+                : t('Deficit vs 8h target'),
+            valueColor: sleepDebtMinutes === null ? '#94A3B8' : sleepDebtMinutes >= 0 ? '#00E5A3' : '#F59E0B',
+            color: '#94A3B8',
+          },
+        ]}
+      />
 
       {/* Chart Canvas or Stages View */}
       {effectiveTab === 'stages' ? (
@@ -595,7 +567,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     axisLine={{ stroke: '#383941' }}
                     unit="h"
                   />
-                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
                   <Bar dataKey="deep" stackId="stages" fill="#3B82F6" name="Deep" />
                   <Bar dataKey="rem" stackId="stages" fill="#A855F7" name="REM" />
                   <Bar dataKey="light" stackId="stages" fill="#38BDF8" name="Light" />
@@ -651,9 +623,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
           {effectiveTab === 'duration' ? (
             durationData.length > 0 ? (
+              <ZoomFrame zoom={durationZoom} className="w-full h-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={durationData}
+                  data={durationZoom.rows}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                   {...durationReadout.chartProps}
                 >
@@ -697,7 +670,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     unit="h"
                   />
 
-                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
 
                   <Bar dataKey="hours" radius={[4, 4, 0, 0]}>
                     {durationData.map((entry, index) => (
@@ -706,6 +679,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+              </ZoomFrame>
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
                 <Moon className="w-5 h-5 text-slate-500" />
@@ -716,9 +690,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               </div>
             )
           ) : scoreData.length > 0 ? (
+            <ZoomFrame zoom={scoreZoom} className="w-full h-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={scoreData}
+                data={scoreZoom.rows}
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 {...scoreReadout.chartProps}
               >
@@ -762,7 +737,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   unit="%"
                 />
 
-                <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+                <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} isAnimationActive={false} />
 
                 <Bar dataKey="score" radius={[4, 4, 0, 0]}>
                   {scoreData.map((entry, index) => (
@@ -771,6 +746,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            </ZoomFrame>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
               <Moon className="w-5 h-5 text-slate-500" />
@@ -837,86 +813,6 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   {r}D
                 </button>
               ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Latest Night')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-white">
-                  {activeTab === 'score'
-                    ? latestScore !== null
-                      ? `${latestScore}%`
-                      : '--'
-                    : latestHours ?? '--'}
-                </span>
-              </div>
-              <span className="text-[10px] text-[#818CF8] font-semibold truncate block">
-                {activeTab === 'score'
-                  ? latestHours ?? '--'
-                  : latestScore !== null
-                  ? `${latestScore}% Quality`
-                  : '--'}
-              </span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Avg Duration')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-[#00E5A3]">{avgHours ?? '--'}</span>
-              </div>
-              <span className="text-[10px] text-slate-400">{t('Target 7–9h')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Avg Score')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-[#38BDF8]">
-                  {avgScore !== null ? `${avgScore}%` : '--'}
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400 font-medium">
-                {avgScore === null ? '--' : avgScore >= 80 ? t('Optimal') : t('Average')}
-              </span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Sleep Debt')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span
-                  className="text-lg font-black"
-                  style={{
-                    color:
-                      sleepDebtMinutes === null
-                        ? '#94A3B8'
-                        : sleepDebtMinutes >= 0
-                        ? '#00E5A3'
-                        : '#F59E0B',
-                  }}
-                >
-                  {sleepDebtMinutes === null
-                    ? '--'
-                    : sleepDebtMinutes >= 0
-                    ? `+${sleepDebtMinutes}m`
-                    : `${sleepDebtMinutes}m`}
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400 truncate block">
-                {sleepDebtMinutes === null
-                  ? t('No data')
-                  : sleepDebtMinutes >= 0
-                  ? t('Surplus')
-                  : t('Deficit')}
-              </span>
             </div>
           </div>
         </div>

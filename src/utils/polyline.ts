@@ -40,6 +40,32 @@ export function decodePolyline(encoded: string, precision = 5): [number, number]
   return coordinates;
 }
 
+/** Inverse of `decodePolyline`. */
+export function encodePolyline(points: [number, number][], precision = 5): string {
+  const factor = Math.pow(10, precision);
+  const encodeValue = (delta: number) => {
+    let value = delta < 0 ? ~(delta << 1) : delta << 1;
+    let out = '';
+    while (value >= 0x20) {
+      out += String.fromCharCode((0x20 | (value & 0x1f)) + 63);
+      value >>= 5;
+    }
+    return out + String.fromCharCode(value + 63);
+  };
+  let prevLat = 0;
+  let prevLng = 0;
+  return points
+    .map(([lat, lng]) => {
+      const y = Math.round(lat * factor);
+      const x = Math.round(lng * factor);
+      const out = encodeValue(y - prevLat) + encodeValue(x - prevLng);
+      prevLat = y;
+      prevLng = x;
+      return out;
+    })
+    .join('');
+}
+
 /**
  * Keeps only the points that are usable as geographic coordinates.
  * A corrupted or partial stream can contain null entries or NaN values,

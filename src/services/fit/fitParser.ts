@@ -1,4 +1,3 @@
-import { Decoder, Stream } from '@garmin/fitsdk';
 import { Activity } from '../../types/intervals';
 import { toWallClockString } from '../../utils/activityTime';
 
@@ -61,11 +60,13 @@ function mapSportToType(sport: unknown, subSport: unknown): string {
 
 /**
  * Parses a Garmin / cycling computer `.fit` file in the browser using
- * `@garmin/fitsdk` and converts it into VeloPulse's normalized `Activity`.
+ * `@garmin/fitsdk` and converts it into Veloberg's normalized `Activity`.
  */
 export async function parseFitFileToActivity(file: File): Promise<Activity> {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
+  // Loaded on first use: the SDK is large and only file imports need it.
+  const { Decoder, Stream } = await import('@garmin/fitsdk');
   const stream = Stream.fromByteArray(bytes);
 
   if (!Decoder.isFIT(stream)) {
@@ -94,7 +95,8 @@ export async function parseFitFileToActivity(file: File): Promise<Activity> {
   // Falls back to this device's time zone when the file has no local timestamp.
   const activityMesg = (messages?.activityMesgs?.[0] ?? undefined) as Record<string, any> | undefined;
   const startIso = toWallClockString(new Date(startUtcIso), deviceOffsetMinutes(activityMesg));
-  const externalId = `fit_${file.name.replace(/[^a-zA-Z0-9_-]/g, '_')}_${new Date(startUtcIso).getTime()}`;
+  // At most 128 characters, the longest id the stream storage accepts.
+  const externalId = `fit_${file.name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100)}_${new Date(startUtcIso).getTime()}`;
 
   // Downsample GPS track if very long (keep up to ~500 points for smooth map rendering)
   const latlng: [number, number][] = [];

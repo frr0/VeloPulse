@@ -17,6 +17,7 @@
 import { isConfigured, type ConfiguredEnv, type Env, type WorkerContext } from '../env';
 import { bearerToken, json, readCookie, redirectToApp, redirectToNativeApp } from '../http';
 import { decryptToken, encryptToken, isEncrypted } from '../crypto';
+import { deleteStravaStreams } from '../streams';
 import { SupabaseAdmin, type StravaConnection } from '../supabase';
 import {
   STRAVA_SCOPE,
@@ -57,11 +58,26 @@ async function requireUser(
   return { userId };
 }
 
-/** Deletes every Strava-derived row of a user (Policy 7.4). */
-export async function purgeStravaData(db: SupabaseAdmin, userId: string): Promise<number> {
+/**
+ * Deletes every Strava-derived row and stream of a user (Policy 7.4).
+ * Streams go first: if R2 fails, the connection is still there to retry from.
+ */
+export async function purgeStravaData(env: Env, db: SupabaseAdmin, userId: string): Promise<number> {
+  await deleteStravaStreams(env, userId);
   const deleted = await db.deleteStravaActivities(userId);
   await db.deleteStravaConnection(userId);
   return deleted;
+}
+
+/** Deletes some Strava activities together with their streams. Returns how many rows. */
+async function removeStravaActivities(
+  env: Env,
+  db: SupabaseAdmin,
+  userId: string,
+  externalIds: string[]
+): Promise<number> {
+  await deleteStravaStreams(env, userId, externalIds);
+  return db.deleteStravaActivities(userId, externalIds);
 }
 
 // --- OAuth ---------------------------------------------------------------------
@@ -256,7 +272,7 @@ export async function handleSync(request: Request, env: Env): Promise<Response> 
     return json(result);
   } catch (err) {
     if (err instanceof StravaAuthRevokedError) {
-      const deleted = await purgeStravaData(db, auth.userId);
+      const deleted = await purgeStravaData(env, db, auth.userId);
       return json(
         {
           error:
@@ -303,7 +319,9 @@ async function syncUser(
     const since = new Date((afterEpoch + 86400) * 1000).toISOString();
     const stored = await db.listStravaActivityIdsSince(conn.user_id, since);
     const live = new Set(fetched.map((a) => String(a.id)));
-    removed = await db.deleteStravaActivities(
+    removed = await removeStravaActivities(
+      env,
+      db,
       conn.user_id,
       stored.filter((id) => !live.has(id))
     );
@@ -334,7 +352,7 @@ export async function handleDisconnect(request: Request, env: Env): Promise<Resp
     }
   }
 
-  const deleted = await purgeStravaData(db, auth.userId);
+  const deleted = await purgeStravaData(env, db, auth.userId);
   const deletedAt = new Date().toISOString();
   return json({
     disconnected: true,
@@ -419,7 +437,7 @@ export async function processWebhookEvent(
   try {
     token = await ensureAccessToken(env, db, conn);
   } catch (err) {
-    if (err instanceof StravaAuthRevokedError) await purgeStravaData(db, conn.user_id);
+    if (err instanceof StravaAuthRevokedError) await purgeStravaData(env, db, conn.user_id);
     return;
   }
 
@@ -430,7 +448,7 @@ export async function processWebhookEvent(
         const res = await fetch('https://www.strava.com/api/v3/athlete', {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (res.status === 401) await purgeStravaData(db, conn.user_id);
+        if (res.status === 401) await purgeStravaData(env, db, conn.user_id);
       }
       return;
     }
@@ -443,11 +461,11 @@ export async function processWebhookEvent(
           await db.upsertActivities([mapActivityRow(conn.user_id, activity)]);
         }
       } else {
-        await db.deleteStravaActivities(conn.user_id, [id]);
+        await removeStravaActivities(env, db, conn.user_id, [id]);
       }
     }
   } catch (err) {
-    if (err instanceof StravaAuthRevokedError) await purgeStravaData(db, conn.user_id);
+    if (err instanceof StravaAuthRevokedError) await purgeStravaData(env, db, conn.user_id);
     else throw err;
   }
 }

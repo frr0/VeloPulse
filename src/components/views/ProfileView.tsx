@@ -15,7 +15,8 @@ import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
 import { DeleteAccountSection } from '../DeleteAccountSection';
 
-import { t } from '../../i18n';
+import { getLang, t } from '../../i18n';
+import { LanguageToggle } from '../LanguageToggle';
 interface ProfileViewProps {
   settings?: UserSettings;
   onOpenSettings?: () => void;
@@ -197,6 +198,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <div className="flex items-center justify-between py-4 border-b border-white/10">
           <div>
+            <span className="text-sm font-bold text-white block">{t('Language')}</span>
+            <span className="text-xs text-slate-400">{getLang() === 'it' ? 'Italiano' : 'English'}</span>
+          </div>
+          <LanguageToggle />
+        </div>
+
+        <div className="flex items-center justify-between py-4 border-b border-white/10">
+          <div>
             <span className="text-sm font-bold text-white block">{t('Units of Measurement')}</span>
             <span className="text-xs text-slate-400">
               {useImperial ? t('Imperial (Miles, Feet, Lbs)') : t('Metric (Kilometers, Meters, Kg)')}
@@ -258,7 +267,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <span>{isSupabaseMode ? t('Sign Out') : t('Disconnect Intervals.icu Account')}</span>
         </button>
         <span className="text-[11px] text-slate-500 block mt-3">
-          {t('VeloLab • Unified Smart Cycling & Intervals Platform')}
+          {t('Veloberg • Unified Smart Cycling & Intervals Platform')}
         </span>
         <div className="flex items-center justify-center gap-4 mt-3 text-[11px] text-slate-500">
           <a

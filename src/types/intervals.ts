@@ -33,6 +33,8 @@ export interface PowerCurveSample {
   watts: number;
   /** W/kg from the API (watts_per_kg) or from the athlete weight. null when the weight is unknown. */
   wkg: number | null;
+  /** Intervals.icu id of the activity that set this best, when the curve reports it. */
+  activityId?: string | null;
 }
 
 /** A single curve (for example the last 42 days, or the current season). */
@@ -63,6 +65,8 @@ export interface PowerCurveReading {
   watts: number;
   wkg: number | null;
   interpolated: boolean;
+  /** Activity that set the best; only for an exact (not interpolated) reading. */
+  activityId?: string | null;
 }
 
 export const EMPTY_POWER_CURVE: PowerCurveData = {
@@ -178,6 +182,8 @@ export interface Activity {
   source?: 'intervals' | 'strava' | 'garmin' | 'manual' | 'velopulse';
   /** All sources that reported this same ride, after de-duplication. */
   sources?: string[];
+  /** The records merged into this one: their streams are stored under their own ids. */
+  records?: Array<{ source: string; id: string }>;
   velopulse_streams?: Array<{
     type: string;
     name?: string;
@@ -196,6 +202,11 @@ export interface CalendarEvent {
   load?: number;
   description?: string;
   completed?: boolean;
+  /** Set on workouts added from the Veloberg library: the workout to ride in the Studio. */
+  workout_id?: string;
+  /** Set when the workout belongs to a plan added from the library. */
+  plan_id?: string;
+  plan_name?: string;
 }
 
 export interface AuthCredentials {

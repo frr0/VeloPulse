@@ -7,6 +7,7 @@
 import { handleDeleteAccount } from './account';
 import type { Env, WorkerContext } from './env';
 import { corsHeaders, json } from './http';
+import { handleDeleteStreams, handleGetStream, handlePutStream } from './streams';
 import {
   handleAuthorize,
   handleCallback,
@@ -21,6 +22,7 @@ type Handler = (request: Request, env: Env, ctx: WorkerContext) => Response | Pr
 
 const routes: Record<string, Handler> = {
   'POST /api/account/delete': handleDeleteAccount,
+  'DELETE /api/streams': handleDeleteStreams,
   'POST /api/strava/authorize': handleAuthorize,
   'GET /api/strava/callback': handleCallback,
   'POST /api/strava/exchange': handleExchange,
@@ -30,11 +32,28 @@ const routes: Record<string, Handler> = {
   'POST /api/strava/webhook': handleWebhookEvent,
 };
 
+const STREAM_PATH = /^\/api\/streams\/([^/]+)\/([^/]+)$/;
+const streamHandlers = { GET: handleGetStream, PUT: handlePutStream };
+
+function route(method: string, pathname: string): Handler | undefined {
+  const exact = routes[`${method} ${pathname}`];
+  if (exact) return exact;
+  const stream = STREAM_PATH.exec(pathname);
+  if (!stream || (method !== 'GET' && method !== 'PUT')) return undefined;
+  return (request, env) => streamHandlers[method](request, env, stream[1], stream[2]);
+}
+
+/**
+ * Adds the CORS headers in place: rebuilding the Response would lose the
+ * `encodeBody: 'manual'` of the already compressed stream responses.
+ */
 function withHeaders(response: Response, headers: Record<string, string>): Response {
-  if (!Object.keys(headers).length || response.status === 302) return response;
-  const out = new Response(response.body, response);
-  for (const [key, value] of Object.entries(headers)) out.headers.set(key, value);
-  return out;
+  if (response.status === 302) return response;
+  for (const [key, value] of Object.entries(headers)) {
+    if (key === 'Vary') response.headers.append(key, value);
+    else response.headers.set(key, value);
+  }
+  return response;
 }
 
 export default {
@@ -49,7 +68,7 @@ export default {
       return new Response(null, { status: Object.keys(cors).length ? 204 : 403, headers: cors });
     }
 
-    const handler = routes[`${request.method} ${pathname.replace(/\/+$/, '')}`];
+    const handler = route(request.method, pathname.replace(/\/+$/, ''));
     if (!handler) return withHeaders(json({ error: 'Not found' }, 404), cors);
 
     try {

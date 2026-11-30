@@ -1,7 +1,8 @@
 import { SessionSummary } from '../types';
 import { Activity, Wellness } from '../types/intervals';
 import { ActivityStream } from './intervals/api';
-import { buildRouteSampler, VirtualWorldId } from './fit/fitGenerator';
+import type { StreamProvider } from '../../worker/streamKeys';
+import { buildRouteSampler, VirtualWorldId } from './fit/virtualRoutes';
 import { toWallClockString, wallClockMs } from '../utils/activityTime';
 
 const LOCAL_ACTIVITIES_KEY = 'velopulse_local_activities_v1';
@@ -34,7 +35,7 @@ export function purgeLocalData(userId: string): void {
 }
 
 /**
- * Checks whether two activities represent the same ride (e.g. recorded in VeloPulse
+ * Checks whether two activities represent the same ride (e.g. recorded in Veloberg
  * and later synced from Intervals.icu, Strava, or imported via Garmin .FIT).
  */
 export function isDuplicateActivity(
@@ -63,10 +64,10 @@ export function isDuplicateActivity(
 export function findDuplicateActivity(
   activities: Activity[],
   candidate: { id?: string; start_date_local: string; moving_time?: number },
-  options?: { ignoreLocalVeloPulse?: boolean }
+  options?: { ignoreLocalVeloberg?: boolean }
 ): Activity | null {
   for (const act of activities) {
-    if (options?.ignoreLocalVeloPulse && isLocalVeloPulseActivity(act.id)) {
+    if (options?.ignoreLocalVeloberg && isLocalVelobergActivity(act.id)) {
       continue;
     }
     if (isDuplicateActivity(act, candidate)) {
@@ -105,7 +106,7 @@ const WORLD_LABELS: Record<VirtualWorldId, string> = {
   paris: 'Paris',
 };
 
-export function isLocalVeloPulseActivity(activityId: string | undefined): boolean {
+export function isLocalVelobergActivity(activityId: string | undefined): boolean {
   return typeof activityId === 'string' && activityId.startsWith('vp-local-');
 }
 
@@ -146,7 +147,24 @@ const SOURCE_PRIORITY: Record<string, number> = {
 
 function sourceOf(act: Activity): string {
   if (act.source) return act.source;
-  return isLocalVeloPulseActivity(act.id) ? 'velopulse' : 'intervals';
+  return isLocalVelobergActivity(act.id) ? 'velopulse' : 'intervals';
+}
+
+function recordsOf(act: Activity): Array<{ source: string; id: string }> {
+  return act.records ?? [{ source: sourceOf(act), id: act.id }];
+}
+
+/**
+ * Where the stored streams of an activity may be, the leading record first.
+ * Sessions recorded on this device are saved in the account as `manual`.
+ */
+export function streamRefs(act: Activity): Array<{ provider: StreamProvider; id: string }> {
+  const refs = new Map<string, { provider: StreamProvider; id: string }>();
+  for (const { source, id } of recordsOf(act)) {
+    const provider = source === 'velopulse' ? 'manual' : (source as StreamProvider);
+    refs.set(`${provider}/${id}`, { provider, id });
+  }
+  return [...refs.values()];
 }
 
 const isEmpty = (v: unknown) =>
@@ -163,13 +181,14 @@ function mergeDuplicate(a: Activity, b: Activity): Activity {
   const merged: Activity = { ...primary };
   const target = merged as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(secondary)) {
-    if (key === 'id' || key === 'source' || key === 'sources' || key === 'name') continue;
+    if (['id', 'source', 'sources', 'records', 'name'].includes(key)) continue;
     if (isEmpty(target[key]) && !isEmpty(value)) target[key] = value;
   }
   merged.source = sourceOf(primary) as Activity['source'];
   merged.sources = Array.from(
     new Set([...(a.sources ?? [sourceOf(a)]), ...(b.sources ?? [sourceOf(b)])])
   );
+  merged.records = [...recordsOf(primary), ...recordsOf(secondary)];
   return merged;
 }
 
@@ -201,7 +220,7 @@ export function mergeWithLocalActivities(remoteActivities: Activity[]): Activity
 }
 
 /**
- * Applies today's local VeloPulse TSS into the wellness series (Banister CTL/ATL/TSB)
+ * Applies today's local Veloberg TSS into the wellness series (Banister CTL/ATL/TSB)
  * so Fitness & Form charts immediately reflect local rides even without uploading externally.
  */
 export function applyLocalLoadToWellness(wellness: Wellness[], addedTss: number, startTime: Date): Wellness[] {
@@ -248,7 +267,7 @@ export function applyLocalLoadToWellness(wellness: Wellness[], addedTss: number,
 }
 
 /**
- * Converts a completed real Ride Studio session into a full VeloPulse Activity + Streams
+ * Converts a completed real Ride Studio session into a full Veloberg Activity + Streams
  * and persists both in localStorage so it immediately shows up in Activities, Dashboard,
  * Fitness charts, and ActivityDetailView (with GPS map and full telemetry charts).
  */
@@ -304,14 +323,14 @@ export function saveLocalWorkoutSession(
   const worldLabel = WORLD_LABELS[world];
   const activityName = workoutTitle
     ? `${workoutTitle} • ${worldLabel}`
-    : `VeloPulse Ride • ${worldLabel}`;
+    : `Veloberg Ride • ${worldLabel}`;
 
   const activity: Activity = {
     id,
     start_date_local: toWallClockString(startDate),
     name: activityName,
     type: 'VirtualRide',
-    description: `Recorded locally in VeloPulse 3D Studio (${worldLabel}).`,
+    description: `Recorded locally in Veloberg 3D Studio (${worldLabel}).`,
     moving_time: Math.max(1, Math.round(summary.totalTimerTimeSeconds)),
     elapsed_time: Math.max(1, Math.round(summary.totalElapsedTimeSeconds)),
     distance: Math.round(summary.totalDistanceMeters || 0),

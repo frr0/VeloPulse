@@ -1,6 +1,6 @@
 import type { ActivityStream } from './api';
 import { decodePolyline } from '../../utils/polyline';
-import { DEMO_OUTDOOR_POLYLINE } from './mockData';
+import { DEMO_LOOP_REPEATS, DEMO_OUTDOOR_POLYLINE } from './mockData';
 
 // Demo-only streams for the outdoor ride of the demonstration account
 // (RF-014). The demo never calls Intervals.icu, so these streams are built
@@ -269,13 +269,17 @@ function buildLatLng(sampleCount: number): { lat: number[]; lng: number[] } {
  * point 5.
  */
 export function getDemoActivityStreams(activityId: string): ActivityStream[] | null {
-  if (activityId !== DEMO_OUTDOOR_ACTIVITY_ID) return null;
+  // Earlier rides of the same loop: the same ride stretched in time.
+  const repeat = DEMO_LOOP_REPEATS.find((r) => r.id === activityId);
+  if (activityId !== DEMO_OUTDOOR_ACTIVITY_ID && !repeat) return null;
+  const factor = repeat?.timeFactor ?? 1;
 
-  const timeSecs = buildTimeSecs();
-  const altitude = buildAltitude(timeSecs);
-  const power = buildPower(timeSecs);
-  const cadence = buildCadence(timeSecs);
-  const velocity = buildVelocity(timeSecs);
+  const baseSecs = buildTimeSecs();
+  const timeSecs = baseSecs.map((t) => Math.round(t * factor));
+  const altitude = buildAltitude(baseSecs);
+  const power = buildPower(baseSecs).map((w) => Math.round(w / factor));
+  const cadence = buildCadence(baseSecs);
+  const velocity = buildVelocity(baseSecs).map((v) => Math.round((v / factor) * 100) / 100);
   const heartrate = buildHeartrate(timeSecs, power);
   const { lat, lng } = buildLatLng(timeSecs.length);
 

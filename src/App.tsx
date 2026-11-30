@@ -1,15 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ActivityDetailView } from './components/views/ActivityDetailView';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { BluetoothModal } from './components/BluetoothModal';
 import { LoginView } from './components/LoginView';
 import { Navbar, NavTab } from './components/Navbar';
 import { SettingsModal } from './components/SettingsModal';
-import { ActivitiesView } from './components/views/ActivitiesView';
-import { CalendarView } from './components/views/CalendarView';
-import { DashboardView } from './components/views/DashboardView';
-import { AnalyticsTab, FitnessView } from './components/views/FitnessView';
-import { ProfileView } from './components/views/ProfileView';
-import { RideStudioView } from './components/views/RideStudioView';
+import type { AnalyticsTab } from './components/views/FitnessView';
+import type { SectionFocus } from './components/SavedSections';
 import { AppProvider, useApp } from './context/AppContext';
 import { BluetoothManager } from './services/bluetooth/bluetoothManager';
 import {
@@ -20,11 +15,37 @@ import {
   UserSettings,
 } from './types';
 import { convertCalendarEventToWorkout } from './utils/workoutConverter';
+import { findLibraryWorkout, workoutToZwo } from './services/workout/library';
+import { parseZwoWorkout } from './services/workout/zwoParser';
 import { getDefaultHrZones } from './utils/zones';
 import { sportSettingsToHrZones } from './services/intervals/api';
 import { isAndroid } from './utils/platform';
 
 import { t, useLang } from './i18n';
+
+// Each view is loaded the first time it is shown, so that the sign-in screen
+// and the dashboard do not download the charts, the map, the FIT SDK and three.js.
+const ActivityDetailView = lazy(() =>
+  import('./components/views/ActivityDetailView').then((m) => ({ default: m.ActivityDetailView }))
+);
+const ActivitiesView = lazy(() =>
+  import('./components/views/ActivitiesView').then((m) => ({ default: m.ActivitiesView }))
+);
+const CalendarView = lazy(() => import('./components/views/CalendarView').then((m) => ({ default: m.CalendarView })));
+const DashboardView = lazy(() =>
+  import('./components/views/DashboardView').then((m) => ({ default: m.DashboardView }))
+);
+const FitnessView = lazy(() => import('./components/views/FitnessView').then((m) => ({ default: m.FitnessView })));
+const ProfileView = lazy(() => import('./components/views/ProfileView').then((m) => ({ default: m.ProfileView })));
+const RideStudioView = lazy(() =>
+  import('./components/views/RideStudioView').then((m) => ({ default: m.RideStudioView }))
+);
+
+const ViewLoading = () => (
+  <div className="flex-1 flex items-center justify-center py-16">
+    <div className="w-7 h-7 border-3 border-[#00E5A3] border-t-transparent rounded-full animate-spin" />
+  </div>
+);
 const DEFAULT_SETTINGS: UserSettings = {
   ftp: 250,
   riderWeightKg: 75,
@@ -46,22 +67,30 @@ function MainApp() {
   const { credentials, athlete, isLoading, useImperial } = useApp();
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [returnTab, setReturnTab] = useState<NavTab>('activities');
-  const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>('fitness');
+  // The block of Fitness to show when coming from a number on the dashboard; null keeps the user's filter.
+  const [fitnessFocus, setFitnessFocus] = useState<{ tab: AnalyticsTab; seq: number } | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [activityFocus, setActivityFocus] = useState<SectionFocus | null>(null);
 
-  const handleSelectActivity = (activity: Activity) => {
+  const handleSelectActivity = (activity: Activity, focus?: SectionFocus) => {
     setReturnTab(currentTab);
+    // Back on Fitness the remembered filter applies, not the block the dashboard pointed at.
+    setFitnessFocus(null);
     setSelectedActivity(activity);
+    setActivityFocus(focus ?? null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackFromActivity = () => {
     setSelectedActivity(null);
+    setActivityFocus(null);
     setCurrentTab(returnTab);
   };
 
   const handleSelectTab = (tab: NavTab) => {
     setSelectedActivity(null);
+    setActivityFocus(null);
+    if (tab === 'fitness') setFitnessFocus(null);
     setCurrentTab(tab);
   };
 
@@ -140,12 +169,16 @@ function MainApp() {
   const [isRoadViewActive, setIsRoadViewActive] = useState(false);
 
   const handleNavigateToFitness = (subTab?: AnalyticsTab) => {
-    if (subTab) setAnalyticsTab(subTab);
+    setFitnessFocus(subTab ? { tab: subTab, seq: Date.now() } : null);
     setCurrentTab('fitness');
   };
 
   const handleRideCalendarWorkout = (event: CalendarEvent) => {
-    const converted = convertCalendarEventToWorkout(event, settings.ftp);
+    // A library workout rides its real structure; anything else is shaped from its name and length.
+    const fromLibrary = findLibraryWorkout(event.workout_id);
+    const converted = fromLibrary
+      ? parseZwoWorkout(workoutToZwo(fromLibrary), settings.ftp)
+      : convertCalendarEventToWorkout(event, settings.ftp);
     setActiveWorkoutFromCalendar(converted);
     setCurrentTab('ride');
   };
@@ -154,7 +187,7 @@ function MainApp() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#090a0e] gap-3">
         <div className="w-9 h-9 border-3 border-[#00E5A3] border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-bold text-slate-400">{t('Loading VeloLab...')}</span>
+        <span className="text-xs font-bold text-slate-400">{t('Loading Veloberg...')}</span>
       </div>
     );
   }
@@ -185,13 +218,17 @@ function MainApp() {
             : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'
         }`}
       >
+        <Suspense fallback={<ViewLoading />}>
         {selectedActivity ? (
           <ActivityDetailView
             activity={selectedActivity}
             onBack={handleBackFromActivity}
-            returnTabName={returnTab === 'dashboard' ? t('Dashboard') : t('Activities')}
+            returnTabName={
+              returnTab === 'dashboard' ? t('Dashboard') : returnTab === 'fitness' ? t('Fitness') : t('Activities')
+            }
             useImperial={useImperial}
             settings={settings}
+            focusSection={activityFocus}
           />
         ) : (
           <>
@@ -201,6 +238,7 @@ function MainApp() {
                 onNavigateTab={handleSelectTab}
                 onNavigateAnalytics={handleNavigateToFitness}
                 onOpenBluetooth={() => setIsBluetoothModalOpen(true)}
+                onRideWorkout={handleRideCalendarWorkout}
               />
             )}
 
@@ -222,7 +260,11 @@ function MainApp() {
             )}
 
             {currentTab === 'fitness' && (
-              <FitnessView key={analyticsTab} initialTab={analyticsTab} />
+              <FitnessView
+                key={fitnessFocus?.seq ?? 'fitness'}
+                focus={fitnessFocus?.tab ?? null}
+                onSelectActivity={handleSelectActivity}
+              />
             )}
 
             {currentTab === 'activities' && (
@@ -242,6 +284,7 @@ function MainApp() {
             )}
           </>
         )}
+        </Suspense>
       </main>
 
       {/* Global Bluetooth Sensors Modal */}

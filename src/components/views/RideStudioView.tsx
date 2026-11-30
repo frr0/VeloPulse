@@ -641,7 +641,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
       // ignore
     }
 
-    // Automatically save real trainer sessions inside VeloPulse (Activities, Dashboard, Fitness & Detail charts).
+    // Automatically save real trainer sessions inside Veloberg (Activities, Dashboard, Fitness & Detail charts).
     // Demo mode and Virtual Simulator rides are intentionally excluded.
     if (!credentials?.isDemo && !devicesState.isSimulated && summary.totalTimerTimeSeconds >= 5) {
       saveLocalSession(summary, currentWorkout?.title, settings.ftp);

@@ -1,6 +1,6 @@
 # Setup Guide from Scratch: Supabase (Auth + DB) + Cloudflare
 
-This guide walks through configuring the authenticated **VeloPulse** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `frr0.github.io/VeloPulse`) and public demo (`/demo`) cleanly separated.
+This guide walks through configuring the authenticated **Veloberg** webapp on **Supabase** + **Cloudflare**, keeping the landing page (`docs/` → `veloberg.cc`) and public demo (`/demo`) cleanly separated.
 
 ---
 
@@ -64,7 +64,7 @@ This guide walks through configuring the authenticated **VeloPulse** webapp on *
 
 ## 3. Deploy to Cloudflare
 
-1. Go to [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → connect your GitHub repository (`frr0/VeloPulse`).
+1. Go to [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → connect your GitHub repository (`frr0/Veloberg`).
 2. Configure build settings:
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
@@ -75,11 +75,63 @@ This guide walks through configuring the authenticated **VeloPulse** webapp on *
 
 ---
 
-## 4. (Optional) Enable Strava
+## 4. Activity streams (Cloudflare R2)
+
+The 1 Hz telemetry of each activity is not stored in Postgres: it is kept
+gzip-compressed in the R2 bucket `veloberg-streams`, one object per activity
+(`streams/{userId}/{provider}/{externalId}.json`). The app compresses before
+uploading and the Worker passes the bytes to R2 without decoding them, to stay
+within the CPU limit of the Workers Free plan. Apps without `CompressionStream`
+(iOS older than 16.4) upload plain JSON.
+
+1. Enable **R2** in the Cloudflare dashboard (Cloudflare asks for a payment
+   method even within the free allowance of 10 GB).
+2. Create the bucket **before** deploying (a deploy with a missing bucket fails):
+   ```bash
+   npx wrangler r2 bucket create veloberg-streams --jurisdiction eu
+   ```
+   The EU jurisdiction cannot be changed later and must match `jurisdiction` in
+   `wrangler.toml`.
+3. Set the two secrets the routes need, if Strava did not already set them:
+   ```bash
+   npx wrangler secret put SUPABASE_URL
+   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   ```
+
+| Endpoint (session JWT required) | Purpose |
+| :--- | :--- |
+| `PUT /api/streams/{provider}/{externalId}` | Stores the streams of an existing activity: gzipped or plain JSON (body max 5 MB) |
+| `GET /api/streams/{provider}/{externalId}` | Returns them, or 404 |
+| `DELETE /api/streams?provider=x` | Deletes all of the user's streams for one source |
+
+Disconnecting Intervals.icu or Garmin deletes what was imported from it:
+activities, streams, wellness, calendar and power curve (Strava deletes its data
+through its own endpoint). Profile values copied from Intervals.icu stay.
+
+### 4.1 Move the streams already in the database (once)
+
+Deploy first, then from a checkout with Node 22.18+ and `npx wrangler login`:
+
+```bash
+export SUPABASE_URL=https://xxxxx.supabase.co
+read -rs SUPABASE_SERVICE_ROLE_KEY && export SUPABASE_SERVICE_ROLE_KEY
+node scripts/migrate-streams-to-r2.ts --dry-run   # counts and MB, changes nothing
+node scripts/migrate-streams-to-r2.ts             # about 1 s per activity
+unset SUPABASE_SERVICE_ROLE_KEY
+```
+
+A row is cleared only after its upload succeeded, so the script can be run again.
+Then run `supabase/migrations/0004_streams_moved_to_r2.sql` and see
+`docs/database-monitoring.md` for the space checks.
+
+---
+
+## 5. (Optional) Enable Strava
 
 The Worker in `worker/` serves the web app and the Strava backend (`wrangler.toml`
-routes `/api/*` to it). Until a custom domain is bought, the app runs on
-`velopulse.<your-account>.workers.dev` (the `name` in `wrangler.toml`).
+routes `/api/*` to it). Production runs on `app.veloberg.cc` (the custom domain in
+`wrangler.toml`). The `velopulse.<your-account>.workers.dev` URL (from the `name` in
+`wrangler.toml`) stays active because older phone app builds call it directly.
 
 | Endpoint | Purpose |
 | :--- | :--- |
@@ -99,7 +151,7 @@ Steps:
    reaches Supabase: the dashboard and database dumps only show `v1:…` ciphertext. Losing or rotating
    the key only means users have to press "Connect Strava" again.
 2. Create an app at [strava.com/settings/api](https://www.strava.com/settings/api).
-   **Authorization Callback Domain** = the host only, e.g. `velopulse.<your-account>.workers.dev`
+   **Authorization Callback Domain** = the host only, e.g. `app.veloberg.cc`
    (`localhost` is always allowed for local testing). When you switch to a custom domain, change it here.
 3. Set the secrets:
    ```bash
@@ -121,7 +173,7 @@ Steps:
    ```bash
    curl -X POST https://www.strava.com/api/v3/push_subscriptions \
      -F client_id=$STRAVA_CLIENT_ID -F client_secret=$STRAVA_CLIENT_SECRET \
-     -F callback_url=https://velopulse.<your-account>.workers.dev/api/strava/webhook \
+     -F callback_url=https://app.veloberg.cc/api/strava/webhook \
      -F verify_token=<the STRAVA_WEBHOOK_VERIFY_TOKEN value>
    ```
    Strava answers `{"id": N}`; optionally store it with

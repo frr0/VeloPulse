@@ -10,9 +10,9 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { BluetoothDevicesState } from '../types';
 import { isAndroid } from '../utils/platform';
-import { LanguageToggle } from './LanguageToggle';
 
 import { t } from '../i18n';
+import { LanguageToggle } from './LanguageToggle';
 export type NavTab = 'dashboard' | 'ride' | 'fitness' | 'activities' | 'plan' | 'profile';
 
 interface NavbarProps {
@@ -61,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
             </svg>
             <span className="text-base font-extrabold tracking-tight text-white leading-none">
-              {t('VeloLab')}
+              {t('Veloberg')}
             </span>
           </div>
 
@@ -130,7 +130,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Icons & Hardware Indicators */}
           <div className="flex items-center gap-2">
-            <LanguageToggle />
+            {/* The language lives in the Profile; the demo has no Profile, so it stays here. */}
+            {isDemo && <LanguageToggle />}
 
             {/* Status Pill */}
             <span

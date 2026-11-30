@@ -1,5 +1,6 @@
 import { Activity } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { StatStrip } from '../StatStrip';
 import {
   Area,
   AreaChart,
@@ -17,6 +18,7 @@ import { isAndroid } from '../../utils/platform';
 
 import { t, getLang } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
+import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface RestingHrChartProps {
   data: Wellness[];
   defaultRHR?: number | null;
@@ -103,7 +105,8 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       rhrAlert: alert,
     };
   }, [chartData, defaultRHR, getLang()]);
-  const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(chartData, chartData[chartData.length - 1] ?? null);
+  const zoom = useChartZoom(chartData);
+  const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
 
 
   const isAndroidApp = isAndroid();
@@ -147,63 +150,42 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       </div>
 
       {/* Hero Stats (hidden on Android header, placed below) */}
-      {!isAndroidApp && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 mb-6">
-          <div className="pl-3.5 border-l-2 border-[#00B4D8]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Latest Pulse')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-white tabular-nums">
-                {latestRhr !== null ? latestRhr : '--'}
-              </span>
-              {latestRhr !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
-            </div>
-            <span className="text-[11px] text-[#00B4D8] font-semibold">
-              {chartData.length > 0 ? t('Morning waking pulse') : latestRhr !== null ? t('Profile value') : t('No data')}
-            </span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#38BDF8]/60">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('7-Day Rolling Avg')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-[#00B4D8] tabular-nums">
-                {avg7d !== null ? avg7d : '--'}
-              </span>
-              {avg7d !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">{t('Smoothed baseline')}</span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Lowest Recorded')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-[#00E5A3] tabular-nums">
-                {lowestRhr !== null ? lowestRhr : '--'}
-              </span>
-              {lowestRhr !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">{t('Period minimum')}</span>
-          </div>
-
-          <div className="pl-3.5 border-l-2 border-white/25">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-              {t('Period Average')}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-2xl font-black text-white tabular-nums">
-                {overallAvg !== null ? overallAvg : '--'}
-              </span>
-              {overallAvg !== null && <span className="text-xs text-slate-400 font-bold">{t('bpm')}</span>}
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium">{range}{t('-day mean')}</span>
-          </div>
-        </div>
-      )}
+      <StatStrip
+        className={isAndroidApp ? 'mb-4' : 'mb-6'}
+        items={[
+          {
+            label: t('Latest Pulse'),
+            value: latestRhr ?? '--',
+            unit: latestRhr !== null ? t('bpm') : undefined,
+            sub: chartData.length > 0 ? t('Morning waking pulse') : latestRhr !== null ? t('Profile value') : t('No data'),
+            subColor: '#00B4D8',
+            color: '#00B4D8',
+          },
+          {
+            label: t('7-Day Rolling Avg'),
+            value: avg7d ?? '--',
+            unit: avg7d !== null ? t('bpm') : undefined,
+            sub: t('Smoothed baseline'),
+            valueColor: '#00B4D8',
+            color: '#38BDF8',
+          },
+          {
+            label: t('Lowest Recorded'),
+            value: lowestRhr ?? '--',
+            unit: lowestRhr !== null ? t('bpm') : undefined,
+            sub: t('Period minimum'),
+            valueColor: '#00E5A3',
+            color: '#00E5A3',
+          },
+          {
+            label: t('Period Average'),
+            value: overallAvg ?? '--',
+            unit: overallAvg !== null ? t('bpm') : undefined,
+            sub: `${range}${t('-day mean')}`,
+            color: '#94A3B8',
+          },
+        ]}
+      />
 
       {chartData.length > 0 && readout.point && (
         <ChartReadout
@@ -218,9 +200,10 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       {/* Chart Canvas */}
       <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
         {chartData.length > 0 ? (
+          <ZoomFrame zoom={zoom} className="w-full h-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
-              data={chartData}
+              data={zoom.rows}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
              {...readout.chartProps}>
               <defs>
@@ -282,6 +265,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
               />
             </AreaChart>
           </ResponsiveContainer>
+          </ZoomFrame>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
             <Activity className="w-5 h-5 text-slate-500" />
@@ -317,59 +301,6 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Latest Pulse')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-white">
-                  {latestRhr !== null ? latestRhr : '--'}
-                </span>
-                {latestRhr !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
-              </div>
-              <span className="text-[10px] text-[#00B4D8] font-semibold">{t('Morning')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('7-Day Avg')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-[#00B4D8]">
-                  {avg7d !== null ? avg7d : '--'}
-                </span>
-                {avg7d !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
-              </div>
-              <span className="text-[10px] text-slate-400 font-medium">{t('Smoothed')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Lowest')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-[#00E5A3]">
-                  {lowestRhr !== null ? lowestRhr : '--'}
-                </span>
-                {lowestRhr !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
-              </div>
-              <span className="text-[10px] text-slate-400">{t('Minimum')}</span>
-            </div>
-
-            <div className="pl-3 border-l-2 border-white/15">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                {t('Period Mean')}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-black text-white">
-                  {overallAvg !== null ? overallAvg : '--'}
-                </span>
-                {overallAvg !== null && <span className="text-[10px] text-slate-400 font-bold">{t('bpm')}</span>}
-              </div>
-              <span className="text-[10px] text-slate-400">{range}{t('d Avg')}</span>
-            </div>
-          </div>
         </div>
       ) : (
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">
