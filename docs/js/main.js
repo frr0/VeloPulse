@@ -34,8 +34,7 @@
     "nav.studio": "Studio",
     "nav.login": "Accedi",
     "nav.signup": "Registrati",
-    "hero.kicker": "Analisi dell'allenamento &middot; Studio indoor",
-    "hero.title": "Capisci ogni uscita,<br />\n              <span class=\"text-gradient\">sul web e sul telefono.</span>",
+    "hero.title": "Analisi dell'allenamento<br />\n              <span class=\"text-gradient\">Indoor smart trainer</span>",
     "hero.lead": "Forma fisica e recupero, record, ogni attività con mappa e grafici, i tratti che percorri più spesso e i piani di allenamento. Da Intervals.icu, Strava e file Garmin, più uno studio per pedalare gli allenamenti strutturati sullo smart trainer.",
     "hero.demo": "Apri la webapp &rarr;",
     "hero.try": "Prova la demo",
@@ -140,7 +139,7 @@
     "foot.studio": "Studio",
     "foot.download": "Scarica",
     "foot.terms": "Termini",
-    "title": "Veloberg | Analisi dell’allenamento e ciclismo indoor",
+    "title": "Veloberg",
     "description": "Veloberg: una webapp e un'app per Android e iPhone per studiare il tuo allenamento (forma fisica, record, attività, mappe e tratti salvati) e pedalare allenamenti strutturati sullo smart trainer."
   };
   var STORAGE_KEY = "velopulse_lang";
