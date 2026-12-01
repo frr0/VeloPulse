@@ -1083,4 +1083,5 @@ export const it: Record<string, string> = {
   "Activity already on Strava (\"{name}\"): upload skipped to avoid a duplicate.": "Attività già presente su Strava (\"{name}\"): caricamento saltato per evitare duplicati.",
   "Activity already on Strava.": "Attività già presente su Strava.",
   "View Activity": "Apri attività",
+  "Workout Profile": "Profilo allenamento",
 };
