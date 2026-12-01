@@ -303,6 +303,7 @@ function MainApp() {
                 onClearCalendarWorkout={() => setActiveWorkoutFromCalendar(null)}
                 useImperial={useImperial}
                 onRoadModeChange={setIsRoadViewActive}
+                onSelectActivity={handleSelectActivity}
               />
             )}
 

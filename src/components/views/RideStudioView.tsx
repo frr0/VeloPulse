@@ -6,7 +6,6 @@ import { BluetoothModal } from '../BluetoothModal';
 import { WorkoutModal } from '../WorkoutModal';
 import { SettingsModal } from '../SettingsModal';
 import { SessionSummaryModal } from '../SessionSummaryModal';
-import { FitDownloadCard } from '../FitDownloadCard';
 import type { RoadTheme, RoadQuality, RoadWorld } from '../RoadScene3D';
 import { isMobile } from '../../utils/platform';
 import { Capacitor } from '@capacitor/core';
@@ -15,6 +14,7 @@ import { Capacitor } from '@capacitor/core';
 const RoadScene3D = lazy(() => import('../RoadScene3D').then((m) => ({ default: m.RoadScene3D })));
 
 import {
+  Activity as CyclingActivity,
   BluetoothDevicesState,
   ParsedWorkout,
   SessionStatus,
@@ -48,8 +48,6 @@ import {
   Compass,
   Bluetooth,
   Dumbbell,
-  Settings as SettingsIcon,
-  Download,
   BatteryMedium,
   Eye,
   EyeOff,
@@ -60,7 +58,6 @@ import {
   CloudFog,
   Moon,
   Leaf,
-  Sparkles,
   Maximize2,
   Minimize2,
   Play,
@@ -105,6 +102,7 @@ interface RideStudioViewProps {
   onClearCalendarWorkout?: () => void;
   useImperial?: boolean;
   onRoadModeChange?: (isRoad: boolean) => void;
+  onSelectActivity?: (activity: CyclingActivity) => void;
 }
 
 export const RideStudioView: React.FC<RideStudioViewProps> = ({
@@ -120,6 +118,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   onClearCalendarWorkout,
   useImperial = false,
   onRoadModeChange,
+  onSelectActivity,
 }) => {
   const isNative = Capacitor.isNativePlatform();
   // The phone app keeps only the data cockpit for a quick ride on the trainer.
@@ -269,12 +268,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const sessionSecondsRef = useRef<number>(0);
   const samplesRef = useRef<TelemetrySample[]>([]);
   const [sessionSummary, setSessionSummary] = useState<SessionSummary | null>(null);
-  const [fitFileInfo, setFitFileInfo] = useState<{
-    filename: string;
-    blobUrl: string;
-    sizeBytes: number;
-    base64Data: string;
-  } | null>(null);
+  const [savedActivity, setSavedActivity] = useState<CyclingActivity | null>(null);
 
   // Setup services callbacks on mount
   useEffect(() => {
@@ -453,7 +447,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         // Auto-start directly from trainer pedaling when idle (never auto-resumes from paused,
         // never auto-stops when pedaling stops, and blocked while viewing session summary).
         const trainerSpd = trainerSpeedRef.current ?? 0;
-        const hasPedalingMotion = cadence >= 15 && (power >= 20 || trainerSpd >= 3);
+        const hasPedalingMotion = power >= 20 || trainerSpd >= 3 || cadence >= 15;
         if (sessionStatus === 'idle' && !isSummaryModalOpenRef.current && hasPedalingMotion) {
           handleStartSession();
           return;
@@ -486,7 +480,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     samplesRef.current = [];
     power30sHistoryRef.current = [];
     physicsEngineRef.current.reset(0);
-    setFitFileInfo(null);
+    setSavedActivity(null);
 
     // A new session starts with a full reserve, or with no reserve at all when
     // there is no estimate of CP and W'.
@@ -642,61 +636,13 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
     // Automatically save real trainer sessions inside Veloberg (Activities, Dashboard, Fitness & Detail charts).
     // Demo mode and Virtual Simulator rides are intentionally excluded.
+    let saved: CyclingActivity | null = null;
     if (!credentials?.isDemo && !devicesState.isSimulated && summary.totalTimerTimeSeconds >= 5) {
-      saveLocalSession(summary, currentWorkout?.title, settings.ftp);
+      saved = saveLocalSession(summary, currentWorkout?.title, settings.ftp);
     }
-    void import('../../services/fit/fitGenerator')
-      .then(({ createFitFileInfo }) => {
-        setFitFileInfo(createFitFileInfo(summary));
-      })
-      .catch((err) => {
-        console.error('Failed to generate FIT file info:', err);
-      });
+    setSavedActivity(saved);
     isSummaryModalOpenRef.current = true;
     setIsSummaryModalOpen(true);
-  };
-
-  const handleExportFit = () => {
-    const samples = [...samplesRef.current];
-    const startTime = sessionStartTimeRef.current || (samples.length > 0 ? new Date(samples[0].timestamp) : null);
-    const endTime = new Date();
-
-    let summaryToExport: SessionSummary;
-
-    // Accurately package all training data collected from the start (even if only seconds/minutes long):
-    if (samples.length > 0 || sessionSecondsRef.current > 0 || sessionStatus === 'running' || sessionStatus === 'paused') {
-      const effectiveStartTime = startTime || new Date(endTime.getTime() - Math.max(1, sessionSecondsRef.current) * 1000);
-      summaryToExport = createCurrentSessionSummary(samples, effectiveStartTime, endTime);
-    } else if (sessionSummary) {
-      summaryToExport = sessionSummary;
-    } else {
-      const saved = localStorage.getItem(scopedStorageKey('velopulse_last_summary'));
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          parsed.startTime = new Date(parsed.startTime);
-          parsed.endTime = new Date(parsed.endTime);
-          summaryToExport = parsed;
-        } catch (e) {
-          console.warn('Failed parsing saved summary', e);
-          summaryToExport = createCurrentSessionSummary([], new Date(), new Date());
-        }
-      } else {
-        summaryToExport = createCurrentSessionSummary([], new Date(), new Date());
-      }
-    }
-
-    setSessionSummary(summaryToExport);
-    void import('../../services/fit/fitGenerator')
-      .then(({ createFitFileInfo, downloadFitFile }) => {
-        const fileInfo = createFitFileInfo(summaryToExport);
-        setFitFileInfo(fileInfo);
-        // Trigger instant direct download of the .fit file
-        downloadFitFile(summaryToExport, fileInfo.filename);
-      })
-      .catch((err) => {
-        console.error('Failed to generate/download FIT file:', err);
-      });
   };
 
   const handleSelectWorkout = (workout: ParsedWorkout | null) => {
@@ -811,19 +757,6 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         </div>
       )}
 
-      {/* FIT Download notification (dismissible, Classic view) */}
-      {fitFileInfo && sessionSummary && viewMode === 'classic' && (
-        <FitDownloadCard
-          summary={sessionSummary}
-          fitBlobUrl={fitFileInfo.blobUrl}
-          fitFilename={fitFileInfo.filename}
-          fitSizeBytes={fitFileInfo.sizeBytes}
-          base64Data={fitFileInfo.base64Data}
-          onOpenSummaryModal={() => setIsSummaryModalOpen(true)}
-          onDismiss={() => setFitFileInfo(null)}
-        />
-      )}
-
       {viewMode === 'road' ? (
         /* ==================== 3D ROAD VIEW (FULL SCREEN + HIGH-CONTRAST FRAMELESS HUD) ==================== */
         <div
@@ -896,17 +829,6 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 >
                   <span className="w-2 h-2 rounded-full bg-purple-200 animate-ping" />
                   <span>{t('Sim ON • Exit')}</span>
-                </button>
-              )}
-
-              {!hudHidden && !devicesState.trainer.connected && !devicesState.isSimulated && sessionStatus === 'idle' && (
-                <button
-                  onClick={() => bluetoothManager.startSimulation()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] font-bold shadow-md transition-all"
-                  title={t('Start the virtual simulator to try it without a trainer')}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t('Simulate')}</span>
                 </button>
               )}
             </div>
@@ -1004,21 +926,6 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
               )}
             </div>
           </div>
-
-          {/* FIT Download notification floating inside Road View */}
-          {fitFileInfo && sessionSummary && !hudHidden && (
-            <div className="absolute top-16 inset-x-4 sm:inset-x-48 z-20">
-              <FitDownloadCard
-                summary={sessionSummary}
-                fitBlobUrl={fitFileInfo.blobUrl}
-                fitFilename={fitFileInfo.filename}
-                fitSizeBytes={fitFileInfo.sizeBytes}
-                base64Data={fitFileInfo.base64Data}
-                onOpenSummaryModal={() => setIsSummaryModalOpen(true)}
-                onDismiss={() => setFitFileInfo(null)}
-              />
-            </div>
-          )}
 
           {/* LEFT SIDE FRAMELESS HIGH-CONTRAST HUD: Power, Cadence, Heart Rate */}
           {!hudHidden && (
@@ -1193,18 +1100,18 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
               {/* Bottom-Right: Frameless Minimal Controls Dock matching Side HUD */}
               <div
-                className="flex flex-col items-end gap-2 pr-3 border-r-[3px] border-[#00E5A3] pointer-events-auto shrink-0"
+                className="flex flex-col items-end gap-2.5 pr-3.5 border-r-[3px] border-[#00E5A3] pointer-events-auto shrink-0"
                 style={hudTextShadow}
               >
                 {/* Row 1: Primary Session Controls + Interval Skip / ERG Bias */}
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   {sessionStatus === 'idle' && (
                     <button
                       onClick={handleStartSession}
-                      className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-xs shadow-lg active:scale-95 transition-all"
+                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-sm shadow-lg active:scale-95 transition-all"
                       style={{ textShadow: 'none' }}
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <Play className="w-4 h-4 fill-current" />
                       <span>{t('START')}</span>
                     </button>
                   )}
@@ -1213,17 +1120,17 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                     <>
                       <button
                         onClick={handlePauseSession}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition-all"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition-all"
                         style={{ textShadow: 'none' }}
                       >
-                        <Pause className="w-3.5 h-3.5 fill-current" />
+                        <Pause className="w-4 h-4 fill-current" />
                         <span>{t('PAUSE')}</span>
                       </button>
                       <button
                         onClick={handleFinishSession}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-black/55 hover:bg-rose-600/90 border border-rose-400/50 text-rose-200 hover:text-white font-bold text-xs backdrop-blur-sm active:scale-95 transition-all"
+                        className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-black/60 hover:bg-rose-600/90 border border-rose-400/50 text-rose-200 hover:text-white font-bold text-sm backdrop-blur-sm active:scale-95 transition-all"
                       >
-                        <Square className="w-3 h-3 fill-current" />
+                        <Square className="w-3.5 h-3.5 fill-current" />
                         <span>{t('STOP')}</span>
                       </button>
                     </>
@@ -1233,17 +1140,17 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                     <>
                       <button
                         onClick={handleResumeSession}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-xs shadow-lg active:scale-95 transition-all"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-sm shadow-lg active:scale-95 transition-all"
                         style={{ textShadow: 'none' }}
                       >
-                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <Play className="w-4 h-4 fill-current" />
                         <span>{t('RESUME')}</span>
                       </button>
                       <button
                         onClick={handleFinishSession}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-black/55 hover:bg-rose-600/90 border border-rose-400/50 text-rose-200 hover:text-white font-bold text-xs backdrop-blur-sm active:scale-95 transition-all"
+                        className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-black/60 hover:bg-rose-600/90 border border-rose-400/50 text-rose-200 hover:text-white font-bold text-sm backdrop-blur-sm active:scale-95 transition-all"
                       >
-                        <Square className="w-3 h-3 fill-current" />
+                        <Square className="w-3.5 h-3.5 fill-current" />
                         <span>{t('FINISH')}</span>
                       </button>
                     </>
@@ -1252,35 +1159,35 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                   {currentWorkout ? (
                     <>
                       {/* Skip Interval */}
-                      <div className="flex items-center gap-0.5 rounded-lg bg-black/45 backdrop-blur-sm border border-white/15 px-1 py-0.5">
+                      <div className="flex items-center gap-1 rounded-xl bg-black/55 backdrop-blur-sm border border-white/15 px-2 py-1.5">
                         <button
                           onClick={() => handleSkipInterval(false)}
                           title={t('Previous interval')}
-                          className="p-1 text-white/90 hover:text-[#00E5A3] transition-colors"
+                          className="p-1.5 text-white/90 hover:text-[#00E5A3] transition-colors"
                         >
-                          <SkipBack className="w-3.5 h-3.5" />
+                          <SkipBack className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleSkipInterval(true)}
                           title={t('Next interval')}
-                          className="p-1 text-white/90 hover:text-[#00E5A3] transition-colors"
+                          className="p-1.5 text-white/90 hover:text-[#00E5A3] transition-colors"
                         >
-                          <SkipForward className="w-3.5 h-3.5" />
+                          <SkipForward className="w-4 h-4" />
                         </button>
                       </div>
 
                       {/* ERG Bias */}
-                      <div className="flex items-center gap-1 rounded-lg bg-black/45 backdrop-blur-sm border border-white/15 px-1.5 py-1 font-mono text-xs">
+                      <div className="flex items-center gap-2 rounded-xl bg-black/55 backdrop-blur-sm border border-white/15 px-3 py-2 font-mono text-sm">
                         <button
                           onClick={() => handleAdjustErgBias(-5)}
-                          className="px-1 font-extrabold text-white/85 hover:text-[#00E5A3]"
+                          className="px-1.5 font-extrabold text-white/85 hover:text-[#00E5A3]"
                         >
                           -5%
                         </button>
                         <span className="font-black text-[#00E5A3]">{engineState.ergBiasPercent}%</span>
                         <button
                           onClick={() => handleAdjustErgBias(5)}
-                          className="px-1 font-extrabold text-white/85 hover:text-[#00E5A3]"
+                          className="px-1.5 font-extrabold text-white/85 hover:text-[#00E5A3]"
                         >
                           +5%
                         </button>
@@ -1288,17 +1195,17 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                     </>
                   ) : (
                     /* Manual Target Watts in Free Ride */
-                    <div className="flex items-center gap-1 rounded-lg bg-black/45 backdrop-blur-sm border border-white/15 px-1.5 py-1 font-mono text-xs">
+                    <div className="flex items-center gap-2 rounded-xl bg-black/55 backdrop-blur-sm border border-white/15 px-3 py-2 font-mono text-sm">
                       <button
                         onClick={() => handleAdjustManualWatts(-10)}
-                        className="px-1 font-extrabold text-white/85 hover:text-amber-300"
+                        className="px-1.5 font-extrabold text-white/85 hover:text-amber-300"
                       >
                         -10W
                       </button>
                       <span className="font-black text-amber-300">{telemetry.targetPower}W</span>
                       <button
                         onClick={() => handleAdjustManualWatts(10)}
-                        className="px-1 font-extrabold text-white/85 hover:text-amber-300"
+                        className="px-1.5 font-extrabold text-white/85 hover:text-amber-300"
                       >
                         +10W
                       </button>
@@ -1306,38 +1213,23 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                   )}
                 </div>
 
-                {/* Row 2: Quick Tools (Workout, Sensors, .FIT, Settings) */}
-                <div className="flex items-center gap-3 text-xs font-extrabold text-white/90">
+                {/* Row 2: Quick Tools (Workout, Sensors) */}
+                <div className="flex items-center gap-2.5 text-sm font-extrabold text-white/95">
                   <button
                     onClick={() => setIsWorkoutModalOpen(true)}
-                    className="flex items-center gap-1 hover:text-[#00E5A3] transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-sm hover:text-[#00E5A3] transition-colors"
                     title={t('Select workout (.zwo)')}
                   >
-                    <Dumbbell className="w-3.5 h-3.5 text-[#00E5A3]" />
+                    <Dumbbell className="w-4 h-4 text-[#00E5A3]" />
                     <span>{t('Workout')}</span>
                   </button>
                   <button
                     onClick={() => setIsBluetoothModalOpen(true)}
-                    className="flex items-center gap-1 hover:text-[#00E5A3] transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-sm hover:text-[#00E5A3] transition-colors"
                     title={t('Bluetooth sensors')}
                   >
-                    <Bluetooth className="w-3.5 h-3.5 text-[#00E5A3]" />
+                    <Bluetooth className="w-4 h-4 text-[#00E5A3]" />
                     <span>{t('Sensors')}</span>
-                  </button>
-                  <button
-                    onClick={handleExportFit}
-                    className="flex items-center gap-1 hover:text-emerald-300 transition-colors"
-                    title={t('Download .FIT file')}
-                  >
-                    <Download className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>{t('.FIT')}</span>
-                  </button>
-                  <button
-                    onClick={() => setIsSettingsModalOpen(true)}
-                    className="flex items-center gap-1 hover:text-white transition-colors"
-                    title={t('Settings')}
-                  >
-                    <SettingsIcon className="w-3.5 h-3.5 text-white/85" />
                   </button>
                 </div>
               </div>
@@ -1623,11 +1515,9 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         onSkipInterval={handleSkipInterval}
         onAdjustErgBias={handleAdjustErgBias}
         onAdjustManualWatts={handleAdjustManualWatts}
-        onExportFit={handleExportFit}
         workoutTitle={currentWorkout?.title}
         onOpenWorkout={() => setIsWorkoutModalOpen(true)}
         onOpenBluetooth={() => setIsBluetoothModalOpen(true)}
-        onOpenSettings={() => setIsSettingsModalOpen(true)}
         isCompact={isNative}
       />
         </>
@@ -1648,6 +1538,14 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         onClose={() => setIsSummaryModalOpen(false)}
         summary={sessionSummary}
         workoutTitle={currentWorkout?.title}
+        onViewActivity={
+          savedActivity && onSelectActivity
+            ? () => {
+                setIsSummaryModalOpen(false);
+                onSelectActivity(savedActivity);
+              }
+            : undefined
+        }
       />
     </div>
   );

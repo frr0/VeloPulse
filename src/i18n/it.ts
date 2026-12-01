@@ -1082,4 +1082,5 @@ export const it: Record<string, string> = {
   "Reconnect Strava once to grant upload permission (activity:write).": "Riconnetti Strava una volta per concedere il permesso di caricamento (activity:write).",
   "Activity already on Strava (\"{name}\"): upload skipped to avoid a duplicate.": "Attività già presente su Strava (\"{name}\"): caricamento saltato per evitare duplicati.",
   "Activity already on Strava.": "Attività già presente su Strava.",
+  "View Activity": "Apri attività",
 };

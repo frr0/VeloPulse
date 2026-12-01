@@ -96,8 +96,8 @@ export class CyclingPhysicsEngine {
     const rho = 1.225;
     const efficiency = 0.97;
 
-    // If cadence is 0 or power is negligible, rider is coasting
-    const effectivePower = cadenceRpm > 0 ? Math.max(0, powerWatts) : 0;
+    // Power alone drives the physics simulation; cadence sensor is optional.
+    const effectivePower = Math.max(0, powerWatts);
     const pProp = effectivePower * efficiency;
 
     const slopeAngle = Math.atan(gradientPercent / 100);
