@@ -186,7 +186,11 @@ export async function handleIntervalsProxy(request: Request, env: Env): Promise<
     headers['Content-Type'] = type;
   }
 
-  const upstream = await fetch(target.toString(), { method: request.method, headers, body, redirect: 'error' });
+  // Cloudflare Workers only supports 'follow' and 'manual' (not 'error').
+  const upstream = await fetch(target.toString(), { method: request.method, headers, body, redirect: 'manual' });
+  if (upstream.status >= 300 && upstream.status < 400) {
+    return json({ error: 'Unexpected upstream redirect.' }, 502);
+  }
   return new Response(upstream.body, {
     status: upstream.status,
     headers: {

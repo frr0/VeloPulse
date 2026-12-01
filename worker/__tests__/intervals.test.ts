@@ -185,4 +185,21 @@ describe('/api/intervals/proxy', () => {
     expect(res.status).toBe(429);
     expect(s.calls.some((c) => c.url.startsWith('https://intervals.icu'))).toBe(false);
   });
+
+  it('uses redirect: manual (Cloudflare Workers compatible) and blocks 3xx redirects', async () => {
+    const stored = await encryptToken(KEY, TOKEN_KEY, 'intervals:alice');
+    let seenRedirect: RequestRedirect | undefined;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === 'https://db.example/auth/v1/user') return Response.json({ id: 'alice' });
+      if (url.startsWith('https://db.example/rest/v1/provider_connections')) {
+        return Response.json([{ api_key: stored, status: 'connected' }]);
+      }
+      seenRedirect = init?.redirect;
+      return new Response(null, { status: 302, headers: { Location: 'https://intervals.icu/other' } });
+    });
+    const res = await call('GET', '/api/intervals/proxy/athlete/0');
+    expect(seenRedirect).toBe('manual');
+    expect(res.status).toBe(502);
+  });
 });
