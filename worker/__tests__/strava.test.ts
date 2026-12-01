@@ -462,3 +462,86 @@ describe('Strava profile', () => {
     ).toEqual({ weight_kg: 70.5, full_name: 'Ada L', city: 'Verona', avatar_url: 'https://x/p.jpg' });
   });
 });
+
+describe('POST /api/strava/upload', () => {
+  const ctx = { waitUntil: () => undefined };
+
+  async function stubUploadBackend(scope: string, stravaStatus = 201, stravaBody: unknown = { id: 99, status: 'Processing' }) {
+    const calls: string[] = [];
+    const accessToken = await encryptToken('strava-tok', TOKEN_KEY, 'user-1');
+    const refreshToken = await encryptToken('strava-ref', TOKEN_KEY, 'user-1');
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(`${init?.method || 'GET'} ${url}`);
+      if (url === 'https://db.example/auth/v1/user') return Response.json({ id: 'user-1' });
+      if (url.startsWith('https://db.example/rest/v1/provider_connections')) {
+        return Response.json([
+          {
+            user_id: 'user-1',
+            external_athlete_id: '42',
+            access_token: accessToken,
+            refresh_token: refreshToken,
+            token_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+            scope,
+          },
+        ]);
+      }
+      if (url === 'https://www.strava.com/api/v3/uploads') {
+        return Response.json(stravaBody, { status: stravaStatus });
+      }
+      throw new Error(`unexpected fetch ${init?.method || 'GET'} ${url}`);
+    });
+    return calls;
+  }
+
+  it('uploads a multipart .FIT file when activity:write scope is granted', async () => {
+    const calls = await stubUploadBackend('read,activity:read_all,activity:write,profile:read_all');
+    const form = new FormData();
+    form.append('data_type', 'fit');
+    form.append('file', new Blob([new Uint8Array([1, 2, 3])]), 'ride.fit');
+    const res = await worker.fetch(
+      new Request('https://app.example/api/strava/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${fakeJwt('jwt')}` },
+        body: form,
+      }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id: 99, status: 'Processing' });
+    expect(calls).toContain('POST https://www.strava.com/api/v3/uploads');
+  });
+
+  it('returns 403 missing_write_scope when Strava was linked without activity:write', async () => {
+    const calls = await stubUploadBackend('read,activity:read_all,profile:read_all');
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array([1, 2, 3])]), 'ride.fit');
+    const res = await worker.fetch(
+      new Request('https://app.example/api/strava/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${fakeJwt('jwt')}` },
+        body: form,
+      }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ status: 'missing_write_scope' });
+    expect(calls.some((c) => c.includes('strava.com/api/v3/uploads'))).toBe(false);
+  });
+
+  it('rejects non-multipart payloads with 400', async () => {
+    await stubUploadBackend('read,activity:read_all,activity:write');
+    const res = await worker.fetch(
+      new Request('https://app.example/api/strava/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${fakeJwt('jwt')}`, 'Content-Type': 'application/json' },
+        body: '{}',
+      }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(400);
+  });
+});

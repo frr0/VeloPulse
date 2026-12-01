@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertCircle } from 'lucide-react';
 import { SessionSummary } from '../types';
 import { uploadActivityFitToIntervals } from '../services/intervals/api';
+import { uploadActivityFitToStrava } from '../services/supabase/database';
 import { findDuplicateActivity, scopedStorageKey } from '../services/localWorkouts';
 import { useApp } from '../context/AppContext';
 import { toWallClockString } from '../utils/activityTime';
@@ -27,8 +28,18 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   summary,
   workoutTitle,
 }) => {
-  const { credentials, activities, refreshData } = useApp();
+  const { credentials, activities, providerConnections, connectStrava, refreshData } = useApp();
   const canUploadIntervals = Boolean(credentials && !credentials.isDemo && credentials.apiKey);
+  const stravaConn = !credentials?.isDemo
+    ? providerConnections.find((c) => c.provider === 'strava' && c.status === 'connected')
+    : undefined;
+  const canUploadStrava = Boolean(stravaConn);
+  const hasStravaWriteScope = Boolean(
+    stravaConn?.scope
+      ?.split(',')
+      .map((s) => s.trim())
+      .includes('activity:write')
+  );
 
   const [autoUpload, setAutoUpload] = useState<boolean>(() => {
     return localStorage.getItem(scopedStorageKey('velopulse_auto_upload_intervals')) === 'true';
@@ -37,12 +48,85 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const autoUploadedSummaryRef = useRef<SessionSummary | null>(null);
 
+  const [autoUploadStrava, setAutoUploadStrava] = useState<boolean>(() => {
+    return localStorage.getItem(scopedStorageKey('velopulse_auto_upload_strava')) === 'true';
+  });
+  const [stravaUploadState, setStravaUploadState] = useState<
+    'idle' | 'uploading' | 'success' | 'duplicate' | 'needs_reconnect' | 'error'
+  >('idle');
+  const [stravaUploadError, setStravaUploadError] = useState<string | null>(null);
+  const autoUploadedStravaSummaryRef = useRef<SessionSummary | null>(null);
+
   const handleToggleAutoUpload = (checked: boolean) => {
     setAutoUpload(checked);
     try {
       localStorage.setItem(scopedStorageKey('velopulse_auto_upload_intervals'), String(checked));
     } catch {
       // ignore
+    }
+  };
+
+  const handleToggleAutoUploadStrava = (checked: boolean) => {
+    setAutoUploadStrava(checked);
+    try {
+      localStorage.setItem(scopedStorageKey('velopulse_auto_upload_strava'), String(checked));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleUploadStrava = async () => {
+    if (!summary || !canUploadStrava) return;
+    if (!hasStravaWriteScope) {
+      setStravaUploadState('needs_reconnect');
+      setStravaUploadError(
+        t('Reconnect Strava once to grant upload permission (activity:write).')
+      );
+      return;
+    }
+
+    const startIso = toWallClockString(
+      summary.startTime instanceof Date ? summary.startTime : new Date(summary.startTime || Date.now())
+    );
+    const existingStrava = findDuplicateActivity(
+      activities.filter((a) => a.source === 'strava'),
+      { start_date_local: startIso, moving_time: summary.totalTimerTimeSeconds },
+      { ignoreLocalVeloberg: true }
+    );
+    if (existingStrava) {
+      setStravaUploadState('duplicate');
+      setStravaUploadError(
+        t('Activity already on Strava ("{name}"): upload skipped to avoid a duplicate.', {
+          name: existingStrava.name,
+        })
+      );
+      return;
+    }
+
+    setStravaUploadState('uploading');
+    setStravaUploadError(null);
+    try {
+      const { createFitFileInfo } = await import('../services/fit/fitGenerator');
+      const fileInfo = createFitFileInfo(summary);
+      const worldLabel = WORLD_MAP_LABELS[summary.virtualWorld || 'valley'] || 'Virtual Ride';
+      await uploadActivityFitToStrava({
+        fitBytes: fileInfo.bytes,
+        filename: fileInfo.filename,
+        name: workoutTitle ? `${workoutTitle} — ${worldLabel}` : `Veloberg Virtual Ride — ${worldLabel}`,
+        description: `Recorded with Veloberg 3D Studio (${worldLabel}).`,
+      });
+      setStravaUploadState('success');
+    } catch (err: any) {
+      if (err?.status === 'missing_write_scope') {
+        setStravaUploadState('needs_reconnect');
+        setStravaUploadError(t('Reconnect Strava once to grant upload permission (activity:write).'));
+      } else if (err?.status === 'duplicate' || err?.httpStatus === 409) {
+        setStravaUploadState('duplicate');
+        setStravaUploadError(err?.message || t('Activity already on Strava.'));
+      } else {
+        setStravaUploadState('error');
+        setStravaUploadError(err?.message || t('Upload failed'));
+      }
     }
   };
 
@@ -92,6 +176,8 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     if (isOpen) {
       setUploadState('idle');
       setUploadError(null);
+      setStravaUploadState('idle');
+      setStravaUploadError(null);
       void import('canvas-confetti')
         .then(({ default: confetti }) => {
           confetti({
@@ -122,6 +208,21 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   }, [isOpen, summary, autoUpload, canUploadIntervals]);
 
   // Sparkline/SVG chart of power over time (must run before any early return to satisfy Rules of Hooks)
+  // Trigger automatic upload to Strava if enabled by the user
+  useEffect(() => {
+    if (
+      isOpen &&
+      summary &&
+      autoUploadStrava &&
+      canUploadStrava &&
+      hasStravaWriteScope &&
+      autoUploadedStravaSummaryRef.current !== summary
+    ) {
+      autoUploadedStravaSummaryRef.current = summary;
+      handleUploadStrava();
+    }
+  }, [isOpen, summary, autoUploadStrava, canUploadStrava, hasStravaWriteScope]);
+
   const powerPoints = useMemo(() => {
     if (!summary?.samples || summary.samples.length < 2) return '';
     const samples = summary.samples;
@@ -313,17 +414,31 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
               {t('Virtual GPS Map:')} {t(WORLD_MAP_LABELS[summary.virtualWorld || 'valley'] || 'Dolomites Valley')}
             </span>
 
-            {canUploadIntervals && (
-              <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={autoUpload}
-                  onChange={(e) => handleToggleAutoUpload(e.target.checked)}
-                  className="rounded border-slate-600 bg-slate-800 text-[#00E5A3] focus:ring-[#00E5A3]"
-                />
-                <span>{t('Auto-upload to Intervals.icu')}</span>
-              </label>
-            )}
+            <div className="flex flex-wrap items-center gap-4">
+              {canUploadIntervals && (
+                <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoUpload}
+                    onChange={(e) => handleToggleAutoUpload(e.target.checked)}
+                    className="rounded border-slate-600 bg-slate-800 text-[#00E5A3] focus:ring-[#00E5A3]"
+                  />
+                  <span>{t('Auto-upload to Intervals.icu')}</span>
+                </label>
+              )}
+
+              {canUploadStrava && (
+                <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoUploadStrava}
+                    onChange={(e) => handleToggleAutoUploadStrava(e.target.checked)}
+                    className="rounded border-slate-600 bg-slate-800 text-[#FC5200] focus:ring-[#FC5200]"
+                  />
+                  <span>{t('Auto-upload to Strava')}</span>
+                </label>
+              )}
+            </div>
           </div>
 
           {(uploadState === 'error' || uploadState === 'duplicate') && uploadError && (
@@ -339,7 +454,33 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center gap-2.5">
+          {(stravaUploadState === 'error' ||
+            stravaUploadState === 'duplicate' ||
+            stravaUploadState === 'needs_reconnect') &&
+            stravaUploadError && (
+              <div
+                className={`p-2.5 rounded-xl text-xs flex items-center justify-between gap-2 border ${
+                  stravaUploadState === 'duplicate' || stravaUploadState === 'needs_reconnect'
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                    : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{stravaUploadError}</span>
+                </div>
+                {stravaUploadState === 'needs_reconnect' && (
+                  <button
+                    onClick={() => void connectStrava()}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FC5200] hover:bg-[#e54b00] text-white font-bold text-[11px] transition-colors"
+                  >
+                    {t('Reconnect Strava')}
+                  </button>
+                )}
+              </div>
+            )}
+
+          <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2.5">
             {canUploadIntervals && (
               <button
                 onClick={handleUploadIntervals}
@@ -371,6 +512,46 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                   <>
                     <CloudUpload className="w-4 h-4" />
                     <span>{t('UPLOAD INTERVALS.ICU')}</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {canUploadStrava && (
+              <button
+                onClick={handleUploadStrava}
+                disabled={
+                  stravaUploadState === 'uploading' ||
+                  stravaUploadState === 'success' ||
+                  stravaUploadState === 'duplicate'
+                }
+                className={`w-full sm:flex-1 py-3 px-5 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+                  stravaUploadState === 'success'
+                    ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
+                    : stravaUploadState === 'duplicate'
+                    ? 'bg-amber-500/20 border border-amber-500/40 text-amber-200'
+                    : 'bg-[#FC5200] hover:bg-[#ff661a] text-white shadow-lg shadow-[#FC5200]/20 active:scale-95'
+                }`}
+              >
+                {stravaUploadState === 'uploading' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{t('UPLOADING...')}</span>
+                  </>
+                ) : stravaUploadState === 'success' ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{t('UPLOADED TO STRAVA')}</span>
+                  </>
+                ) : stravaUploadState === 'duplicate' ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{t('ALREADY ON STRAVA')}</span>
+                  </>
+                ) : (
+                  <>
+                    <CloudUpload className="w-4 h-4" />
+                    <span>{t('UPLOAD STRAVA')}</span>
                   </>
                 )}
               </button>

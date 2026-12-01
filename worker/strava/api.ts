@@ -7,8 +7,8 @@ import type { StravaConnection, SupabaseAdmin } from '../supabase';
 const STRAVA_API = 'https://www.strava.com/api/v3';
 const STRAVA_TOKEN_URL = 'https://www.strava.com/oauth/token';
 
-/** Activities, including private ones, and the profile (weight and FTP). */
-export const STRAVA_SCOPE = 'read,activity:read_all,profile:read_all';
+/** Activities (read + upload), including private ones, and the profile (weight and FTP). */
+export const STRAVA_SCOPE = 'read,activity:read_all,activity:write,profile:read_all';
 
 export interface StravaTokens {
   access_token: string;
@@ -136,6 +136,33 @@ export async function getAthleteProfile(token: string): Promise<StravaProfile | 
   if (res.status === 403 || res.status === 404) return null;
   if (!res.ok) throw new Error(`Strava API error (${res.status})`);
   return toStravaProfile((await res.json()) as Record<string, any>);
+}
+
+export interface StravaUploadResult {
+  id?: number;
+  status?: string;
+  error?: string | null;
+  activity_id?: number | null;
+}
+
+/** Uploads a .FIT activity file to Strava (`POST /api/v3/uploads`). */
+export async function uploadActivityFit(
+  token: string,
+  body: ArrayBuffer,
+  contentType: string
+): Promise<{ status: number; payload: StravaUploadResult }> {
+  const res = await fetch(`${STRAVA_API}/uploads`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': contentType,
+    },
+    body,
+    redirect: 'manual',
+  });
+  if (res.status === 401) throw new StravaAuthRevokedError();
+  const payload = (await res.json().catch(() => ({}))) as StravaUploadResult;
+  return { status: res.status, payload };
 }
 
 /** Revokes the app's access on Strava. Best effort: failures are ignored. */
