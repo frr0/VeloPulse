@@ -47,19 +47,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectTab('dashboard')}
             className="flex items-center gap-2.5 shrink-0 cursor-pointer group"
           >
-            <svg
-              viewBox="0 0 24 24"
+            <img
+              src="/favicon-192.png"
+              alt=""
               className="w-7 h-7 shrink-0 transition-transform group-hover:scale-105"
-              fill="none"
-              stroke="#F1F5F9"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
               aria-hidden="true"
-            >
-              <path d="M4.5 6.5L12 18.5L19.5 6.5" />
-              <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
-            </svg>
+            />
             <span className="text-base font-extrabold tracking-tight text-white leading-none">
               {t('Veloberg')}
             </span>

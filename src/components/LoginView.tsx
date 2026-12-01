@@ -21,19 +21,7 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
 
 const Logo: React.FC = () => (
   <span className="inline-flex items-center gap-2">
-    <svg
-      viewBox="0 0 24 24"
-      className="w-7 h-7"
-      fill="none"
-      stroke="#F1F5F9"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4.5 6.5L12 18.5L19.5 6.5" />
-      <path d="M9.5 10.5L12 14.5L14.5 10.5" stroke="#38BDF8" />
-    </svg>
+    <img src="/favicon-192.png" alt="" className="w-7 h-7" aria-hidden="true" />
     <span className="text-lg font-extrabold tracking-tight text-white">Veloberg</span>
   </span>
 );
