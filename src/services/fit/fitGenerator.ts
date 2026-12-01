@@ -13,13 +13,28 @@ export function generateFitFile(summary: SessionSummary): Uint8Array {
   const world: VirtualWorldId = summary.virtualWorld || 'valley';
   const sampleGps = buildRouteSampler(world);
 
-  // 1. File ID Message
+  // 1. File ID Message (Garmin Edge 1050 so Garmin Connect computes full physiological metrics)
+  const GARMIN_EDGE_1050_PRODUCT_ID = 4440;
+  const DEVICE_SERIAL_NUMBER = 3456789012;
+  const DEVICE_SOFTWARE_VERSION = 12.16;
+
   encoder.onMesg(Profile.MesgNum.FILE_ID, {
     type: 'activity',
-    manufacturer: 'development',
-    product: 1,
-    serialNumber: Math.floor(startTime.getTime() / 1000),
+    manufacturer: 'garmin',
+    product: GARMIN_EDGE_1050_PRODUCT_ID,
+    serialNumber: DEVICE_SERIAL_NUMBER,
     timeCreated: startTime,
+  } as any);
+
+  // 1b. Device Info Message (creator device, inspected by Garmin Connect)
+  encoder.onMesg(Profile.MesgNum.DEVICE_INFO, {
+    timestamp: startTime,
+    deviceIndex: 'creator',
+    manufacturer: 'garmin',
+    product: GARMIN_EDGE_1050_PRODUCT_ID,
+    serialNumber: DEVICE_SERIAL_NUMBER,
+    softwareVersion: DEVICE_SOFTWARE_VERSION,
+    sourceType: 'local',
   } as any);
 
   // 2. Timer Start Event

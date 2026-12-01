@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { Decoder, Stream } from '@garmin/fitsdk';
 import { generateFitFile } from '../../services/fit/fitGenerator';
 import { SessionSummary } from '../../types';
 
@@ -57,4 +58,23 @@ describe('generateFitFile with virtual GPS tracks', () => {
       expect(magic).toBe('.FIT');
     }
   );
+
+  it('identifies the recording device as a Garmin Edge 1050 in FILE_ID and DEVICE_INFO', () => {
+    const bytes = generateFitFile({ ...baseSummary, virtualWorld: 'valley' });
+    const decoder = new Decoder(Stream.fromByteArray(bytes));
+    const { messages, errors } = decoder.read();
+    expect(errors).toEqual([]);
+    expect(messages.fileIdMesgs[0]).toMatchObject({
+      type: 'activity',
+      manufacturer: 'garmin',
+      product: 4440,
+      garminProduct: 'edge1050',
+    });
+    expect(messages.deviceInfoMesgs[0]).toMatchObject({
+      deviceIndex: 'creator',
+      manufacturer: 'garmin',
+      product: 4440,
+      garminProduct: 'edge1050',
+    });
+  });
 });
