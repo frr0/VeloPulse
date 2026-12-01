@@ -1074,4 +1074,12 @@ export const it: Record<string, string> = {
   "Remove this one": "Rimuovi questo",
   "Remove the whole plan": "Rimuovi tutto il piano",
   "Loading your activity history": "Carico lo storico delle attività",
+  "Auto-upload to Strava": "Carica automaticamente su Strava",
+  "UPLOAD STRAVA": "CARICA SU STRAVA",
+  "UPLOADED TO STRAVA": "CARICATO SU STRAVA",
+  "ALREADY ON STRAVA": "GIÀ SU STRAVA",
+  "Reconnect Strava": "Riconnetti Strava",
+  "Reconnect Strava once to grant upload permission (activity:write).": "Riconnetti Strava una volta per concedere il permesso di caricamento (activity:write).",
+  "Activity already on Strava (\"{name}\"): upload skipped to avoid a duplicate.": "Attività già presente su Strava (\"{name}\"): caricamento saltato per evitare duplicati.",
+  "Activity already on Strava.": "Attività già presente su Strava.",
 };

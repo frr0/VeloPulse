@@ -18,6 +18,7 @@ import { isConfigured, type ConfiguredEnv, type Env, type WorkerContext } from '
 import {
   bearerToken,
   json,
+  readBodyWithLimit,
   readCookie,
   redirectToApp,
   redirectToNativeApp,
@@ -38,6 +39,7 @@ import {
   getAthleteProfile,
   listActivities,
   mapActivityRow,
+  uploadActivityFit,
 } from './api';
 import {
   STATE_COOKIE,
@@ -53,6 +55,7 @@ import {
 const SYNC_WINDOW_DAYS = 60;
 const SYNC_PAGE_SIZE = 100;
 const SYNC_MAX_PAGES = 5;
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 /**
  * Fewest seconds between two syncs of one user. Strava's rate limit is shared
  * by every user of the app, so one account must not be able to use it up.
@@ -386,6 +389,68 @@ async function syncUser(
     ...(profile ? { athlete_profile: profile } : {}),
   });
   return { synced: fetched.length, removed };
+}
+
+// --- Upload --------------------------------------------------------------------
+
+export async function handleUpload(request: Request, env: Env): Promise<Response> {
+  if (!isConfigured(env)) return notConfigured();
+  const db = new SupabaseAdmin(env);
+  const auth = await requireUser(request, db);
+  if ('response' in auth) return auth.response;
+  if (!(await withinLimit(env.API_LIMITER, `strava-upload:${auth.userId}`))) return tooManyRequests();
+
+  const contentType = request.headers.get('Content-Type') || '';
+  if (!contentType.startsWith('multipart/form-data')) {
+    return json({ error: 'Expected a multipart/form-data .FIT file upload.' }, 400);
+  }
+
+  const conn = await db.getStravaConnection(auth.userId);
+  if (!conn) return json({ error: 'Strava account is not connected.' }, 404);
+
+  const scopes = (conn.scope || '').split(',').map((s) => s.trim());
+  if (!scopes.includes('activity:write')) {
+    return json(
+      {
+        error: 'Strava write permission was not granted. Please reconnect Strava to enable uploads.',
+        status: 'missing_write_scope',
+      },
+      403
+    );
+  }
+
+  const body = await readBodyWithLimit(request, MAX_UPLOAD_BYTES);
+  if (!body || body.byteLength === 0) return json({ error: 'File too large or empty.' }, 413);
+
+  try {
+    const token = await ensureAccessToken(env, db, conn);
+    const { status, payload } = await uploadActivityFit(token, body, contentType);
+    if (status >= 200 && status < 300) {
+      return json({
+        id: payload.id ?? null,
+        status: payload.status ?? 'Your activity is still being processed.',
+        activity_id: payload.activity_id ?? null,
+      });
+    }
+    const errText = payload.error || payload.status || `Strava upload failed (HTTP ${status})`;
+    if (/duplicate/i.test(errText)) {
+      return json({ error: errText, status: 'duplicate' }, 409);
+    }
+    return json({ error: errText }, status === 403 ? 403 : 502);
+  } catch (err) {
+    if (err instanceof StravaAuthRevokedError) {
+      const deleted = await purgeStravaData(env, db, auth.userId);
+      return json(
+        {
+          error: 'Strava access was revoked from Strava. Your Strava data has been deleted from this app.',
+          deleted_activities: deleted,
+        },
+        410
+      );
+    }
+    console.error('Strava upload failed', err);
+    return json({ error: 'Strava upload failed. Please try again later.' }, 502);
+  }
 }
 
 // --- Disconnect ----------------------------------------------------------------

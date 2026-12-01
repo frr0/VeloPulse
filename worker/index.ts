@@ -15,6 +15,7 @@ import {
   handleDisconnect,
   handleExchange,
   handleSync,
+  handleUpload,
   handleWebhookEvent,
   handleWebhookValidation,
 } from './strava/handlers';
@@ -31,6 +32,7 @@ const routes: Record<string, Handler> = {
   'GET /api/strava/callback': handleCallback,
   'POST /api/strava/exchange': handleExchange,
   'POST /api/strava/sync': handleSync,
+  'POST /api/strava/upload': handleUpload,
   'POST /api/strava/disconnect': handleDisconnect,
   [`GET ${WEBHOOK_PATH}`]: handleWebhookValidation,
   [`POST ${WEBHOOK_PATH}`]: handleWebhookEvent,
