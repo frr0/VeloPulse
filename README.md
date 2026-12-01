@@ -111,6 +111,40 @@ Pick the charts you want, and drag across any of them to zoom on a period.
 
 </details>
 
+### Indoor studio and smart trainer control
+
+<p align="center">
+  <img src="docs/screenshots/web-ride.jpg" alt="Studio - 3D road view with frameless HUD during a structured workout" width="100%" />
+</p>
+
+Automatic FTMS ERG control, built-in workouts plus any Zwift `.zwo` file, pedal-to-start, and a `.fit`
+export with a virtual GPS route. On the web the workout runs on a light 3D road with a frameless HUD;
+on the phone, on a data-only cockpit.
+
+<details>
+<summary>All studio features</summary>
+
+* **Lightweight Procedural 3D Graphics (Three.js)**:
+  * **4 Stylized Low-Poly Worlds**: ride through **Valley** (scenic mountain loop), **New York** (Manhattan avenues, Empire State Building, Statue of Liberty, One WTC), **Rome** (sampietrini roads, umbrella pines, Colosseum, Arch of Constantine, St. Peter's Dome), and **Paris** (Haussmann boulevards, Eiffel Tower, Arc de Triomphe, Louvre Pyramid).
+  * **4 Instant Lighting Themes**: switch between **Day**, **Golden Hour**, **Mist**, and **Night** (complete with glowing illuminated building windows, streetlamps, and bike headlight).
+  * **Articulated 3D Cyclist & Live Peloton**: ride in a steady third-person chase view behind a road cyclist with realistic 2-segment inverse-kinematics pedaling and spinning spoked wheels, synchronized 1:1 with your real speed (stopping cleanly at 0 km/h), while overtaking and being overtaken by NPC riders.
+  * **Ultra-Light Eco Mode**: zero heavy external texture downloads—all geometry is instanced (< 15 draw calls) with **Eco (30fps, DPR 1×)** and **60fps** toggles so it runs smoothly even on integrated laptop GPUs.
+* **Frameless Full-Screen HUD & Classic Cockpit Toggle**:
+  * Edge-to-edge full-screen road canvas with **borderless, high-contrast floating telemetry** on the sides (large live Power, prominent amber Target Watts, Cadence, Heart Rate, Speed, Time, and live W'bal), a transparent bottom-left workout interval silhouette, and compact bottom-right session controls.
+  * Press **`H`** to toggle a clean distraction-free view, click **Fullscreen** for monitor-wide immersion, or switch back to the **Classic** card cockpit anytime.
+* **Bluetooth Sensor Connectivity & Trainer Auto-Start**:
+  * **Smart Trainer (FTMS & Cycling Power)**: connects via Bluetooth FTMS (`0x1826`) or Cycling Power (`0x1818`). Live instantaneous power (W), 3-second smoothing, cadence (RPM), and hardware flywheel speed.
+  * **Pedal-to-Start**: simply start pedaling on your trainer to launch the session automatically—no need to reach for the Start button. Stopping pedaling never auto-stops your workout; Pause, Resume, and Finish remain strictly manual.
+  * **Dedicated Sensors**: Bluetooth Cadence (`0x1816`) and Heart Rate (`0x180D`).
+* **36 Built-In Structured Workouts & Zwift `.zwo` Runner**:
+  * Redesigned **Workout Library** with category filters (*Recovery*, *Endurance*, *Sweet Spot*, *Threshold*, *VO2 Max*, *Sprint*, *Test*), live SVG power-profile sparklines, duration/TSS/IF badges, and drag-and-drop `.zwo` upload.
+  * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
+* **Virtual GPS `.FIT` Export, Permanent Storage & Direct Upload**:
+  * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) and identifies the device as a Garmin Edge 1050 so Strava, Garmin Connect, and Intervals.icu display a full route map and metrics.
+  * Real trainer sessions are saved **permanently inside Veloberg** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu** and **Strava**.
+
+</details>
+
 ### Records
 
 <p align="center">
@@ -188,40 +222,6 @@ ERG control. Sessions can be removed one by one or with the rest of their plan.
   &nbsp;
   <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="Phone app - workout library with power profiles, duration and TSS" />
 </p>
-
-### Indoor studio and smart trainer control
-
-<p align="center">
-  <img src="docs/screenshots/web-ride.jpg" alt="Studio - 3D road view with frameless HUD during a structured workout" width="100%" />
-</p>
-
-Automatic FTMS ERG control, built-in workouts plus any Zwift `.zwo` file, pedal-to-start, and a `.fit`
-export with a virtual GPS route. On the web the workout runs on a light 3D road with a frameless HUD;
-on the phone, on a data-only cockpit.
-
-<details>
-<summary>All studio features</summary>
-
-* **Lightweight Procedural 3D Graphics (Three.js)**:
-  * **4 Stylized Low-Poly Worlds**: ride through **Valley** (scenic mountain loop), **New York** (Manhattan avenues, Empire State Building, Statue of Liberty, One WTC), **Rome** (sampietrini roads, umbrella pines, Colosseum, Arch of Constantine, St. Peter's Dome), and **Paris** (Haussmann boulevards, Eiffel Tower, Arc de Triomphe, Louvre Pyramid).
-  * **4 Instant Lighting Themes**: switch between **Day**, **Golden Hour**, **Mist**, and **Night** (complete with glowing illuminated building windows, streetlamps, and bike headlight).
-  * **Articulated 3D Cyclist & Live Peloton**: ride in a steady third-person chase view behind a road cyclist with realistic 2-segment inverse-kinematics pedaling and spinning spoked wheels, synchronized 1:1 with your real speed (stopping cleanly at 0 km/h), while overtaking and being overtaken by NPC riders.
-  * **Ultra-Light Eco Mode**: zero heavy external texture downloads—all geometry is instanced (< 15 draw calls) with **Eco (30fps, DPR 1×)** and **60fps** toggles so it runs smoothly even on integrated laptop GPUs.
-* **Frameless Full-Screen HUD & Classic Cockpit Toggle**:
-  * Edge-to-edge full-screen road canvas with **borderless, high-contrast floating telemetry** on the sides (large live Power, prominent amber Target Watts, Cadence, Heart Rate, Speed, Time, and live W'bal), a transparent bottom-left workout interval silhouette, and compact bottom-right session controls.
-  * Press **`H`** to toggle a clean distraction-free view, click **Fullscreen** for monitor-wide immersion, or switch back to the **Classic** card cockpit anytime.
-* **Bluetooth Sensor Connectivity & Trainer Auto-Start**:
-  * **Smart Trainer (FTMS & Cycling Power)**: connects via Bluetooth FTMS (`0x1826`) or Cycling Power (`0x1818`). Live instantaneous power (W), 3-second smoothing, cadence (RPM), and hardware flywheel speed.
-  * **Pedal-to-Start**: simply start pedaling on your trainer to launch the session automatically—no need to reach for the Start button. Stopping pedaling never auto-stops your workout; Pause, Resume, and Finish remain strictly manual.
-  * **Dedicated Sensors & Simulator**: Bluetooth Cadence (`0x1816`), Heart Rate (`0x180D`), and a built-in **Virtual Simulator** for testing without hardware.
-* **36 Built-In Structured Workouts & Zwift `.zwo` Runner**:
-  * Redesigned **Workout Library** with category filters (*Recovery*, *Endurance*, *Sweet Spot*, *Threshold*, *VO2 Max*, *Sprint*, *Test*), live SVG power-profile sparklines, duration/TSS/IF badges, and drag-and-drop `.zwo` upload.
-  * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
-* **Virtual GPS `.FIT` Export, Permanent Storage & Intervals.icu Upload**:
-  * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) so Strava, Garmin Connect, and Intervals.icu display a full route map.
-  * Real trainer sessions are saved **permanently inside Veloberg** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu**.
-
-</details>
 
 ---
 
