@@ -40,8 +40,8 @@ export function purgeLocalData(userId: string): void {
  * and later synced from Intervals.icu, Strava, or imported via Garmin .FIT).
  */
 export function isDuplicateActivity(
-  a: { id?: string; start_date_local?: string; moving_time?: number },
-  b: { id?: string; start_date_local?: string; moving_time?: number }
+  a: { id?: string; start_date_local?: string; moving_time?: number; elapsed_time?: number },
+  b: { id?: string; start_date_local?: string; moving_time?: number; elapsed_time?: number }
 ): boolean {
   if (a.id && b.id && a.id === b.id) return true;
   if (!a.start_date_local || !b.start_date_local) return false;
@@ -51,14 +51,34 @@ export function isDuplicateActivity(
   const tB = wallClockMs(b.start_date_local);
   if (!Number.isFinite(tA) || !Number.isFinite(tB)) return false;
 
-  if (Math.abs(tA - tB) > DUPLICATE_TIME_WINDOW_MS) return false;
+  const startDiffMs = Math.abs(tA - tB);
+  if (startDiffMs > DUPLICATE_TIME_WINDOW_MS) return false;
 
   const dA = a.moving_time ?? 0;
   const dB = b.moving_time ?? 0;
-  if (dA <= 0 || dB <= 0) return true;
+  const eA = a.elapsed_time ?? dA;
+  const eB = b.elapsed_time ?? dB;
 
-  const maxDur = Math.max(dA, dB);
-  const tolerance = Math.max(60, maxDur * 0.25);
+  // When one side has no duration (e.g. Intervals.icu stub for a Strava ride),
+  // require the start timestamps to match closely (±30s) so nearby rides never collapse.
+  if (dA <= 0 || dB <= 0) return startDiffMs <= 30_000;
+
+  // Two copies of a short ride cannot start minutes apart: cap the start window
+  // proportionally to the ride length (min 30s, max 5 min).
+  const maxDur = Math.max(dA, dB, eA, eB);
+  const maxStartWindowMs = Math.min(DUPLICATE_TIME_WINDOW_MS, Math.max(30_000, maxDur * 500));
+  if (startDiffMs > maxStartWindowMs) return false;
+
+  // If elapsed times are close, accept even when moving_time differs between providers
+  // (e.g. Intervals.icu pauses moving_time differently from Strava).
+  if (eA > 0 && eB > 0) {
+    const maxElapsed = Math.max(eA, eB);
+    const elapsedTol = maxElapsed < 120 ? Math.max(10, maxElapsed * 0.35) : Math.max(60, maxElapsed * 0.25);
+    if (Math.abs(eA - eB) <= elapsedTol) return true;
+  }
+
+  const maxMoving = Math.max(dA, dB);
+  const tolerance = maxMoving < 120 ? Math.max(10, maxMoving * 0.35) : Math.max(60, maxMoving * 0.25);
   return Math.abs(dA - dB) <= tolerance;
 }
 
@@ -192,6 +212,17 @@ const isEmpty = (v: unknown) =>
  * the other only fills fields it is missing (e.g. a Strava GPS route on an
  * Intervals.icu indoor record, or local streams on a synced ride).
  */
+const GENERIC_NAMES = new Set([
+  '',
+  'activity',
+  'intervals activity',
+  'strava activity',
+  'veloberg ride',
+]);
+
+const isGenericName = (name: string | undefined | null) =>
+  GENERIC_NAMES.has((name || '').trim().toLowerCase());
+
 function mergeDuplicate(a: Activity, b: Activity): Activity {
   const [primary, secondary] =
     (SOURCE_PRIORITY[sourceOf(a)] ?? 9) <= (SOURCE_PRIORITY[sourceOf(b)] ?? 9) ? [a, b] : [b, a];
@@ -200,6 +231,11 @@ function mergeDuplicate(a: Activity, b: Activity): Activity {
   for (const [key, value] of Object.entries(secondary)) {
     if (['id', 'source', 'sources', 'records', 'name'].includes(key)) continue;
     if (isEmpty(target[key]) && !isEmpty(value)) target[key] = value;
+  }
+  // Intervals.icu strips names of Strava-synced rides ("Intervals Activity"):
+  // keep the real title from Strava/Garmin/Veloberg whenever primary has a placeholder.
+  if (isGenericName(merged.name) && !isGenericName(secondary.name)) {
+    merged.name = secondary.name;
   }
   merged.source = sourceOf(primary) as Activity['source'];
   merged.sources = Array.from(

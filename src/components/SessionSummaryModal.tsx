@@ -8,6 +8,9 @@ import { useApp } from '../context/AppContext';
 import { toWallClockString } from '../utils/activityTime';
 
 import { t } from '../i18n';
+/** Auto-upload skips accidental/test rides shorter than 60s (manual upload stays available). */
+const MIN_AUTO_UPLOAD_SECONDS = 60;
+
 const WORLD_MAP_LABELS: Record<string, string> = {
   valley: 'Dolomites Valley',
   newyork: 'New York (Central Park)',
@@ -195,11 +198,12 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     }
   }, [isOpen, summary]);
 
-  // Trigger automatic upload to Intervals.icu if enabled by the user
+  // Trigger automatic upload to Intervals.icu if enabled by the user (only for rides >= 60s)
   useEffect(() => {
     if (
       isOpen &&
       summary &&
+      summary.totalTimerTimeSeconds >= MIN_AUTO_UPLOAD_SECONDS &&
       autoUpload &&
       canUploadIntervals &&
       autoUploadedSummaryRef.current !== summary
@@ -209,12 +213,12 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     }
   }, [isOpen, summary, autoUpload, canUploadIntervals]);
 
-  // Sparkline/SVG chart of power over time (must run before any early return to satisfy Rules of Hooks)
-  // Trigger automatic upload to Strava if enabled by the user
+  // Trigger automatic upload to Strava if enabled by the user (only for rides >= 60s)
   useEffect(() => {
     if (
       isOpen &&
       summary &&
+      summary.totalTimerTimeSeconds >= MIN_AUTO_UPLOAD_SECONDS &&
       autoUploadStrava &&
       canUploadStrava &&
       hasStravaWriteScope &&

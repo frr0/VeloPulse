@@ -1,5 +1,6 @@
 import { getLocale, t as tr } from '../i18n';
 import { Wellness } from '../types/intervals';
+import { wallClockDate } from './activityTime';
 
 export function formatDuration(seconds?: number): string {
   if (!seconds || seconds <= 0) return '0m';
@@ -80,7 +81,8 @@ export function dateFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTim
 
 export function formatDateRelative(dateStr: string): string {
   if (!dateStr) return '';
-  const date = new Date(dateStr);
+  const date = wallClockDate(dateStr);
+  if (Number.isNaN(date.getTime())) return '';
   const today = new Date();
 
   const isToday =
@@ -105,7 +107,7 @@ export function formatDateRelative(dateStr: string): string {
 
 export function formatDateShort(dateStr: string): string {
   if (!dateStr) return '';
-  const date = new Date(dateStr);
+  const date = wallClockDate(dateStr);
   if (Number.isNaN(date.getTime())) return '';
   return dateFormatter({ month: 'short', day: 'numeric' }).format(date);
 }
