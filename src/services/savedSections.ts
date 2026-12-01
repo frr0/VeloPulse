@@ -234,7 +234,7 @@ export async function streamsFor(activity: Activity, ctx: SearchContext): Promis
   if (activity.velopulse_streams && activity.velopulse_streams.length > 0) return activity.velopulse_streams;
   const refs = streamRefs(activity);
   for (const ref of refs) {
-    const cached = loadCachedActivityStreams(ref.id);
+    const cached = await loadCachedActivityStreams(ref.id);
     if (cached) return cached;
   }
   if (ctx.withAccount) {

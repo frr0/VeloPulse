@@ -70,6 +70,7 @@ import {
 } from '../types/intervals';
 import { computeRecoveryScore } from '../utils/formatters';
 import { clearCachedBundles, readCachedBundle, writeCachedBundle } from '../services/bundleCache';
+import { clearCachedStreams } from '../services/streamCache';
 
 import { t } from '../i18n';
 export interface AuthUserSummary {
@@ -342,6 +343,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           // that account stays on the device.
           hydratedUserRef.current = null;
           void clearCachedBundles();
+          void clearCachedStreams();
           setLocalDataOwner(null);
           setAuthUser(null);
           setProviderConnections([]);
@@ -728,6 +730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(STORAGE_KEYS.POWER_CURVE);
     hydratedUserRef.current = null;
     void clearCachedBundles();
+    void clearCachedStreams();
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);

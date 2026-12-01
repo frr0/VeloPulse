@@ -2,10 +2,24 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   cacheActivityStreamsLocally,
   isDuplicateActivity,
+  LEGACY_CACHED_STREAMS_PREFIX,
   loadCachedActivityStreams,
   loadLocalActivities,
+  purgeLegacyStreamCache,
   setLocalDataOwner,
 } from '../../services/localWorkouts';
+import { setStreamCacheStore, StreamCacheStore } from '../../services/streamCache';
+
+function memoryStreamStore(): StreamCacheStore {
+  const data = new Map<string, { key: string; savedAt: number; streams: any[] }>();
+  return {
+    get: async (key) => data.get(key),
+    set: async (key, entry) => void data.set(key, entry),
+    getAllKeysAndTimes: async () => [...data.values()].map(({ key, savedAt }) => ({ key, savedAt })),
+    delete: async (key) => void data.delete(key),
+    clear: async () => void data.clear(),
+  };
+}
 
 describe('isDuplicateActivity', () => {
   it('detects identical activity IDs', () => {
@@ -51,21 +65,49 @@ describe('local data ownership', () => {
     vi.unstubAllGlobals();
   });
 
-  it('never shows one account the rides or streams stored by another', () => {
+  it('never shows one account the rides or streams stored by another', async () => {
     const store = new Map<string, string>([['velopulse_local_activities_v1', '[{"id":"legacy"}]']]);
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
     });
+    setStreamCacheStore(memoryStreamStore());
 
     setLocalDataOwner('alice');
-    cacheActivityStreamsLocally('a1', [{ type: 'watts', data: [1] }]);
+    await cacheActivityStreamsLocally('a1', [{ type: 'watts', data: [1] }]);
     store.set('velopulse_local_activities_v1:alice', '[{"id":"vp-local-1"}]');
     expect(loadLocalActivities()).toHaveLength(1);
-    expect(loadCachedActivityStreams('a1')).not.toBeNull();
+    expect(await loadCachedActivityStreams('a1')).not.toBeNull();
+    // Cached streams must never be written into localStorage.
+    expect([...store.keys()].some((k) => k.startsWith(LEGACY_CACHED_STREAMS_PREFIX))).toBe(false);
 
     setLocalDataOwner('bob');
     expect(loadLocalActivities()).toEqual([]);
-    expect(loadCachedActivityStreams('a1')).toBeNull();
+    expect(await loadCachedActivityStreams('a1')).toBeNull();
+  });
+
+  it('purges legacy cached streams from localStorage without touching auth or local rides', () => {
+    const store = new Map<string, string>([
+      [`${LEGACY_CACHED_STREAMS_PREFIX}i1:alice`, '[1,2,3]'],
+      [`${LEGACY_CACHED_STREAMS_PREFIX}i2`, '[4,5,6]'],
+      ['sb-proj-auth-token', '{"access_token":"ok"}'],
+      ['velopulse_local_activities_v1:alice', '[{"id":"vp-local-1"}]'],
+    ]);
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return store.size;
+      },
+      key: (i: number) => [...store.keys()][i] ?? null,
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+
+    purgeLegacyStreamCache();
+
+    expect(store.has(`${LEGACY_CACHED_STREAMS_PREFIX}i1:alice`)).toBe(false);
+    expect(store.has(`${LEGACY_CACHED_STREAMS_PREFIX}i2`)).toBe(false);
+    expect(store.get('sb-proj-auth-token')).toBe('{"access_token":"ok"}');
+    expect(store.get('velopulse_local_activities_v1:alice')).toBe('[{"id":"vp-local-1"}]');
   });
 });

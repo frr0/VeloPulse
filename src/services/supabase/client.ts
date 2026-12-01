@@ -1,4 +1,9 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { purgeLegacyStreamCache } from '../localWorkouts';
+
+// Free any legacy 1 Hz stream entries that could have filled localStorage and
+// prevented Supabase Auth from writing sessions or OAuth PKCE verifiers.
+purgeLegacyStreamCache();
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '';
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
