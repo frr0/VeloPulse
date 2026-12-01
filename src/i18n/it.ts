@@ -858,6 +858,7 @@ export const it: Record<string, string> = {
   "Sync failed.": "Sincronizzazione non riuscita.",
   "3D Indoor Cycling Studio & Performance Analytics": "Studio indoor 3D e analisi delle prestazioni",
   "Veloberg • Unified Smart Cycling & Intervals Platform": "Veloberg • Ciclismo indoor e analisi Intervals.icu",
+  "Version": "Versione",
   "Cadence (RPM)": "Cadenza (RPM)",
   "Duration:": "Durata:",
   "Heart Rate (BPM)": "Frequenza cardiaca (BPM)",

@@ -1,6 +1,10 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { DEFAULT_API_ORIGIN, contentSecurityPolicy } from './csp';
+
+// App version shown in the app, read from package.json at build time.
+const appVersion: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 /**
  * Adds the Content Security Policy as a <meta> tag to the built index.html (see
@@ -79,6 +83,9 @@ export default defineConfig(({ mode }) => {
   // Relative asset paths: required by the Capacitor (Android/iOS) build, which
   // bundles dist/ into the app, and safe for the web build.
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   plugins: [react(), cspMeta(env.VITE_API_BASE_URL || undefined, env.VITE_SUPABASE_URL || undefined)],
   build: {
     // three.js (about 550 kB) is one indivisible chunk, fetched only when the 3D
