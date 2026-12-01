@@ -227,9 +227,16 @@ export interface SearchContext {
 
 /** Activities Intervals.icu had no streams for, in this session. */
 const noIntervalsStreams = new Set<string>();
+/** Concurrent fetches for the same activity share one network request. */
+const inFlightStreams = new Map<string, Promise<ActivityStream[] | null>>();
 
-/** The recorded streams of an activity, from the cheapest place that has them. */
-export async function streamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
+/** Clears the in-session stream lookup caches (for tests). */
+export function clearStreamsSessionCache(): void {
+  noIntervalsStreams.clear();
+  inFlightStreams.clear();
+}
+
+async function fetchStreamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
   if (ctx.credentials?.isDemo) return getDemoActivityStreams(activity.id);
   if (activity.velopulse_streams && activity.velopulse_streams.length > 0) return activity.velopulse_streams;
   const refs = streamRefs(activity);
@@ -237,6 +244,8 @@ export async function streamsFor(activity: Activity, ctx: SearchContext): Promis
     const cached = await loadCachedActivityStreams(ref.id);
     if (cached) return cached;
   }
+  const intervalsRef = refs.find((ref) => ref.provider === 'intervals') ?? refs[0];
+  if (intervalsRef && noIntervalsStreams.has(intervalsRef.id)) return [];
   if (ctx.withAccount) {
     for (const ref of refs) {
       const stored = await loadActivityStreams(ref.provider, ref.id);
@@ -246,12 +255,16 @@ export async function streamsFor(activity: Activity, ctx: SearchContext): Promis
   if (!ctx.credentials?.apiKey || isLocalVelobergActivity(activity.id)) return null;
   // As on the activity page: the Intervals.icu record, or else the activity's own id
   // (Intervals.icu also knows the rides it imported from Strava or Garmin).
-  const intervalsRef = refs.find((ref) => ref.provider === 'intervals') ?? refs[0];
   if (!intervalsRef) return null;
-  if (noIntervalsStreams.has(intervalsRef.id)) return [];
   const result = await getActivityStreams(ctx.credentials.apiKey, intervalsRef.id, [...ACTIVITY_STREAM_TYPES]);
   if (result.status !== 'ok') {
-    // Transient failure (rate limit / network): return null so callers do not cache empty.
+    // 422 (e.g. Strava-imported activity whose streams Intervals.icu cannot export)
+    // and 404 (not found) are permanent: cache empty once so we never re-ask.
+    if (result.statusCode === 422 || result.statusCode === 404) {
+      noIntervalsStreams.add(intervalsRef.id);
+      return [];
+    }
+    // Transient failure (rate limit / network / auth): return null so callers do not cache empty.
     return null;
   }
   if (result.streams.length === 0) {
@@ -264,6 +277,19 @@ export async function streamsFor(activity: Activity, ctx: SearchContext): Promis
     saveActivityStreams(intervalsRef.provider, intervalsRef.id, result.streams).catch(() => undefined);
   }
   return result.streams;
+}
+
+/** The recorded streams of an activity, from the cheapest place that has them. */
+export function streamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
+  const existing = inFlightStreams.get(activity.id);
+  if (existing) return existing;
+  const promise = fetchStreamsFor(activity, ctx).finally(() => {
+    if (inFlightStreams.get(activity.id) === promise) {
+      inFlightStreams.delete(activity.id);
+    }
+  });
+  inFlightStreams.set(activity.id, promise);
+  return promise;
 }
 
 /** Activities that could contain the section, judged without downloading anything. */

@@ -47,7 +47,7 @@ export interface ActivityStream {
  */
 export type ActivityStreamsResult =
   | { status: 'ok'; streams: ActivityStream[] }
-  | { status: 'failed'; reason: string };
+  | { status: 'failed'; reason: string; statusCode?: number };
 
 function getAuthHeader(apiKey: string): string {
   const cleanKey = apiKey.trim();
@@ -221,6 +221,9 @@ function describeStreamsError(err: unknown): string {
     if (err.status === 404) {
       return 'Intervals.icu non trova questa attività.';
     }
+    if (err.status === 422) {
+      return 'Intervals.icu non può esportare le serie di questa attività (es. importata da Strava).';
+    }
     return `Intervals.icu non ha risposto correttamente (HTTP ${err.status}).`;
   }
   return 'Non ho raggiunto Intervals.icu, oppure la risposta non era leggibile.';
@@ -255,9 +258,13 @@ export async function getActivityStreams(
 
   let data: unknown;
   try {
-    data = await request<unknown>(`/activity/${activityId}/streams?${params.toString()}`, apiKey);
+    data = await request<unknown>(`/activity/${encodeURIComponent(activityId)}/streams?${params.toString()}`, apiKey);
   } catch (err) {
-    return { status: 'failed', reason: describeStreamsError(err) };
+    return {
+      status: 'failed',
+      reason: describeStreamsError(err),
+      statusCode: err instanceof IntervalsApiError ? err.status : undefined,
+    };
   }
 
   if (!Array.isArray(data)) {
