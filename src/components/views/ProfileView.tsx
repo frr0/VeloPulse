@@ -275,6 +275,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <span className="text-[11px] text-slate-500 block mt-3">
           {t('Veloberg • Unified Smart Cycling & Intervals Platform')}
         </span>
+        <span className="text-[11px] text-slate-500 block mt-1 font-mono">
+          {t('Version')} {__APP_VERSION__}
+        </span>
         <div className="flex items-center justify-center gap-4 mt-3 text-[11px] text-slate-500">
           <a
             href="/privacy.html"
