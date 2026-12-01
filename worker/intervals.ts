@@ -46,6 +46,11 @@ export function resetIntervalsKeyCache(): void {
   keyCache.clear();
 }
 
+/** Evicts a single user's cached Intervals.icu key (disconnect / account deletion). */
+export function evictIntervalsKey(userId: string): void {
+  keyCache.delete(userId);
+}
+
 function getCachedKey(userId: string): string | null {
   const entry = keyCache.get(userId);
   if (!entry) return null;

@@ -14,6 +14,7 @@
  */
 import type { ConfiguredEnv, Env, R2Bucket } from './env';
 import { API_SECURITY_HEADERS, bearerToken, json, readBodyWithLimit, tooManyRequests, withinLimit } from './http';
+import { evictIntervalsKey } from './intervals';
 import { isExternalId, isStreamProvider, providerPrefix, streamKey, userPrefix } from './streamKeys';
 import { SupabaseAdmin } from './supabase';
 
@@ -184,6 +185,7 @@ export async function handleDeleteStreams(request: Request, env: Env): Promise<R
   if (!(await withinLimit(env.API_LIMITER, `streams-del:${session.userId}`))) return tooManyRequests();
   const provider = new URL(request.url).searchParams.get('provider');
   if (!isStreamProvider(provider)) return json({ error: 'Invalid provider.' }, 400);
+  if (provider === 'intervals') evictIntervalsKey(session.userId);
   const deleted = await deletePrefix(session.bucket, providerPrefix(session.userId, provider));
   return json({ deleted });
 }

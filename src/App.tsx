@@ -13,6 +13,7 @@ import {
   UserSettings,
 } from './types';
 import { convertCalendarEventToWorkout } from './utils/workoutConverter';
+import { findLibraryWorkout, workoutToZwo } from './services/workout/library';
 import { getDefaultHrZones } from './utils/zones';
 import { sportSettingsToHrZones } from './services/intervals/api';
 import { isAndroid } from './utils/platform';
@@ -218,17 +219,12 @@ function MainApp() {
 
   const handleRideCalendarWorkout = async (event: CalendarEvent) => {
     // A library workout rides its real structure; anything else is shaped from its name and length.
-    if (event.workout_id) {
-      const [{ findLibraryWorkout, workoutToZwo }, { parseZwoWorkout }] = await Promise.all([
-        import('./services/workout/library'),
-        import('./services/workout/zwoParser'),
-      ]);
-      const fromLibrary = findLibraryWorkout(event.workout_id);
-      if (fromLibrary) {
-        setActiveWorkoutFromCalendar(parseZwoWorkout(workoutToZwo(fromLibrary), settings.ftp));
-        setCurrentTab('ride');
-        return;
-      }
+    const fromLibrary = findLibraryWorkout(event.workout_id);
+    if (fromLibrary) {
+      const { parseZwoWorkout } = await import('./services/workout/zwoParser');
+      setActiveWorkoutFromCalendar(parseZwoWorkout(workoutToZwo(fromLibrary), settings.ftp));
+      setCurrentTab('ride');
+      return;
     }
     setActiveWorkoutFromCalendar(convertCalendarEventToWorkout(event, settings.ftp));
     setCurrentTab('ride');

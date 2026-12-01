@@ -9,6 +9,7 @@
  */
 import { isConfigured, type ConfiguredEnv, type Env } from './env';
 import { bearerToken, json, tooManyRequests, withinLimit } from './http';
+import { evictIntervalsKey } from './intervals';
 import { deauthorize, ensureAccessToken } from './strava/api';
 import { deleteUserStreams } from './streams';
 import { SupabaseAdmin } from './supabase';
@@ -40,6 +41,7 @@ export async function handleDeleteAccount(request: Request, env: Env): Promise<R
   }
 
   // Streams first: if R2 fails the account stays and the user can try again.
+  evictIntervalsKey(userId);
   await deleteUserStreams(env, userId);
   await db.deleteUser(userId);
   // Catches an upload that arrived while the account was being deleted.

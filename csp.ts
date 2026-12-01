@@ -15,8 +15,11 @@
 /** Where the phone apps reach the Worker API when no VITE_API_BASE_URL is set. */
 export const DEFAULT_API_ORIGIN = 'https://app.veloberg.cc';
 
+/** Supabase project host pinned in CSP so XSS cannot exfiltrate to arbitrary *.supabase.co projects. */
+export const SUPABASE_HOST = 'jennvtqwsulskgjofsry.supabase.co';
+
 export function contentSecurityPolicy(target: 'header' | 'meta', apiOrigin = DEFAULT_API_ORIGIN): string {
-  const connect = ["'self'", 'https://*.supabase.co', 'wss://*.supabase.co', 'https://intervals.icu'];
+  const connect = ["'self'", `https://${SUPABASE_HOST}`, `wss://${SUPABASE_HOST}`];
   // The web app calls its own origin; the phone apps call the Worker by URL.
   if (target === 'meta') connect.push(apiOrigin);
   const directives = [
