@@ -8,13 +8,26 @@
  * use only the "YYYY-MM-DDTHH:mm:ss" digits and ignore any suffix.
  */
 
-const WALL_CLOCK = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/;
+const WALL_CLOCK = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/;
 
 /** Milliseconds of the wall-clock part of a start time (suffix ignored). NaN if unparsable. */
 export function wallClockMs(value: string | undefined | null): number {
   const m = value ? WALL_CLOCK.exec(value) : null;
   if (!m) return Number.NaN;
-  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0));
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0));
+}
+
+/**
+ * Parses a wall-clock local timestamp into a Date whose local getters
+ * (`getHours()`, `getDate()`, `Intl.DateTimeFormat`) match the literal digits,
+ * ignoring any trailing `Z` or `+00:00` suffix added by Strava or Supabase.
+ */
+export function wallClockDate(value: string | undefined | null): Date {
+  const m = value ? WALL_CLOCK.exec(value) : null;
+  if (m) {
+    return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0));
+  }
+  return new Date(value ?? '');
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

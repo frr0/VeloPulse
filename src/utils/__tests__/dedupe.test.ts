@@ -70,4 +70,21 @@ describe('dedupeActivities', () => {
     ]);
     expect(result.map((a) => a.id)).toEqual(['new', 'old']);
   });
+
+  it('keeps distinct short rides a few minutes apart and replaces generic Intervals Activity names', () => {
+    const result = dedupeActivities([
+      ride({ id: 's1', source: 'strava', name: 'Dolomites Valley', start_date_local: '2026-12-01 16:53:52+00', moving_time: 23, elapsed_time: 23 }),
+      ride({ id: 's2', source: 'strava', name: 'Dolomites Valley', start_date_local: '2026-12-01 16:56:54+00', moving_time: 6, elapsed_time: 6 }),
+      ride({ id: 'i2', source: 'intervals', name: 'Intervals Activity', start_date_local: '2026-12-01 16:56:54+00', moving_time: undefined }),
+      ride({ id: 's3', source: 'strava', name: 'Dolomites Valley', start_date_local: '2026-12-01 16:57:48+00', moving_time: 115, elapsed_time: 115 }),
+      ride({ id: 's4', source: 'strava', name: 'Dolomites Valley', start_date_local: '2026-12-01 17:08:43+00', moving_time: 2, elapsed_time: 2 }),
+      ride({ id: 's5', source: 'strava', name: 'New York (Central Park)', start_date_local: '2026-12-01 17:12:36+00', moving_time: 5, elapsed_time: 5 }),
+      ride({ id: 'i5', source: 'intervals', name: 'Intervals Activity', start_date_local: '2026-12-01 17:12:36+00', moving_time: undefined }),
+      ride({ id: 's6', source: 'strava', name: 'New York (Central Park)', start_date_local: '2026-12-01 17:18:23+00', moving_time: 85, elapsed_time: 85 }),
+      ride({ id: 'i6', source: 'intervals', name: 'New York (Central Park)', start_date_local: '2026-12-01 17:18:23+00', moving_time: 38, elapsed_time: 85 }),
+    ]);
+
+    expect(result).toHaveLength(6);
+    expect(result.every((a) => a.name !== 'Intervals Activity')).toBe(true);
+  });
 });

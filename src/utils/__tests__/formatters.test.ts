@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { setLang } from '../../i18n';
 import {
   computeRecoveryScore,
+  formatDateRelative,
   formatDistance,
   formatDuration,
   getFormStatus,
@@ -52,5 +53,17 @@ describe('formatters', () => {
     });
     expect(score).not.toBeNull();
     expect(score!).toBeGreaterThanOrEqual(80);
+  });
+
+  it('formats wall-clock start_date_local without shifting by timezone offset', () => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const withPlusZero = formatDateRelative(`${today} 17:18:23+00`);
+    const withZ = formatDateRelative(`${today}T17:18:23Z`);
+    const bare = formatDateRelative(`${today}T17:18:23`);
+    expect(withPlusZero).toBe(bare);
+    expect(withZ).toBe(bare);
+    expect(withPlusZero).toMatch(/05:18|17:18/);
   });
 });
