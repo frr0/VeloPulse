@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertCircle } from 'lucide-react';
+import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertCircle, ArrowUpRight } from 'lucide-react';
 import { SessionSummary } from '../types';
 import { uploadActivityFitToIntervals } from '../services/intervals/api';
 import { uploadActivityFitToStrava } from '../services/supabase/database';
@@ -20,6 +20,7 @@ interface SessionSummaryModalProps {
   onClose: () => void;
   summary: SessionSummary | null;
   workoutTitle?: string;
+  onViewActivity?: () => void;
 }
 
 export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
@@ -27,6 +28,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   onClose,
   summary,
   workoutTitle,
+  onViewActivity,
 }) => {
   const { credentials, activities, providerConnections, connectStrava, refreshData } = useApp();
   const canUploadIntervals = Boolean(credentials && !credentials.isDemo && credentials.apiKey);
@@ -564,6 +566,16 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
               <Download className="w-4 h-4 stroke-[2.5]" />
               {t('DOWNLOAD .FIT')}
             </button>
+
+            {onViewActivity && (
+              <button
+                onClick={onViewActivity}
+                className="w-full sm:w-auto py-3 px-5 rounded-2xl bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 border border-[#00E5A3]/40 text-[#00E5A3] font-bold text-sm transition-colors flex items-center justify-center gap-1.5"
+              >
+                <span>{t('View Activity')}</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            )}
 
             <button
               onClick={onClose}

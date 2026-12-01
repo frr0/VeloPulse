@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { X, Bluetooth, Zap, Activity, Heart, RefreshCw, CheckCircle2, AlertTriangle, PlayCircle } from 'lucide-react';
+import { X, Bluetooth, Zap, Activity, Heart, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { BluetoothDevicesState } from '../types';
 
 import { t } from '../i18n';
@@ -14,7 +14,7 @@ interface BluetoothModalProps {
   onDisconnectCadence: () => void;
   onConnectHeartRate: () => Promise<void>;
   onDisconnectHeartRate: () => void;
-  onToggleSimulation: () => void;
+  onToggleSimulation?: () => void;
 }
 
 export const BluetoothModal: React.FC<BluetoothModalProps> = ({
@@ -27,7 +27,6 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
   onDisconnectCadence,
   onConnectHeartRate,
   onDisconnectHeartRate,
-  onToggleSimulation,
 }) => {
   const [loadingDevice, setLoadingDevice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -84,7 +83,7 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
             <div>
               <strong>{t('Web Bluetooth not supported in this browser.')}</strong>
               <p className="mt-0.5 text-amber-200/80">
-                {t('Please open this webapp in Google Chrome, Microsoft Edge, Brave, or Chromium. You can also use the built-in')} <strong>{t('Simulation Mode')}</strong> {t('below for instant testing!')}
+                {t('Please open this webapp in Google Chrome, Microsoft Edge, Brave, or Chromium.')}
               </p>
             </div>
           </div>
@@ -223,37 +222,6 @@ export const BluetoothModal: React.FC<BluetoothModalProps> = ({
               )}
             </div>
           </div>
-        </div>
-
-        {/* Demo Simulator Toggle */}
-        <div className="pt-4 border-t border-[#383941] flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-white">
-                {t('Demo & Simulation Mode')}
-              </span>
-              {devicesState.isSimulated && (
-                <span className="text-[10px] font-bold bg-[#A8C7FA]/20 text-[#A8C7FA] px-2.5 py-0.5 rounded-full border border-[#A8C7FA]/30">
-                  {t('ACTIVE')}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-[#9E9EA7] mt-0.5">
-              {t('Simulates realistic trainer power, cadence, and heart rate for testing')}
-            </p>
-          </div>
-
-          <button
-            onClick={onToggleSimulation}
-            className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 transition-all ${
-              devicesState.isSimulated
-                ? 'bg-rose-900/60 text-rose-300 border border-rose-700/50 hover:bg-rose-800/80'
-                : 'bg-[#2F3037] text-white border border-[#383941] hover:bg-[#3E4049]'
-            }`}
-          >
-            <PlayCircle className="w-4 h-4" />
-            {devicesState.isSimulated ? t('Stop Simulator') : t('Start Simulator')}
-          </button>
         </div>
       </div>
     </div>
