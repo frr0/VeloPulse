@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
+import { fakeJwt } from './fakeJwt';
 import type { ConfiguredEnv } from '../env';
 import { decryptToken, encryptToken } from '../crypto';
-import { proxiedPath } from '../intervals';
+import { proxiedPath, resetIntervalsKeyCache } from '../intervals';
 
 const TOKEN_KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));
 // Built, not written out: a literal would look like a leaked secret to the secret scanner.
@@ -31,7 +32,7 @@ function stub(opts: { stored?: string | null; keyValid?: boolean } = {}): Stub {
     const auth = new Headers(init?.headers).get('Authorization');
     calls.push({ method, url, auth, body: typeof init?.body === 'string' ? init.body : undefined });
     if (url === 'https://db.example/auth/v1/user') {
-      return auth === 'Bearer jwt-alice' ? Response.json({ id: 'alice' }) : new Response(null, { status: 401 });
+      return auth === `Bearer ${fakeJwt('jwt-alice')}` ? Response.json({ id: 'alice' }) : new Response(null, { status: 401 });
     }
     if (url.startsWith('https://db.example/rest/v1/provider_connections') && method === 'GET') {
       return Response.json(opts.stored === undefined ? [] : [{ api_key: opts.stored, status: 'connected' }]);
@@ -51,13 +52,16 @@ const call = (method: string, path: string, init: RequestInit = {}, extraEnv: Pa
     new Request(`https://app.example${path}`, {
       method,
       ...init,
-      headers: { Authorization: 'Bearer jwt-alice', ...(init.headers as Record<string, string>) },
+      headers: { Authorization: `Bearer ${fakeJwt('jwt-alice')}`, ...(init.headers as Record<string, string>) },
     }),
     { ...env, ...extraEnv },
     { waitUntil: () => undefined }
   );
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  resetIntervalsKeyCache();
+  vi.unstubAllGlobals();
+});
 
 describe('proxiedPath', () => {
   it('allows the read endpoints the app uses', () => {
@@ -123,7 +127,7 @@ describe('POST /api/intervals/connect', () => {
     stub();
     const res = await call('POST', '/api/intervals/connect', {
       body: JSON.stringify({ apiKey: KEY }),
-      headers: { Authorization: 'Bearer jwt-mallory' },
+      headers: { Authorization: `Bearer ${fakeJwt('jwt-mallory')}` },
     });
     expect(res.status).toBe(401);
   });

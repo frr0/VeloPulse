@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
+import { fakeJwt } from './fakeJwt';
 import type { ConfiguredEnv } from '../env';
 import { decryptToken, encryptToken } from '../crypto';
 import { handleWebhookValidation, processWebhookEvent } from '../strava/handlers';
@@ -16,6 +17,7 @@ const env: ConfiguredEnv = {
   STRAVA_STATE_SECRET: SECRET,
   STRAVA_TOKEN_KEY: TOKEN_KEY,
   STRAVA_WEBHOOK_VERIFY_TOKEN: 'verify-me',
+  STRAVA_WEBHOOK_SUBSCRIPTION_ID: '1',
   SUPABASE_URL: 'https://db.example',
   SUPABASE_SERVICE_ROLE_KEY: 'srk',
 };
@@ -228,7 +230,7 @@ describe('sync limits', () => {
   const ctx = { waitUntil: () => undefined };
   const sync = (extra: Partial<ConfiguredEnv> = {}) =>
     worker.fetch(
-      new Request('https://app.example/api/strava/sync', { method: 'POST', headers: { Authorization: 'Bearer jwt' } }),
+      new Request('https://app.example/api/strava/sync', { method: 'POST', headers: { Authorization: `Bearer ${fakeJwt('jwt')}` } }),
       { ...env, ...extra },
       ctx
     );
@@ -263,6 +265,34 @@ describe('webhook rate limit', () => {
     );
     expect(await res.json()).toEqual({ ignored: true });
     expect(calls).toHaveLength(0);
+  });
+
+  it('ignores every event when no subscription id is configured', async () => {
+    const calls = stubBackend({ activityOnStrava: true });
+    const res = await worker.fetch(
+      new Request('https://app.example/api/strava/webhook', { method: 'POST', body: JSON.stringify(event({})) }),
+      { ...env, STRAVA_WEBHOOK_SUBSCRIPTION_ID: undefined },
+      { waitUntil: () => undefined }
+    );
+    expect(await res.json()).toEqual({ ignored: true });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('is not held by the per-IP limit, since all events come from Strava', async () => {
+    stubBackend({ activityOnStrava: true });
+    const ipLimited = { ...env, IP_LIMITER: { limit: async () => ({ success: false }) } };
+    const webhook = await worker.fetch(
+      new Request('https://app.example/api/strava/webhook', { method: 'POST', body: JSON.stringify(event({})) }),
+      ipLimited,
+      { waitUntil: () => undefined }
+    );
+    expect(webhook.status).toBe(200);
+    const sync = await worker.fetch(
+      new Request('https://app.example/api/strava/sync', { method: 'POST' }),
+      ipLimited,
+      { waitUntil: () => undefined }
+    );
+    expect(sync.status).toBe(429);
   });
 });
 
@@ -314,7 +344,7 @@ describe('phone app OAuth', () => {
     worker.fetch(
       new Request('https://app.example/api/strava/exchange', {
         method: 'POST',
-        headers: { Authorization: 'Bearer jwt', 'Content-Type': 'application/json', Origin: 'https://localhost' },
+        headers: { Authorization: `Bearer ${fakeJwt('jwt')}`, 'Content-Type': 'application/json', Origin: 'https://localhost' },
         body: JSON.stringify(body),
       }),
       env,
@@ -326,7 +356,7 @@ describe('phone app OAuth', () => {
     const res = await worker.fetch(
       new Request('https://app.example/api/strava/authorize', {
         method: 'POST',
-        headers: { Authorization: 'Bearer jwt', 'Content-Type': 'application/json', Origin: 'https://localhost' },
+        headers: { Authorization: `Bearer ${fakeJwt('jwt')}`, 'Content-Type': 'application/json', Origin: 'https://localhost' },
         body: JSON.stringify({ app: true }),
       }),
       env,

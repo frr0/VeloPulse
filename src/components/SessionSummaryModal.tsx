@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import confetti from 'canvas-confetti';
 import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertCircle } from 'lucide-react';
 import { SessionSummary } from '../types';
-import { createFitFileInfo, downloadFitFile } from '../services/fit/fitGenerator';
 import { uploadActivityFitToIntervals } from '../services/intervals/api';
 import { findDuplicateActivity, scopedStorageKey } from '../services/localWorkouts';
 import { useApp } from '../context/AppContext';
@@ -71,6 +69,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     setUploadState('uploading');
     setUploadError(null);
     try {
+      const { createFitFileInfo } = await import('../services/fit/fitGenerator');
       const fileInfo = createFitFileInfo(summary);
       const worldLabel = WORLD_MAP_LABELS[summary.virtualWorld || 'valley'] || 'Virtual Ride';
       await uploadActivityFitToIntervals({
@@ -93,16 +92,18 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     if (isOpen) {
       setUploadState('idle');
       setUploadError(null);
-      try {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#38bdf8', '#4ade80', '#facc15', '#fb923c', '#c084fc'],
+      void import('canvas-confetti')
+        .then(({ default: confetti }) => {
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#38bdf8', '#4ade80', '#facc15', '#fb923c', '#c084fc'],
+          });
+        })
+        .catch(() => {
+          // Confetti fallback
         });
-      } catch {
-        // Confetti fallback
-      }
     }
   }, [isOpen, summary]);
 
@@ -140,7 +141,9 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   if (!isOpen || !summary) return null;
 
   const handleDownloadFit = () => {
-    downloadFitFile(summary);
+    void import('../services/fit/fitGenerator').then(({ downloadFitFile }) => {
+      downloadFitFile(summary);
+    });
   };
 
   const formatTime = (totalSeconds: number) => {

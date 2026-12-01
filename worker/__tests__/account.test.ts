@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
+import { fakeJwt } from './fakeJwt';
 import type { Env } from '../env';
 
 const env: Env = {
@@ -38,7 +39,7 @@ function stub(options: { strava?: boolean; deleteStatus?: number } = {}) {
   return calls;
 }
 
-const remove = (body: unknown, headers: Record<string, string> = { Authorization: 'Bearer jwt' }) =>
+const remove = (body: unknown, headers: Record<string, string> = { Authorization: `Bearer ${fakeJwt('jwt')}` }) =>
   worker.fetch(
     new Request('https://app.example/api/account/delete', { method: 'POST', headers, body: JSON.stringify(body) }),
     env,

@@ -188,8 +188,9 @@ Steps:
      -F callback_url=https://app.veloberg.cc/api/strava/webhook \
      -F verify_token=<the STRAVA_WEBHOOK_VERIFY_TOKEN value>
    ```
-   Strava answers `{"id": N}`; optionally store it with
-   `npx wrangler secret put STRAVA_WEBHOOK_SUBSCRIPTION_ID` so other events are ignored.
+   Strava answers `{"id": N}`; store it with
+   `npx wrangler secret put STRAVA_WEBHOOK_SUBSCRIPTION_ID`. It is required: without it
+   the Worker ignores every webhook event, since a forged one could not be told apart.
    After a domain change: delete the subscription (`DELETE /push_subscriptions/N`) and create it again.
 6. Local testing: put the same values in `.dev.vars` and run `npm run worker:dev`
    (the Vite dev server alone does not run `/api/*`).

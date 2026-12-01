@@ -5,7 +5,11 @@ export interface R2Bucket {
     value: ArrayBuffer,
     options?: { httpMetadata?: { contentType?: string; contentEncoding?: string } }
   ): Promise<unknown>;
-  get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentEncoding?: string } } | null>;
+  get(key: string): Promise<{
+    body: ReadableStream;
+    httpEtag?: string;
+    httpMetadata?: { contentEncoding?: string };
+  } | null>;
   delete(keys: string | string[]): Promise<void>;
   list(options: {
     prefix: string;
@@ -33,7 +37,7 @@ export interface Env {
   STRAVA_TOKEN_KEY?: string;
   /** Token chosen by you when creating the Strava webhook subscription. */
   STRAVA_WEBHOOK_VERIFY_TOKEN?: string;
-  /** Optional: id returned by Strava when the subscription was created. Events with another id are ignored. */
+  /** Id returned by Strava when the subscription was created. Required: without it every event is ignored. */
   STRAVA_WEBHOOK_SUBSCRIPTION_ID?: string;
   /** Rate limiting binding for webhook events (wrangler.toml `[[ratelimits]]`). */
   WEBHOOK_LIMITER?: RateLimiter;
@@ -41,6 +45,8 @@ export interface Env {
   API_LIMITER?: RateLimiter;
   /** Rate limiting binding for Intervals.icu calls through the Worker (wrangler.toml `[[ratelimits]]`). */
   INTERVALS_LIMITER?: RateLimiter;
+  /** Pre-auth per-IP rate limiting binding for all /api/* routes (wrangler.toml `[[ratelimits]]`). */
+  IP_LIMITER?: RateLimiter;
 
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;

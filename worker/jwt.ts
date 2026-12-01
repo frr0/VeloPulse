@@ -13,6 +13,9 @@
  *   null       the token is certainly invalid (bad signature, expired, wrong issuer...);
  *   undefined  it cannot be decided here (not ES256, unknown key, keys unreachable):
  *              the caller asks Supabase Auth instead.
+ *
+ * isPlausibleJwt() is the cheap structural check every caller runs before
+ * asking Supabase Auth, so a stream of garbage tokens costs no Auth request.
  */
 
 interface Jwk {
@@ -37,10 +40,12 @@ interface KeyCache {
 
 // Kept per Worker isolate, across requests.
 let cache: KeyCache | null = null;
+let inFlight: { url: string; promise: Promise<KeyCache | null> } | null = null;
 
 /** Forgets the cached keys (tests). */
 export function resetJwksCache(): void {
   cache = null;
+  inFlight = null;
 }
 
 function base64UrlToBytes(value: string): Uint8Array {
@@ -61,27 +66,55 @@ function decodeJson(part: string): Record<string, unknown> | null {
   }
 }
 
+/** Longest token accepted; Supabase session tokens are well under 2 KB. */
+const MAX_JWT_LENGTH = 8192;
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * True when the token has the shape of a live Supabase session token: three
+ * base64url parts, a JSON header naming an algorithm other than `none`, and a
+ * payload with a subject and an expiry still in the future. It says nothing
+ * about the signature; it only spares Supabase Auth tokens that cannot be valid.
+ */
+export function isPlausibleJwt(jwt: string, now = Date.now()): boolean {
+  if (!jwt || jwt.length > MAX_JWT_LENGTH) return false;
+  const parts = jwt.split('.');
+  if (parts.length !== 3 || !parts.every((part) => BASE64URL.test(part))) return false;
+  const header = decodeJson(parts[0]);
+  if (!header || typeof header.alg !== 'string' || header.alg.toLowerCase() === 'none') return false;
+  const claims = decodeJson(parts[1]);
+  if (!claims || typeof claims.sub !== 'string' || !claims.sub) return false;
+  return typeof claims.exp === 'number' && claims.exp > now / 1000;
+}
+
 async function fetchKeys(url: string, now: number): Promise<KeyCache | null> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const body = (await res.json()) as { keys?: Jwk[] };
-    const keys = new Map<string, CryptoKey>();
-    for (const jwk of body.keys ?? []) {
-      if (!jwk.kid || jwk.kty !== 'EC' || jwk.crv !== 'P-256' || !jwk.x || !jwk.y) continue;
-      const key = await crypto.subtle.importKey(
-        'jwk',
-        { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y },
-        { name: 'ECDSA', namedCurve: 'P-256' },
-        false,
-        ['verify']
-      );
-      keys.set(jwk.kid, key);
+  if (inFlight && inFlight.url === url) return inFlight.promise;
+  const promise: Promise<KeyCache | null> = (async () => {
+    try {
+      const res = await fetch(url, { cf: { cacheTtl: 600, cacheEverything: true } } as RequestInit);
+      if (!res.ok) return null;
+      const body = (await res.json()) as { keys?: Jwk[] };
+      const keys = new Map<string, CryptoKey>();
+      for (const jwk of body.keys ?? []) {
+        if (!jwk.kid || jwk.kty !== 'EC' || jwk.crv !== 'P-256' || !jwk.x || !jwk.y) continue;
+        const key = await crypto.subtle.importKey(
+          'jwk',
+          { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y },
+          { name: 'ECDSA', namedCurve: 'P-256' },
+          false,
+          ['verify']
+        );
+        keys.set(jwk.kid, key);
+      }
+      return { url, keys, fetchedAt: now };
+    } catch {
+      return null;
     }
-    return { url, keys, fetchedAt: now };
-  } catch {
-    return null;
-  }
+  })().finally(() => {
+    if (inFlight?.promise === promise) inFlight = null;
+  });
+  inFlight = { url, promise };
+  return promise;
 }
 
 async function keyFor(supabaseUrl: string, kid: string, now: number): Promise<CryptoKey | undefined> {
@@ -104,10 +137,11 @@ export async function verifySupabaseJwt(
   now = Date.now()
 ): Promise<string | null | undefined> {
   supabaseUrl = supabaseUrl.replace(/\/+$/, '');
+  // Malformed, unsigned or already expired: certainly invalid, whatever the algorithm.
+  if (!isPlausibleJwt(jwt, now)) return null;
   const parts = jwt.split('.');
-  if (parts.length !== 3) return undefined;
-  const header = decodeJson(parts[0]);
-  if (!header || header.alg !== 'ES256' || typeof header.kid !== 'string') return undefined;
+  const header = decodeJson(parts[0])!;
+  if (header.alg !== 'ES256' || typeof header.kid !== 'string') return undefined;
 
   const key = await keyFor(supabaseUrl, header.kid, now);
   if (!key) return undefined;

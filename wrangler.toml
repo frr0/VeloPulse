@@ -54,6 +54,15 @@ namespace_id = "1002"
   limit = 10
   period = 60
 
+# Pre-auth per-IP cap on all /api/* requests (per Cloudflare location).
+[[ratelimits]]
+name = "IP_LIMITER"
+namespace_id = "1004"
+
+  [ratelimits.simple]
+  limit = 600
+  period = 60
+
 [observability]
 enabled = true
 

@@ -13,7 +13,7 @@
  * the Workers Free plan. Apps without CompressionStream send plain JSON.
  */
 import type { ConfiguredEnv, Env, R2Bucket } from './env';
-import { bearerToken, json, tooManyRequests, withinLimit } from './http';
+import { API_SECURITY_HEADERS, bearerToken, json, readBodyWithLimit, tooManyRequests, withinLimit } from './http';
 import { isExternalId, isStreamProvider, providerPrefix, streamKey, userPrefix } from './streamKeys';
 import { SupabaseAdmin } from './supabase';
 
@@ -69,22 +69,20 @@ export async function handlePutStream(
   }
 
   const tooLarge = () => json({ error: 'Streams are too large.' }, 413);
-  if (Number(request.headers.get('Content-Length')) > MAX_STREAM_BYTES) return tooLarge();
-  const body = await request.arrayBuffer();
-  if (body.byteLength > MAX_STREAM_BYTES) return tooLarge();
+  const body = await readBodyWithLimit(request, MAX_STREAM_BYTES);
+  if (!body) return tooLarge();
 
   const format = bodyFormat(body);
   if (!format) return json({ error: 'Expected a list of activity streams.' }, 400);
 
-  // Streams exist only next to an activity row, so deleting the data finds them all.
-  if (!(await session.db.activityExists(session.userId, provider, externalId))) {
-    return json({ error: 'Activity not found.' }, 404);
-  }
-
   const key = streamKey(session.userId, provider, externalId);
-  // Uploads are rare (one per ride), so the usage is counted from R2 itself:
-  // always exact, nothing to keep in step. A replaced object does not count twice.
-  const used = await prefixBytes(session.bucket, userPrefix(session.userId), key);
+  // Run activity existence check and R2 quota count in parallel to save one network RTT.
+  const [exists, used] = await Promise.all([
+    session.db.activityExists(session.userId, provider, externalId),
+    prefixBytes(session.bucket, userPrefix(session.userId), key),
+  ]);
+  // Streams exist only next to an activity row, so deleting the data finds them all.
+  if (!exists) return json({ error: 'Activity not found.' }, 404);
   if (used + body.byteLength > USER_STREAM_QUOTA_BYTES) {
     return json({ error: 'Stream storage for this account is full.' }, 413);
   }
@@ -110,15 +108,31 @@ export async function handleGetStream(
   const object = await session.bucket.get(streamKey(session.userId, provider, externalId));
   if (!object) return json({ error: 'Not found' }, 404);
 
+  const etag = object.httpEtag;
+  const ifNoneMatch = request.headers.get('If-None-Match');
+  if (etag && ifNoneMatch && ifNoneMatch === etag) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        ETag: etag,
+        'Cache-Control': 'private, max-age=3600',
+        Vary: 'Authorization',
+        ...API_SECURITY_HEADERS,
+      },
+    });
+  }
+
   // `encodeBody: 'manual'`: an object already gzipped must not be compressed again.
   const gzipped = object.httpMetadata?.contentEncoding === 'gzip';
   return new Response(object.body, {
     headers: {
       'Content-Type': 'application/json',
       ...(gzipped ? { 'Content-Encoding': 'gzip' } : {}),
-      'Cache-Control': 'private, max-age=31536000, immutable',
+      ...(etag ? { ETag: etag } : {}),
+      'Cache-Control': 'private, max-age=3600',
       // The browser cache must not hand one account's streams to another.
       Vary: 'Authorization',
+      ...API_SECURITY_HEADERS,
     },
     encodeBody: gzipped ? 'manual' : 'automatic',
   } as ResponseInit);
@@ -167,6 +181,7 @@ export async function deleteStravaStreams(env: Env, userId: string, externalIds?
 export async function handleDeleteStreams(request: Request, env: Env): Promise<Response> {
   const session = await openSession(request, env, 'write');
   if (session instanceof Response) return session;
+  if (!(await withinLimit(env.API_LIMITER, `streams-del:${session.userId}`))) return tooManyRequests();
   const provider = new URL(request.url).searchParams.get('provider');
   if (!isStreamProvider(provider)) return json({ error: 'Invalid provider.' }, 400);
   const deleted = await deletePrefix(session.bucket, providerPrefix(session.userId, provider));

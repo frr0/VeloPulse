@@ -174,6 +174,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <img
                       src={athlete.profile_medium}
                       alt={displayName}
+                      referrerPolicy="no-referrer"
+                      decoding="async"
                       className="w-8 h-8 rounded-full border border-[#00E5A3] object-cover"
                     />
                   ) : (

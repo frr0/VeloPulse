@@ -96,19 +96,24 @@ async function removeStravaActivities(
 }
 
 /**
- * Stores the weight and FTP Strava shares, when the athlete granted the
+ * Fetches the weight and FTP Strava shares, when the athlete granted the
  * profile scope. Best effort: a failure here must not stop the sync, except
  * a revoked access, which the caller handles.
  */
-async function saveStravaProfile(db: SupabaseAdmin, userId: string, token: string, scope: string | null | undefined) {
-  if (!scope || !scope.split(',').includes('profile:read_all')) return;
+async function fetchStravaProfile(token: string, scope: string | null | undefined) {
+  if (!scope || !scope.split(',').includes('profile:read_all')) return null;
   try {
-    const profile = await getAthleteProfile(token);
-    if (profile) await db.patchStravaConnection(userId, { athlete_profile: profile });
+    return (await getAthleteProfile(token)) ?? null;
   } catch (err) {
     if (err instanceof StravaAuthRevokedError) throw err;
     console.warn('Strava profile not saved', err);
+    return null;
   }
+}
+
+async function saveStravaProfile(db: SupabaseAdmin, userId: string, token: string, scope: string | null | undefined) {
+  const profile = await fetchStravaProfile(token, scope);
+  if (profile) await db.patchStravaConnection(userId, { athlete_profile: profile });
 }
 
 // --- OAuth ---------------------------------------------------------------------
@@ -128,6 +133,7 @@ export async function handleAuthorize(request: Request, env: Env): Promise<Respo
   const db = new SupabaseAdmin(env);
   const auth = await requireUser(request, db);
   if ('response' in auth) return auth.response;
+  if (!(await withinLimit(env.API_LIMITER, `strava-auth:${auth.userId}`))) return tooManyRequests();
 
   const fromApp = (await readJsonBody(request)).app === true;
   const origin = new URL(request.url).origin;
@@ -260,6 +266,7 @@ export async function handleExchange(request: Request, env: Env): Promise<Respon
   const db = new SupabaseAdmin(env);
   const auth = await requireUser(request, db);
   if ('response' in auth) return auth.response;
+  if (!(await withinLimit(env.API_LIMITER, `strava-exchange:${auth.userId}`))) return tooManyRequests();
 
   const body = await readJsonBody(request);
   const str = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '');
@@ -351,16 +358,18 @@ async function syncUser(
     }
   }
 
-  await db.upsertActivities(fetched.map((a) => mapActivityRow(conn.user_id, a)));
-  await saveStravaProfile(db, conn.user_id, token, conn.scope);
+  const since = complete ? new Date((afterEpoch + 86400) * 1000).toISOString() : null;
+  const [, profile, stored] = await Promise.all([
+    db.upsertActivities(fetched.map((a) => mapActivityRow(conn.user_id, a))),
+    fetchStravaProfile(token, conn.scope),
+    since ? db.listStravaActivityIdsSince(conn.user_id, since) : Promise.resolve<string[] | null>(null),
+  ]);
 
   // Reconciliation (Policy 6.3): rows in the window that Strava no longer
   // returns were deleted (or made invisible) on Strava. Only safe when the
   // whole window was read. One day of margin avoids time zone edge cases.
   let removed = 0;
-  if (complete) {
-    const since = new Date((afterEpoch + 86400) * 1000).toISOString();
-    const stored = await db.listStravaActivityIdsSince(conn.user_id, since);
+  if (stored) {
     const live = new Set(fetched.map((a) => String(a.id)));
     removed = await removeStravaActivities(
       env,
@@ -374,6 +383,7 @@ async function syncUser(
     status: 'connected',
     last_synced_at: new Date().toISOString(),
     last_error: null,
+    ...(profile ? { athlete_profile: profile } : {}),
   });
   return { synced: fetched.length, removed };
 }
@@ -385,6 +395,7 @@ export async function handleDisconnect(request: Request, env: Env): Promise<Resp
   const db = new SupabaseAdmin(env);
   const auth = await requireUser(request, db);
   if ('response' in auth) return auth.response;
+  if (!(await withinLimit(env.API_LIMITER, `strava-disconnect:${auth.userId}`))) return tooManyRequests();
 
   const conn = await db.getStravaConnection(auth.userId);
   if (conn) {
@@ -461,8 +472,9 @@ export async function handleWebhookEvent(
 
   if (!isWebhookEvent(event)) return json({ error: 'Invalid event' }, 400);
 
+  // Without the subscription id configured, no event can be told apart from a forged one.
   if (
-    env.STRAVA_WEBHOOK_SUBSCRIPTION_ID &&
+    !env.STRAVA_WEBHOOK_SUBSCRIPTION_ID ||
     String(event.subscription_id) !== env.STRAVA_WEBHOOK_SUBSCRIPTION_ID
   ) {
     return json({ ignored: true });
@@ -476,7 +488,9 @@ export async function handleWebhookEvent(
   }
 
   // Strava wants a 200 within 2 seconds; the work continues in the background.
-  ctx.waitUntil(processWebhookEvent(env, event).catch(() => undefined));
+  ctx.waitUntil(
+    processWebhookEvent(env, event).catch((err) => console.error('Strava webhook processing failed', err))
+  );
   return json({ received: true });
 }
 

@@ -27,11 +27,20 @@ export interface StreamCacheStore {
 
 const DB_NAME = 'veloberg-stream-cache';
 const STORE_NAME = 'streams';
+const SAVED_AT_INDEX = 'by_savedAt';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
+    const request = indexedDB.open(DB_NAME, 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      const store = db.objectStoreNames.contains(STORE_NAME)
+        ? request.transaction!.objectStore(STORE_NAME)
+        : db.createObjectStore(STORE_NAME);
+      if (!store.indexNames.contains(SAVED_AT_INDEX)) {
+        store.createIndex(SAVED_AT_INDEX, 'savedAt', { unique: false });
+      }
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -55,13 +64,38 @@ function idbRequest<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) =>
   );
 }
 
+/** Reads only (primaryKey, savedAt) via key cursor so multi-MB stream arrays are never deserialized. */
+function idbKeysAndTimes(): Promise<Array<{ key: string; savedAt: number }>> {
+  return openDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const entries: Array<{ key: string; savedAt: number }> = [];
+        const req = store.index(SAVED_AT_INDEX).openKeyCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (cursor) {
+            entries.push({ key: String(cursor.primaryKey), savedAt: Number(cursor.key) || 0 });
+            cursor.continue();
+          }
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve(entries);
+        };
+        tx.onerror = tx.onabort = () => {
+          db.close();
+          reject(tx.error ?? req.error);
+        };
+      })
+  );
+}
+
 const indexedDbStore: StreamCacheStore = {
   get: (key) => idbRequest('readonly', (store) => store.get(key)),
   set: (key, entry) => idbRequest('readwrite', (store) => store.put(entry, key)),
-  getAllKeysAndTimes: () =>
-    idbRequest<StreamCacheEntry[]>('readonly', (store) => store.getAll()).then((entries) =>
-      (entries || []).map((e) => ({ key: e.key, savedAt: e.savedAt }))
-    ),
+  getAllKeysAndTimes: idbKeysAndTimes,
   delete: (key) => idbRequest('readwrite', (store) => store.delete(key)),
   clear: () => idbRequest('readwrite', (store) => store.clear()),
 };

@@ -11,7 +11,7 @@
  */
 import { decryptToken, encryptToken, isEncrypted } from './crypto';
 import type { ConfiguredEnv } from './env';
-import { verifySupabaseJwt } from './jwt';
+import { isPlausibleJwt, verifySupabaseJwt } from './jwt';
 
 export interface StravaConnection {
   user_id: string;
@@ -98,6 +98,8 @@ export class SupabaseAdmin {
 
   /** Verifies a Supabase session JWT with Supabase Auth and returns the user id, or null. */
   async userIdFromJwt(jwt: string): Promise<string | null> {
+    // A token that cannot be valid is refused here, without a request to Supabase Auth.
+    if (!isPlausibleJwt(jwt)) return null;
     const res = await fetch(`${this.env.SUPABASE_URL}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${jwt}`, apikey: this.env.SUPABASE_SERVICE_ROLE_KEY },
     });

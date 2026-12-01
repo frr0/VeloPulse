@@ -6,8 +6,16 @@ import { DEFAULT_API_ORIGIN, contentSecurityPolicy } from './csp';
  * Adds the Content Security Policy as a <meta> tag to the built index.html (see
  * csp.ts). Build only: the dev server needs an inline script for hot reload.
  */
-function cspMeta(apiBaseUrl: string | undefined): Plugin {
+function cspMeta(apiBaseUrl: string | undefined, supabaseUrl: string | undefined): Plugin {
   const apiOrigin = apiBaseUrl ? new URL(apiBaseUrl).origin : DEFAULT_API_ORIGIN;
+  let supabaseOrigin: string | null = null;
+  if (supabaseUrl) {
+    try {
+      supabaseOrigin = new URL(supabaseUrl).origin;
+    } catch {
+      supabaseOrigin = null;
+    }
+  }
   return {
     name: 'veloberg-csp-meta',
     apply: 'build',
@@ -17,6 +25,15 @@ function cspMeta(apiBaseUrl: string | undefined): Plugin {
         attrs: { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy('meta', apiOrigin) },
         injectTo: 'head-prepend',
       },
+      ...(supabaseOrigin
+        ? [
+            {
+              tag: 'link',
+              attrs: { rel: 'preconnect', href: supabaseOrigin, crossorigin: '' },
+              injectTo: 'head' as const,
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -56,11 +73,13 @@ function packageOf(id: string): string | undefined {
   return last.split('/')[0];
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  return {
   // Relative asset paths: required by the Capacitor (Android/iOS) build, which
   // bundles dist/ into the app, and safe for the web build.
   base: './',
-  plugins: [react(), cspMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL || undefined)],
+  plugins: [react(), cspMeta(env.VITE_API_BASE_URL || undefined, env.VITE_SUPABASE_URL || undefined)],
   build: {
     // three.js (about 550 kB) is one indivisible chunk, fetched only when the 3D
     // road scene opens; every chunk loaded at startup is far below this.
@@ -99,8 +118,9 @@ export default defineConfig(({ mode }) => ({
       '/api/v1': {
         target: 'https://intervals.icu',
         changeOrigin: true,
-        secure: false,
+        secure: true,
       },
     },
   },
-}));
+};
+});

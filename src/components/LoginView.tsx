@@ -176,9 +176,12 @@ export const LoginView: React.FC = () => {
         </div>
         <div className="relative flex-1 min-h-[120px] mt-10 overflow-hidden">
           <img
-            src="/login-preview.jpg"
+            src="./login-preview.jpg"
             alt=""
+            width={2160}
+            height={1350}
             loading="lazy"
+            decoding="async"
             className="absolute left-0 top-0 w-[115%] max-w-none rounded-tl-xl border-l border-t border-white/10"
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#090a0e] to-transparent" />
