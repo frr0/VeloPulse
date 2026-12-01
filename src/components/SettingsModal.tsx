@@ -4,6 +4,7 @@ import { UserSettings, HrZoneCustom } from '../types';
 import { useApp } from '../context/AppContext';
 import { getAthleteSportSettings, sportSettingsToHrZones } from '../services/intervals/api';
 import { getDefaultHrZones } from '../utils/zones';
+import { NumberInput } from './NumberInput';
 
 import { t } from '../i18n';
 interface SettingsModalProps {
@@ -89,13 +90,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleUpdateZone = (index: number, field: 'name' | 'minBpm' | 'maxBpm', val: string | number) => {
-    const list = [...(formData.hrZones || [])];
-    if (!list[index]) return;
-    list[index] = {
-      ...list[index],
-      [field]: val,
-    };
-    setFormData({ ...formData, hrZones: list });
+    setFormData((prev) => {
+      const list = [...(prev.hrZones || [])];
+      if (!list[index]) return prev;
+      list[index] = { ...list[index], [field]: val };
+      return { ...prev, hrZones: list };
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -138,12 +138,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {t('Functional Threshold Power (FTP)')}
             </label>
             <div className="flex items-center gap-3">
-              <input
-                type="number"
-                min="50"
-                max="600"
+              <NumberInput
+                integer
+                min={50}
+                max={600}
                 value={formData.ftp}
-                onChange={(e) => setFormData({ ...formData, ftp: Math.max(50, parseInt(e.target.value) || 200) })}
+                onChange={(ftp) => setFormData((prev) => ({ ...prev, ftp }))}
                 className="w-full bg-[#131316] border border-[#383941] rounded-2xl px-4 py-2.5 text-white font-mono text-lg font-bold focus:outline-none focus:border-[#A8C7FA]"
               />
               <span className="text-[#9E9EA7] font-bold text-sm">{t('Watts')}</span>
@@ -215,24 +215,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
                     <div className="flex items-center gap-1 bg-[#131316] px-2 py-0.5 rounded-xl border border-[#383941]">
                       <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">{t('Min')}</span>
-                      <input
-                        type="number"
-                        min="30"
-                        max="240"
+                      <NumberInput
+                        integer
+                        min={30}
+                        max={240}
                         value={z.minBpm}
-                        onChange={(e) => handleUpdateZone(idx, 'minBpm', parseInt(e.target.value) || 0)}
+                        onChange={(v) => handleUpdateZone(idx, 'minBpm', v)}
                         className="w-11 bg-transparent text-xs text-center text-white font-mono font-bold focus:outline-none"
                       />
                     </div>
                     <span className="text-[#9E9EA7] text-xs font-bold">-</span>
                     <div className="flex items-center gap-1 bg-[#131316] px-2 py-0.5 rounded-xl border border-[#383941]">
                       <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">{t('Max')}</span>
-                      <input
-                        type="number"
-                        min="30"
-                        max="240"
+                      <NumberInput
+                        integer
+                        min={30}
+                        max={240}
                         value={z.maxBpm}
-                        onChange={(e) => handleUpdateZone(idx, 'maxBpm', parseInt(e.target.value) || 0)}
+                        onChange={(v) => handleUpdateZone(idx, 'maxBpm', v)}
                         className="w-11 bg-transparent text-xs text-center text-white font-mono font-bold focus:outline-none"
                       />
                     </div>
@@ -253,12 +253,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {t('Rider Weight')}
               </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="30"
-                  max="200"
+                <NumberInput
+                  min={30}
+                  max={200}
                   value={formData.riderWeightKg}
-                  onChange={(e) => setFormData({ ...formData, riderWeightKg: parseFloat(e.target.value) || 75 })}
+                  onChange={(riderWeightKg) => setFormData((prev) => ({ ...prev, riderWeightKg }))}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
                 <span className="text-[#9E9EA7] font-bold text-xs">{t('kg')}</span>
@@ -270,12 +269,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {t('Bike + Gear')}
               </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="3"
-                  max="35"
+                <NumberInput
+                  min={3}
+                  max={35}
                   value={formData.bikeWeightKg}
-                  onChange={(e) => setFormData({ ...formData, bikeWeightKg: parseFloat(e.target.value) || 9 })}
+                  onChange={(bikeWeightKg) => setFormData((prev) => ({ ...prev, bikeWeightKg }))}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
                 <span className="text-[#9E9EA7] font-bold text-xs">{t('kg')}</span>
@@ -290,12 +288,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {t('Max Heart Rate')}
               </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="100"
-                  max="230"
+                <NumberInput
+                  integer
+                  min={100}
+                  max={230}
                   value={formData.maxHeartRate}
-                  onChange={(e) => setFormData({ ...formData, maxHeartRate: parseInt(e.target.value) || 190 })}
+                  onChange={(maxHeartRate) => setFormData((prev) => ({ ...prev, maxHeartRate }))}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
                 <span className="text-[#9E9EA7] font-bold text-xs">{t('BPM')}</span>
@@ -307,12 +305,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {t('Resting Heart Rate')}
               </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="30"
-                  max="100"
+                <NumberInput
+                  integer
+                  min={30}
+                  max={100}
                   value={formData.restingHeartRate}
-                  onChange={(e) => setFormData({ ...formData, restingHeartRate: parseInt(e.target.value) || 55 })}
+                  onChange={(restingHeartRate) => setFormData((prev) => ({ ...prev, restingHeartRate }))}
                   className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
                 />
                 <span className="text-[#9E9EA7] font-bold text-xs">{t('BPM')}</span>

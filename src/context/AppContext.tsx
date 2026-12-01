@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { clearPersonalSettings } from '../utils/userSettings';
 import { addPlanned, loadDevicePlanned, PlannedDraft, PlannedStore, removePlanned } from '../services/plannedWorkouts';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -345,6 +346,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           hydratedUserRef.current = null;
           void clearCachedBundles();
           void clearCachedStreams();
+          clearPersonalSettings();
           setLocalDataOwner(null);
           setAuthUser(null);
           setProviderConnections([]);
@@ -749,6 +751,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     hydratedUserRef.current = null;
     void clearCachedBundles();
     void clearCachedStreams();
+    // FTP, weight and heart rate of this athlete do not stay on the device.
+    clearPersonalSettings();
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);

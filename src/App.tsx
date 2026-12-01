@@ -15,6 +15,7 @@ import {
 import { convertCalendarEventToWorkout } from './utils/workoutConverter';
 import { findLibraryWorkout, workoutToZwo } from './services/workout/library';
 import { getDefaultHrZones } from './utils/zones';
+import { loadSettingsFor, readStoredSettings, saveSettings } from './utils/userSettings';
 import { sportSettingsToHrZones } from './services/intervals/api';
 import { isAndroid } from './utils/platform';
 
@@ -58,20 +59,6 @@ const ViewLoading = () => (
     <div className="w-7 h-7 border-3 border-[#00E5A3] border-t-transparent rounded-full animate-spin" />
   </div>
 );
-const DEFAULT_SETTINGS: UserSettings = {
-  ftp: 250,
-  riderWeightKg: 75,
-  bikeWeightKg: 9,
-  cda: 0.32,
-  crr: 0.004,
-  gradientPercent: 0,
-  maxHeartRate: 190,
-  restingHeartRate: 55,
-  soundAlerts: true,
-  speedSource: 'physics',
-  wheelCircumferenceMm: 2105,
-  hrZones: getDefaultHrZones(190, 55),
-};
 
 function MainApp() {
   // Re-render the whole tree when the language changes.
@@ -136,10 +123,21 @@ function MainApp() {
   };
 
   // User Settings state
-  const [settings, setSettings] = useState<UserSettings>(() => {
-    const saved = localStorage.getItem('velopulse_settings') || localStorage.getItem('velotrain_settings');
-    return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
-  });
+  // FTP, weights and heart rates belong to one account: when another account
+  // (or nobody) is signed in on this device, they go back to the defaults.
+  const settingsOwner = authUser?.id ?? (credentials?.isDemo ? 'demo' : credentials?.athleteId) ?? null;
+  // Until the session is known the owner is not either: nothing is reset yet.
+  const [settings, setSettings] = useState<UserSettings>(() =>
+    isLoading ? readStoredSettings() : loadSettingsFor(settingsOwner)
+  );
+  const [loadedOwner, setLoadedOwner] = useState<string | null | undefined>(() =>
+    isLoading ? undefined : settingsOwner
+  );
+  useEffect(() => {
+    if (isLoading || loadedOwner === settingsOwner) return;
+    setSettings(loadSettingsFor(settingsOwner));
+    setLoadedOwner(settingsOwner);
+  }, [settingsOwner, isLoading, loadedOwner]);
 
   // Keep settings FTP/weight synced if athlete profile updates from Intervals.icu
   useEffect(() => {
@@ -174,18 +172,19 @@ function MainApp() {
           }
         }
         if (changed) {
-          localStorage.setItem('velopulse_settings', JSON.stringify(updated));
+          saveSettings(updated);
           return updated;
         }
         return prev;
       });
     }
-  }, [athlete]);
+    // Runs again once the settings of the signed-in account are loaded.
+  }, [athlete, loadedOwner]);
 
   // Persist settings changes
   const handleUpdateSettings = (newSettings: UserSettings) => {
     setSettings(newSettings);
-    localStorage.setItem('velopulse_settings', JSON.stringify(newSettings));
+    saveSettings(newSettings);
   };
 
   // Bluetooth Manager shared across app (lazily instantiated once, not on every render)
