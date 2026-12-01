@@ -48,9 +48,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2.5 shrink-0 cursor-pointer group"
           >
             <img
-              src="/favicon-192.png"
+              src="/logo-mark.png"
               alt=""
-              className="w-7 h-7 shrink-0 transition-transform group-hover:scale-105"
+              className="h-6 w-auto shrink-0 transition-transform group-hover:scale-105"
               aria-hidden="true"
             />
             <span className="text-base font-extrabold tracking-tight text-white leading-none">

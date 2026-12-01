@@ -21,7 +21,7 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
 
 const Logo: React.FC = () => (
   <span className="inline-flex items-center gap-2">
-    <img src="/favicon-192.png" alt="" className="w-7 h-7" aria-hidden="true" />
+    <img src="/logo-mark.png" alt="" className="h-6 w-auto" aria-hidden="true" />
     <span className="text-lg font-extrabold tracking-tight text-white">Veloberg</span>
   </span>
 );
