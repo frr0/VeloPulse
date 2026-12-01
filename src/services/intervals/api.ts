@@ -47,7 +47,7 @@ export interface ActivityStream {
  */
 export type ActivityStreamsResult =
   | { status: 'ok'; streams: ActivityStream[] }
-  | { status: 'failed'; reason: string };
+  | { status: 'failed'; reason: string; statusCode?: number };
 
 function getAuthHeader(apiKey: string): string {
   const cleanKey = apiKey.trim();
@@ -108,7 +108,7 @@ async function request<T>(endpoint: string, apiKey: string): Promise<T> {
 }
 
 export async function getAthleteProfile(apiKey: string, athleteId = '0'): Promise<Athlete> {
-  const id = athleteId.trim() || '0';
+  const id = encodeURIComponent(athleteId.trim() || '0');
   return normalizeAthlete(await request<Athlete & Record<string, unknown>>(`/athlete/${id}`, apiKey));
 }
 
@@ -118,7 +118,7 @@ export async function getWellnessHistory(
   oldestDate?: string,
   newestDate?: string
 ): Promise<Wellness[]> {
-  const id = athleteId.trim() || '0';
+  const id = encodeURIComponent(athleteId.trim() || '0');
   const params = new URLSearchParams();
 
   const today = new Date();
@@ -147,7 +147,7 @@ export async function getActivities(
   oldestDate?: string,
   newestDate?: string
 ): Promise<Activity[]> {
-  const id = athleteId.trim() || '0';
+  const id = encodeURIComponent(athleteId.trim() || '0');
   const params = new URLSearchParams();
 
   const today = new Date();
@@ -166,7 +166,7 @@ export async function getActivities(
 
 /** One activity with the intervals Intervals.icu found in it (`icu_intervals`, copied to `intervals`). */
 export async function getActivityDetails(apiKey: string, activityId: string): Promise<Activity> {
-  const act = await request<Activity>(`/activity/${activityId}?intervals=true`, apiKey);
+  const act = await request<Activity>(`/activity/${encodeURIComponent(activityId)}?intervals=true`, apiKey);
   if ((!act.intervals || act.intervals.length === 0) && Array.isArray(act.icu_intervals) && act.icu_intervals.length > 0) {
     return { ...act, intervals: act.icu_intervals };
   }
@@ -185,7 +185,7 @@ export async function uploadActivityFitToIntervals(params: {
   name?: string;
   description?: string;
 }): Promise<{ id: string }> {
-  const id = (params.athleteId || '0').trim() || '0';
+  const id = encodeURIComponent((params.athleteId || '0').trim() || '0');
   const query = new URLSearchParams();
   if (params.name) query.append('name', params.name);
   if (params.description) query.append('description', params.description);
@@ -221,6 +221,9 @@ function describeStreamsError(err: unknown): string {
     if (err.status === 404) {
       return 'Intervals.icu non trova questa attività.';
     }
+    if (err.status === 422) {
+      return 'Intervals.icu non può esportare le serie di questa attività (es. importata da Strava).';
+    }
     return `Intervals.icu non ha risposto correttamente (HTTP ${err.status}).`;
   }
   return 'Non ho raggiunto Intervals.icu, oppure la risposta non era leggibile.';
@@ -255,9 +258,13 @@ export async function getActivityStreams(
 
   let data: unknown;
   try {
-    data = await request<unknown>(`/activity/${activityId}/streams?${params.toString()}`, apiKey);
+    data = await request<unknown>(`/activity/${encodeURIComponent(activityId)}/streams?${params.toString()}`, apiKey);
   } catch (err) {
-    return { status: 'failed', reason: describeStreamsError(err) };
+    return {
+      status: 'failed',
+      reason: describeStreamsError(err),
+      statusCode: err instanceof IntervalsApiError ? err.status : undefined,
+    };
   }
 
   if (!Array.isArray(data)) {
@@ -325,7 +332,7 @@ export async function getCalendarEvents(
   oldestDate?: string,
   newestDate?: string
 ): Promise<CalendarEvent[]> {
-  const id = athleteId.trim() || '0';
+  const id = encodeURIComponent(athleteId.trim() || '0');
   const params = new URLSearchParams();
 
   const today = new Date();
@@ -572,7 +579,7 @@ export async function getPowerCurves(
   athleteWeightKg: number | null = null,
   sportType = 'Ride'
 ): Promise<PowerCurveData> {
-  const id = athleteId.trim() || '0';
+  const id = encodeURIComponent(athleteId.trim() || '0');
   const weightKg =
     isFiniteNumber(athleteWeightKg) && athleteWeightKg > 0 ? athleteWeightKg : null;
   const params = new URLSearchParams({
@@ -645,7 +652,7 @@ export async function getPowerCurveFor(
   athleteWeightKg: number | null = null,
   sportType = 'Ride'
 ): Promise<PowerCurveSeries | null> {
-  const id = athleteId.trim() || '0';
+  const id = encodeURIComponent(athleteId.trim() || '0');
   const weightKg = isFiniteNumber(athleteWeightKg) && athleteWeightKg > 0 ? athleteWeightKg : null;
   const params = new URLSearchParams({ curves: curveId, type: sportType });
   const data = await request<unknown>(`/athlete/${id}/power-curves?${params.toString()}`, apiKey);
@@ -659,9 +666,13 @@ export async function getAthleteSportSettings(
   athleteId = '0',
   sport = 'Ride'
 ): Promise<SportSettings | null> {
-  const id = athleteId.trim() || '0';
+  const rawId = athleteId.trim() || '0';
+  const id = encodeURIComponent(rawId);
   try {
-    const data = await request<SportSettings>(`/athlete/${id}/sport-settings/${sport}`, apiKey);
+    const data = await request<SportSettings>(
+      `/athlete/${id}/sport-settings/${encodeURIComponent(sport)}`,
+      apiKey
+    );
     if (data && data.hr_zones && data.hr_zones.length > 0) {
       return data;
     }
@@ -670,7 +681,7 @@ export async function getAthleteSportSettings(
   }
 
   try {
-    const athlete = await getAthleteProfile(apiKey, id);
+    const athlete = await getAthleteProfile(apiKey, rawId);
     if (athlete.sportSettings && Array.isArray(athlete.sportSettings)) {
       const match = athlete.sportSettings.find((s) => s.types?.includes(sport) || s.id === sport);
       if (match && match.hr_zones && match.hr_zones.length > 0) {

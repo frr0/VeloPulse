@@ -1,10 +1,17 @@
+export const API_SECURITY_HEADERS: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Content-Security-Policy': "default-src 'none'",
+};
+
 export function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
+      ...API_SECURITY_HEADERS,
       ...headers,
     },
   });
@@ -14,7 +21,12 @@ export function json(body: unknown, status = 200, headers: HeadersInit = {}): Re
 export function redirectToApp(origin: string, status: string, headers: HeadersInit = {}): Response {
   return new Response(null, {
     status: 302,
-    headers: { Location: `${origin}/?strava=${encodeURIComponent(status)}`, ...headers },
+    headers: {
+      Location: `${origin}/?strava=${encodeURIComponent(status)}`,
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      ...headers,
+    },
   });
 }
 
@@ -34,7 +46,15 @@ export function redirectToNativeApp(
   const url = new URL(APP_CALLBACK_URL);
   url.searchParams.set('status', status);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-  return new Response(null, { status: 302, headers: { Location: url.toString(), ...headers } });
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: url.toString(),
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      ...headers,
+    },
+  });
 }
 
 /**
@@ -79,8 +99,53 @@ export function timingSafeEqual(a: string, b: string): boolean {
 
 export function bearerToken(request: Request): string | null {
   const header = request.headers.get('Authorization') || '';
-  const token = header.replace(/^Bearer\s+/i, '').trim();
-  return token || null;
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  return match ? match[1] : null;
+}
+
+/**
+ * Reads a request body up to `maxBytes` without buffering an unbounded chunked
+ * upload into isolate memory. Returns null when the body exceeds `maxBytes`.
+ */
+export async function readBodyWithLimit(request: Request, maxBytes: number): Promise<ArrayBuffer | null> {
+  const declared = Number(request.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+
+  if (!request.body) {
+    const buf = await request.arrayBuffer();
+    return buf.byteLength > maxBytes ? null : buf;
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (chunks.length === 1) {
+    const [only] = chunks;
+    return only.buffer.slice(only.byteOffset, only.byteOffset + only.byteLength) as ArrayBuffer;
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out.buffer;
 }
 
 export function readCookie(request: Request, name: string): string | null {

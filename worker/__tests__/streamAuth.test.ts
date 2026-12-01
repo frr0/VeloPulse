@@ -100,6 +100,23 @@ describe('stream session checks', () => {
     expect(calls).not.toContain('GET /auth/v1/user');
   });
 
+  it('refuses a malformed or expired token without asking Supabase Auth', async () => {
+    await setup();
+    for (const token of ['garbage', 'a.b.c', 'Bearer-less']) {
+      const res = await worker.fetch(
+        new Request('https://app.example/api/streams/intervals/i1', {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` },
+          body: '[]',
+        }),
+        env,
+        { waitUntil: () => undefined }
+      );
+      expect(res.status).toBe(401);
+    }
+    expect(calls).not.toContain('GET /auth/v1/user');
+  });
+
   it('still asks Supabase Auth before a write or a deletion', async () => {
     const { call } = await setup();
     expect((await call('PUT', '/api/streams/intervals/i1', '[]')).status).toBe(200);

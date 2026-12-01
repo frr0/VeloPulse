@@ -4,10 +4,11 @@ import { ActivityStream } from './intervals/api';
 import type { StreamProvider } from '../../worker/streamKeys';
 import { buildRouteSampler, VirtualWorldId } from './fit/virtualRoutes';
 import { toWallClockString, wallClockMs } from '../utils/activityTime';
+import { readCachedStream, writeCachedStream } from './streamCache';
 
 const LOCAL_ACTIVITIES_KEY = 'velopulse_local_activities_v1';
 const LOCAL_STREAMS_PREFIX = 'velopulse_local_streams_v1_';
-const CACHED_STREAMS_PREFIX = 'velopulse_cached_streams_v1_';
+export const LEGACY_CACHED_STREAMS_PREFIX = 'velopulse_cached_streams_v1_';
 const MAX_LOCAL_ACTIVITIES = 60;
 const DUPLICATE_TIME_WINDOW_MS = 5 * 60 * 1000; // ±5 minutes
 
@@ -77,26 +78,42 @@ export function findDuplicateActivity(
   return null;
 }
 
-export function cacheActivityStreamsLocally(activityId: string, streams: ActivityStream[]): void {
-  if (!activityId || !streams || streams.length === 0) return;
+/**
+ * Removes legacy cached activity streams from localStorage.
+ *
+ * Older builds wrote 1 Hz streams directly into localStorage, which could
+ * fill the browser's 5-10 MB quota and break Supabase Auth (sessions and
+ * Google OAuth PKCE verifiers). Run before Supabase initializes so affected
+ * browsers recover automatically.
+ */
+export function purgeLegacyStreamCache(): void {
   try {
-    localStorage.setItem(scopedStorageKey(`${CACHED_STREAMS_PREFIX}${activityId}`), JSON.stringify(streams));
+    if (typeof localStorage === 'undefined') return;
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+    for (const key of keys) {
+      if (key?.startsWith(LEGACY_CACHED_STREAMS_PREFIX)) localStorage.removeItem(key);
+    }
   } catch {
-    // ignore storage quota errors
+    // Storage unavailable (private mode, restricted WebView).
   }
 }
 
-export function loadCachedActivityStreams(activityId: string): ActivityStream[] | null {
+export function cacheActivityStreamsLocally(activityId: string, streams: ActivityStream[]): Promise<void> {
+  if (!activityId || !streams || streams.length === 0) return Promise.resolve();
+  return writeCachedStream(scopedStorageKey(activityId), streams);
+}
+
+export async function loadCachedActivityStreams(activityId: string): Promise<ActivityStream[] | null> {
   try {
-    const raw =
-      localStorage.getItem(scopedStorageKey(`${LOCAL_STREAMS_PREFIX}${activityId}`)) ||
-      localStorage.getItem(scopedStorageKey(`${CACHED_STREAMS_PREFIX}${activityId}`));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ActivityStream[]) : null;
+    const raw = localStorage.getItem(scopedStorageKey(`${LOCAL_STREAMS_PREFIX}${activityId}`));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed as ActivityStream[];
+    }
   } catch {
-    return null;
+    // ignore storage errors
   }
+  return readCachedStream(scopedStorageKey(activityId));
 }
 
 const WORLD_LABELS: Record<VirtualWorldId, string> = {

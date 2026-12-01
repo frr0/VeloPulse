@@ -17,7 +17,7 @@
  */
 import { decryptToken, encryptToken, isEncrypted } from './crypto';
 import type { ConfiguredEnv, Env } from './env';
-import { bearerToken, json, tooManyRequests, withinLimit } from './http';
+import { API_SECURITY_HEADERS, bearerToken, json, readBodyWithLimit, tooManyRequests, withinLimit } from './http';
 import { SupabaseAdmin } from './supabase';
 
 const INTERVALS_API = 'https://intervals.icu/api/v1';
@@ -37,6 +37,38 @@ const keyContext = (userId: string) => `intervals:${userId}`;
 
 const basicAuth = (apiKey: string) => `Basic ${btoa(`API_KEY:${apiKey}`)}`;
 
+const KEY_CACHE_TTL_MS = 60 * 1000;
+const KEY_CACHE_MAX_ENTRIES = 500;
+const keyCache = new Map<string, { apiKey: string; expiresAt: number }>();
+
+/** Clears the per-isolate Intervals.icu key cache (tests). */
+export function resetIntervalsKeyCache(): void {
+  keyCache.clear();
+}
+
+/** Evicts a single user's cached Intervals.icu key (disconnect / account deletion). */
+export function evictIntervalsKey(userId: string): void {
+  keyCache.delete(userId);
+}
+
+function getCachedKey(userId: string): string | null {
+  const entry = keyCache.get(userId);
+  if (!entry) return null;
+  if (Date.now() >= entry.expiresAt) {
+    keyCache.delete(userId);
+    return null;
+  }
+  return entry.apiKey;
+}
+
+function setCachedKey(userId: string, apiKey: string): void {
+  if (keyCache.size >= KEY_CACHE_MAX_ENTRIES) {
+    const first = keyCache.keys().next().value;
+    if (first !== undefined) keyCache.delete(first);
+  }
+  keyCache.set(userId, { apiKey, expiresAt: Date.now() + KEY_CACHE_TTL_MS });
+}
+
 function configured(env: Env): env is ConfiguredEnv {
   return Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.STRAVA_TOKEN_KEY);
 }
@@ -55,11 +87,16 @@ export function proxiedPath(pathname: string, method: string): string | null {
 }
 
 async function storedKey(env: ConfiguredEnv, db: SupabaseAdmin, userId: string): Promise<string | null> {
+  const cached = getCachedKey(userId);
+  if (cached) return cached;
+
   const conn = await db.getIntervalsConnection(userId);
   if (!conn?.api_key || conn.status !== 'connected') return null;
   if (isEncrypted(conn.api_key)) {
     try {
-      return await decryptToken(conn.api_key, env.STRAVA_TOKEN_KEY, keyContext(userId));
+      const plain = await decryptToken(conn.api_key, env.STRAVA_TOKEN_KEY, keyContext(userId));
+      setCachedKey(userId, plain);
+      return plain;
     } catch {
       return null;
     }
@@ -69,6 +106,7 @@ async function storedKey(env: ConfiguredEnv, db: SupabaseAdmin, userId: string):
   await db.patchIntervalsConnection(userId, {
     api_key: await encryptToken(plain, env.STRAVA_TOKEN_KEY, keyContext(userId)),
   });
+  setCachedKey(userId, plain);
   return plain;
 }
 
@@ -109,6 +147,7 @@ export async function handleIntervalsConnect(request: Request, env: Env): Promis
     api_key: await encryptToken(apiKey, env.STRAVA_TOKEN_KEY, keyContext(userId)),
     last_error: null,
   });
+  setCachedKey(userId, apiKey);
   return json({ athleteId: verifiedId });
 }
 
@@ -139,23 +178,21 @@ export async function handleIntervalsProxy(request: Request, env: Env): Promise<
   const headers: Record<string, string> = { Authorization: basicAuth(apiKey), Accept: 'application/json' };
   let body: ArrayBuffer | undefined;
   if (!isRead) {
-    if (Number(request.headers.get('Content-Length')) > MAX_UPLOAD_BYTES) {
-      return json({ error: 'File too large.' }, 413);
-    }
-    body = await request.arrayBuffer();
-    if (body.byteLength > MAX_UPLOAD_BYTES) return json({ error: 'File too large.' }, 413);
     const type = request.headers.get('Content-Type');
     if (!type?.startsWith('multipart/form-data')) return json({ error: 'Expected a file upload.' }, 400);
+    const bounded = await readBodyWithLimit(request, MAX_UPLOAD_BYTES);
+    if (!bounded) return json({ error: 'File too large.' }, 413);
+    body = bounded;
     headers['Content-Type'] = type;
   }
 
-  const upstream = await fetch(target.toString(), { method: request.method, headers, body });
+  const upstream = await fetch(target.toString(), { method: request.method, headers, body, redirect: 'error' });
   return new Response(upstream.body, {
     status: upstream.status,
     headers: {
       'Content-Type': upstream.headers.get('Content-Type') || 'application/json',
       'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
+      ...API_SECURITY_HEADERS,
     },
   });
 }

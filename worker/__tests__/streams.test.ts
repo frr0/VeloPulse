@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
+import { fakeJwt, fakeJwtTag } from './fakeJwt';
 import type { ConfiguredEnv, R2Bucket } from '../env';
 import { processWebhookEvent } from '../strava/handlers';
 
@@ -54,7 +55,7 @@ function stubBackend() {
     const method = init?.method || 'GET';
     calls.push(`${method} ${url}`);
     if (url.pathname === '/auth/v1/user') {
-      const user = new Headers(init?.headers).get('Authorization')!.replace('Bearer jwt-', '');
+      const user = fakeJwtTag(new Headers(init?.headers).get('Authorization')).replace('jwt-', '');
       return OWNED[user] ? Response.json({ id: user }) : new Response(null, { status: 401 });
     }
     if (url.pathname.startsWith('/auth/v1/admin/users/')) return new Response('{}');
@@ -96,7 +97,7 @@ function setup(pageSize?: number) {
     worker.fetch(
       new Request(`https://app.example${path}`, {
         method,
-        headers: { ...(user ? { Authorization: `Bearer jwt-${user}` } : {}), ...headers },
+        headers: { ...(user ? { Authorization: `Bearer ${fakeJwt(`jwt-${user}`)}` } : {}), ...headers },
         body,
       }),
       env,
@@ -145,7 +146,7 @@ describe('streams endpoints', () => {
 
     const res = await call('GET', '/api/streams/intervals/i1', 'alice');
     expect(res.status).toBe(200);
-    expect(res.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable');
+    expect(res.headers.get('Cache-Control')).toBe('private, max-age=3600');
     expect(res.headers.get('Content-Encoding')).toBe('gzip');
     const body = gunzipSync(new Uint8Array(await res.arrayBuffer())).toString();
     expect(JSON.parse(body)).toEqual(STREAMS);

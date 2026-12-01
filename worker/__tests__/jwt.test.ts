@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetJwksCache, verifySupabaseJwt } from '../jwt';
+import { isPlausibleJwt, resetJwksCache, verifySupabaseJwt } from '../jwt';
 
 const URL_BASE = 'https://db.example';
 const NOW = Date.UTC(2026, 10, 30, 12, 0, 0);
@@ -115,11 +115,20 @@ describe('verifySupabaseJwt', () => {
   it('leaves to Supabase Auth what it cannot decide', async () => {
     const key = await makeKey('k1');
     published = [key];
-    // Not a JWT, another algorithm, another issuer spelling.
-    expect(await verifySupabaseJwt('jwt-alice', URL_BASE, NOW)).toBeUndefined();
+    // Another algorithm, another issuer spelling.
     expect(await verifySupabaseJwt(await sign(key, validClaims(), { alg: 'HS256' }), URL_BASE, NOW)).toBeUndefined();
     const otherIssuer = await sign(key, validClaims({ iss: 'https://elsewhere/auth/v1' }));
     expect(await verifySupabaseJwt(otherIssuer, URL_BASE, NOW)).toBeUndefined();
+  });
+
+  it('refuses malformed, unsigned or expired tokens without fetching the keys', async () => {
+    const key = await makeKey('k1');
+    published = [key];
+    const expiredHs = await sign(key, validClaims({ exp: NOW / 1000 - 1 }), { alg: 'HS256' });
+    for (const token of ['jwt-alice', 'a.b', 'a.b.c.d', '!!.??.**', expiredHs]) {
+      expect(await verifySupabaseJwt(token, URL_BASE, NOW)).toBeNull();
+    }
+    expect(jwksCalls).toBe(0);
   });
 
   it('fetches the keys again after a rotation, at most once a minute', async () => {
@@ -140,5 +149,28 @@ describe('verifySupabaseJwt', () => {
     published = [key];
     jwksDown = true;
     expect(await verifySupabaseJwt(await sign(key, validClaims()), URL_BASE, NOW)).toBeUndefined();
+  });
+});
+
+describe('isPlausibleJwt', () => {
+  const part = (value: unknown) => b64url(JSON.stringify(value));
+  const token = (header: unknown, claims: unknown) => `${part(header)}.${part(claims)}.c2ln`;
+  const live = { sub: 'user-1', exp: NOW / 1000 + 60 };
+
+  it('accepts the shape of a live session token, whatever the algorithm', () => {
+    expect(isPlausibleJwt(token({ alg: 'ES256' }, live), NOW)).toBe(true);
+    expect(isPlausibleJwt(token({ alg: 'HS256' }, live), NOW)).toBe(true);
+  });
+
+  it('refuses what cannot be a valid session token', () => {
+    expect(isPlausibleJwt('', NOW)).toBe(false);
+    expect(isPlausibleJwt('not-a-jwt', NOW)).toBe(false);
+    expect(isPlausibleJwt(`${token({ alg: 'ES256' }, live)}.extra`, NOW)).toBe(false);
+    expect(isPlausibleJwt(token({ alg: 'none' }, live), NOW)).toBe(false);
+    expect(isPlausibleJwt(token({}, live), NOW)).toBe(false);
+    expect(isPlausibleJwt(token({ alg: 'ES256' }, { exp: live.exp }), NOW)).toBe(false);
+    expect(isPlausibleJwt(token({ alg: 'ES256' }, { sub: 'user-1' }), NOW)).toBe(false);
+    expect(isPlausibleJwt(token({ alg: 'ES256' }, { sub: 'user-1', exp: NOW / 1000 }), NOW)).toBe(false);
+    expect(isPlausibleJwt(`${part({ alg: 'ES256' })}.${'a'.repeat(9000)}.c2ln`, NOW)).toBe(false);
   });
 });

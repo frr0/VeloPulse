@@ -63,6 +63,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <img
               src={athlete.profile_medium}
               alt={displayName}
+              referrerPolicy="no-referrer"
+              decoding="async"
               className="w-16 h-16 rounded-full object-cover border-2 border-[#00E5A3]"
             />
           ) : (

@@ -8,6 +8,8 @@
  * else's profile.
  */
 
+import { timingSafeEqual } from '../http';
+
 export const STATE_COOKIE = 'strava_oauth_nonce';
 export const STATE_TTL_SECONDS = 600;
 
@@ -39,14 +41,19 @@ function base64UrlDecode(value: string): Uint8Array {
   return bytes;
 }
 
+let cachedHmacKey: { secret: string; key: CryptoKey } | null = null;
+
 async function hmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
+  if (cachedHmacKey && cachedHmacKey.secret === secret) return cachedHmacKey.key;
+  const key = await crypto.subtle.importKey(
     'raw',
     encoder.encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign', 'verify']
   );
+  cachedHmacKey = { secret, key };
+  return key;
 }
 
 export function randomNonce(): string {
@@ -113,7 +120,7 @@ export async function verifyState(
 ): Promise<StatePayload | null> {
   const payload = await readState(state, secret, nowSeconds);
   if (!payload) return null;
-  if (!clientNonce || clientNonce !== payload.nonce) return null;
+  if (!clientNonce || !timingSafeEqual(clientNonce, payload.nonce)) return null;
   return payload;
 }
 

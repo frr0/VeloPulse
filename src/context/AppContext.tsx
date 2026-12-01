@@ -70,6 +70,7 @@ import {
 } from '../types/intervals';
 import { computeRecoveryScore } from '../utils/formatters';
 import { clearCachedBundles, readCachedBundle, writeCachedBundle } from '../services/bundleCache';
+import { clearCachedStreams } from '../services/streamCache';
 
 import { t } from '../i18n';
 export interface AuthUserSummary {
@@ -267,8 +268,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (hydratedUserRef.current === userId) return;
         hydratedUserRef.current = userId;
 
-        // The data of the last visit opens the app at once; the database read
-        // below then replaces it.
+        // Start the network bundle fetch in parallel with reading the local IndexedDB cache
+        // so the cache lookup never delays the database request.
+        const bundlePromise = loadUserBundle(userId, email);
         const cached = await readCachedBundle(userId);
         if (!isCurrent(userId)) return;
         if (cached) {
@@ -278,7 +280,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         try {
-          const bundle = await loadUserBundle(userId, email);
+          const bundle = await bundlePromise;
           if (!isCurrent(userId)) return;
           applySupabaseBundle(bundle, userId);
         } catch (err: any) {
@@ -342,6 +344,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           // that account stays on the device.
           hydratedUserRef.current = null;
           void clearCachedBundles();
+          void clearCachedStreams();
           setLocalDataOwner(null);
           setAuthUser(null);
           setProviderConnections([]);
@@ -501,7 +504,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const handleAuthAppReturn = async (link: string) => {
     Browser.close().catch(() => undefined);
     if (!isAuthConfigured) return;
-    const url = new URL(link);
+    let url: URL;
+    try {
+      url = new URL(link);
+    } catch {
+      return;
+    }
     const code = url.searchParams.get('code');
     const failure = url.searchParams.get('error_description') || url.searchParams.get('error');
     if (!code) {
@@ -563,12 +571,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await Browser.open({ url });
       return;
     }
-    window.location.href = await getStravaAuthorizeUrl();
+    const authorizeUrl = await getStravaAuthorizeUrl();
+    const parsed = new URL(authorizeUrl);
+    if (parsed.origin !== 'https://www.strava.com') {
+      throw new Error('Unexpected Strava authorization URL.');
+    }
+    window.location.href = parsed.toString();
   };
 
   // Phone app: finish Strava OAuth when the system browser returns to the app.
   const handleStravaAppReturn = async (link: string) => {
-    const url = new URL(link);
+    let url: URL;
+    try {
+      url = new URL(link);
+    } catch {
+      return;
+    }
     let status = url.searchParams.get('status') || 'error';
     Browser.close().catch(() => undefined);
 
@@ -606,8 +624,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch {
         // storage unavailable: handle the link anyway
       }
-      if (url.startsWith(STRAVA_APP_LINK)) void stravaReturnRef.current(url);
-      else if (url.startsWith(AUTH_APP_LINK)) void authReturnRef.current(url);
+      const matchesLink = (candidate: string, prefix: string) =>
+        candidate === prefix || candidate.startsWith(`${prefix}?`) || candidate.startsWith(`${prefix}/`);
+      if (matchesLink(url, STRAVA_APP_LINK)) void stravaReturnRef.current(url);
+      else if (matchesLink(url, AUTH_APP_LINK)) void authReturnRef.current(url);
     };
     const listener = CapacitorApp.addListener('appUrlOpen', ({ url }) => route(url));
     // Android may have closed the app while the browser was open: the return
@@ -728,6 +748,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(STORAGE_KEYS.POWER_CURVE);
     hydratedUserRef.current = null;
     void clearCachedBundles();
+    void clearCachedStreams();
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);
@@ -819,10 +840,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const next = [saved, ...prev.filter((a) => a.id !== saved.id)].sort(
         (a, b) => new Date(b.start_date_local).getTime() - new Date(a.start_date_local).getTime()
       );
-      try {
-        localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(next));
-      } catch {
-        // ignore quota errors
+      if (!isSupabaseMode) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(next));
+        } catch {
+          // ignore quota errors
+        }
       }
       return next;
     });
@@ -834,10 +857,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setWellness((prev) => {
         const next = applyLocalLoadToWellness(prev, summary.trainingStressScore, startTime);
         updatedTodayWellness = next[next.length - 1] ?? null;
-        try {
-          localStorage.setItem(STORAGE_KEYS.WELLNESS, JSON.stringify(next));
-        } catch {
-          // ignore
+        if (!isSupabaseMode) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.WELLNESS, JSON.stringify(next));
+          } catch {
+            // ignore
+          }
         }
         return next;
       });

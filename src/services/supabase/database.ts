@@ -18,7 +18,6 @@ import {
   SERVER_HELD_KEY,
   setIntervalsProxy,
 } from '../intervals/api';
-import { parseFitFileToActivity } from '../fit/fitParser';
 import { encodePolyline } from '../../utils/polyline';
 import type { StreamProvider } from '../../../worker/streamKeys';
 import { isDuplicateActivity } from '../localWorkouts';
@@ -73,6 +72,16 @@ function mapProfileToAthlete(
   };
 }
 
+const PROFILE_COLUMNS =
+  'id,email,full_name,avatar_url,city,country,use_imperial,ftp,weight_kg,max_hr,resting_hr,vo2max,sport_settings';
+
+function isMissingSchemaObjectError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === '42703' || error.code === '42883' || error.code === 'PGRST204') return true;
+  const msg = (error.message || '').toLowerCase();
+  return msg.includes('does not exist') || msg.includes('schema cache') || msg.includes('missing');
+}
+
 const PROVIDER_CONNECTION_COLUMNS =
   // Never `api_key`: the Intervals.icu key stays on the server (see worker/intervals.ts).
   'id,user_id,provider,status,external_athlete_id,scope,last_synced_at,last_error,updated_at';
@@ -88,7 +97,7 @@ async function queryConnections(userId: string) {
     .from('provider_connections')
     .select(`${PROVIDER_CONNECTION_COLUMNS},athlete_profile`)
     .eq('user_id', userId);
-  if (!res.error) return res;
+  if (!res.error || !isMissingSchemaObjectError(res.error)) return res;
   return client.from('provider_connections').select(PROVIDER_CONNECTION_COLUMNS).eq('user_id', userId);
 }
 
@@ -140,7 +149,7 @@ async function queryWellness(userId: string) {
       .order('date', { ascending: false })
       .limit(WELLNESS_DAYS);
   const res = await run('raw_data:wellness_raw_lite');
-  if (!res.error) return res;
+  if (!res.error || !isMissingSchemaObjectError(res.error)) return res;
   return run('raw_data');
 }
 
@@ -193,6 +202,42 @@ function mapRowToActivity(row: Record<string, any>): Activity {
 function compactRawData(activity: Activity): Activity {
   const { velopulse_streams: _streams, icu_latlng: _track, ...rest } = activity;
   return rest;
+}
+
+const WELLNESS_OMIT_KEYS = new Set([
+  // Already stored in dedicated columns
+  'ctl', 'atl', 'tsb', 'rampRate', 'restingHR', 'hrv', 'sleepSecs', 'sleepScore',
+  'sleepQuality', 'weight', 'readiness', 'vo2max', 'soreness', 'fatigue', 'stress',
+  'mood', 'comments',
+  // Unused by the app
+  'id', 'updated', 'locked', 'abdomen', 'baevskySI', 'bloodGlucose', 'carbohydrates',
+  'fatTotal', 'hydration', 'hydrationVolume', 'injury', 'lactate', 'menstrualPhase',
+  'menstrualPhasePredicted', 'protein', 'tempRestingHR', 'tempWeight',
+]);
+
+/** Strips keys already in columns or unused by the app before storing `wellness.raw_data`. */
+function compactWellnessRawData(w: Wellness): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(w)) {
+    if (v != null && !WELLNESS_OMIT_KEYS.has(k)) out[k] = v;
+  }
+  return out;
+}
+
+const UPSERT_CHUNK_SIZE = 250;
+
+async function upsertInChunks(
+  table: string,
+  rows: Record<string, unknown>[],
+  onConflict: string
+): Promise<string | null> {
+  const client = requireSupabase();
+  for (let i = 0; i < rows.length; i += UPSERT_CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + UPSERT_CHUNK_SIZE);
+    const { error } = await client.from(table).upsert(chunk, { onConflict });
+    if (error) return error.message;
+  }
+  return null;
 }
 
 /** The track as an encoded polyline, so lists and maps still have the route. */
@@ -284,7 +329,7 @@ export async function loadUserBundle(
 
   const [profileRes, connectionsRes, activitiesRes, wellnessRes, eventsRes, powerCurveRes] =
     await Promise.all([
-      client.from('profiles').select('*').eq('id', userId).maybeSingle(),
+      client.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle(),
       queryConnections(userId),
       // The same ride can be stored once per source and is merged on display.
       // Fitness (CTL/ATL) and the power curve come from their own tables, so they
@@ -297,7 +342,13 @@ export async function loadUserBundle(
         .eq('user_id', userId)
         .order('start_date_local', { ascending: false })
         .limit(120),
-      client.from('power_curves').select('recent,season,weight_kg').eq('user_id', userId).limit(1).maybeSingle(),
+      client
+        .from('power_curves')
+        .select('recent,season,weight_kg')
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
 
   // An empty list would look like lost data: surface the error instead.
@@ -338,7 +389,8 @@ export async function loadUserBundle(
 
 export async function saveUserUnits(userId: string, useImperial: boolean): Promise<void> {
   const client = requireSupabase();
-  await client.from('profiles').upsert({ id: userId, use_imperial: useImperial });
+  const { error } = await client.from('profiles').upsert({ id: userId, use_imperial: useImperial });
+  if (error) console.warn('Failed saving unit preference:', error.message);
 }
 
 /**
@@ -442,13 +494,11 @@ export async function connectAndSyncIntervals(
       summary_polyline: a.summary_polyline || a.map?.summary_polyline || a.polyline || null,
       start_latlng: a.start_latlng ?? null,
       end_latlng: a.end_latlng ?? null,
-      raw_data: a,
+      raw_data: compactRawData(a),
     }));
 
-    const { error: actErr } = await client
-      .from('activities')
-      .upsert(activityRows, { onConflict: 'user_id,provider,external_id' });
-    if (actErr) console.warn('Activities upsert warning:', actErr.message);
+    const actErr = await upsertInChunks('activities', activityRows, 'user_id,provider,external_id');
+    if (actErr) console.warn('Activities upsert warning:', actErr);
   }
 
   // 5. Upsert wellness
@@ -474,13 +524,11 @@ export async function connectAndSyncIntervals(
       stress: w.stress != null ? Math.round(w.stress) : null,
       mood: w.mood != null ? Math.round(w.mood) : null,
       comments: w.comments ?? null,
-      raw_data: w,
+      raw_data: compactWellnessRawData(w),
     }));
 
-    const { error: wellErr } = await client
-      .from('wellness')
-      .upsert(wellnessRows, { onConflict: 'user_id,date' });
-    if (wellErr) console.warn('Wellness upsert warning:', wellErr.message);
+    const wellErr = await upsertInChunks('wellness', wellnessRows, 'user_id,date');
+    if (wellErr) console.warn('Wellness upsert warning:', wellErr);
   }
 
   // 6. Upsert calendar events
@@ -500,10 +548,8 @@ export async function connectAndSyncIntervals(
       raw_data: ev,
     }));
 
-    const { error: evErr } = await client
-      .from('calendar_events')
-      .upsert(eventRows, { onConflict: 'user_id,provider,external_id' });
-    if (evErr) console.warn('Events upsert warning:', evErr.message);
+    const evErr = await upsertInChunks('calendar_events', eventRows, 'user_id,provider,external_id');
+    if (evErr) console.warn('Events upsert warning:', evErr);
   }
 
   // 7. Upsert power curve
@@ -589,15 +635,24 @@ export async function disconnectProviderConnection(
  */
 export async function importFitFileToDatabase(userId: string, file: File): Promise<Activity> {
   const client = requireSupabase();
+  const { parseFitFileToActivity } = await import('../fit/fitParser');
   const parsed = await parseFitFileToActivity(file);
 
-  // Check for existing duplicate activity across all providers (Veloberg, Intervals, Strava, Garmin)
-  const { data: existingRows } = await client
+  // Check for existing duplicate activity within ±10 minutes of parsed start time
+  const parsedTime = Date.parse(parsed.start_date_local);
+  let dupQuery = client
     .from('activities')
     .select('external_id, start_date_local, moving_time_s, name')
-    .eq('user_id', userId)
-    .order('start_date_local', { ascending: false })
-    .limit(200);
+    .eq('user_id', userId);
+  if (Number.isFinite(parsedTime)) {
+    const windowMs = 10 * 60 * 1000;
+    dupQuery = dupQuery
+      .gte('start_date_local', new Date(parsedTime - windowMs).toISOString().slice(0, 19))
+      .lte('start_date_local', new Date(parsedTime + windowMs).toISOString().slice(0, 19));
+  } else {
+    dupQuery = dupQuery.order('start_date_local', { ascending: false }).limit(200);
+  }
+  const { data: existingRows } = await dupQuery;
 
   if (existingRows) {
     const dup = existingRows.find((r: Record<string, any>) =>
@@ -759,7 +814,7 @@ export async function saveActivityStreams(
   streams: ActivityStream[]
 ): Promise<void> {
   if (!streams || streams.length === 0) return;
-  await apiFetch(`streams/${provider}/${externalId}`, 'PUT', await encodeStreams(streams));
+  await apiFetch(`streams/${provider}/${encodeURIComponent(externalId)}`, 'PUT', await encodeStreams(streams));
 }
 
 /** The stored streams of an activity, or null when there are none. */
@@ -768,7 +823,7 @@ export async function loadActivityStreams(
   externalId: string
 ): Promise<ActivityStream[] | null> {
   try {
-    const res = await apiFetch(`streams/${provider}/${externalId}`, 'GET');
+    const res = await apiFetch(`streams/${provider}/${encodeURIComponent(externalId)}`, 'GET');
     const streams: unknown = await res.json();
     return Array.isArray(streams) && streams.length > 0 ? (streams as ActivityStream[]) : null;
   } catch (err) {

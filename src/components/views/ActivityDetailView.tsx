@@ -209,17 +209,24 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
 
     if (!credentials?.isDemo && activity.id) {
       const refs = streamRefs(activity);
-      // Local streams (instant, works offline).
-      const local =
-        (activity.velopulse_streams && activity.velopulse_streams.length > 0
+      const inline =
+        activity.velopulse_streams && activity.velopulse_streams.length > 0
           ? activity.velopulse_streams
-          : null) ??
-        refs.map((ref) => loadCachedActivityStreams(ref.id)).find(Boolean) ??
-        null;
-      if (local) showStreams(local);
+          : null;
+      if (inline) showStreams(inline);
 
       const load = async () => {
-        let stored: ActivityStream[] | null = local;
+        let stored: ActivityStream[] | null = inline;
+
+        // Local streams (IndexedDB / local ride, fast and works offline).
+        if (!stored) {
+          for (const ref of refs) {
+            stored = await loadCachedActivityStreams(ref.id);
+            if (stored || cancelled) break;
+          }
+          if (cancelled) return;
+          if (stored) showStreams(stored);
+        }
 
         if (!stored && isSupabaseMode && authUser) {
           setIsLoadingDetails(true);
@@ -229,7 +236,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
           }
           if (cancelled) return;
           if (stored) {
-            cacheActivityStreamsLocally(activity.id, stored);
+            void cacheActivityStreamsLocally(activity.id, stored);
             showStreams(stored);
             setIsLoadingDetails(false);
           }

@@ -7,7 +7,7 @@
 import { handleDeleteAccount } from './account';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
 import type { Env, WorkerContext } from './env';
-import { corsHeaders, json } from './http';
+import { corsHeaders, json, tooManyRequests, withinLimit } from './http';
 import { handleDeleteStreams, handleGetStream, handlePutStream } from './streams';
 import {
   handleAuthorize,
@@ -21,6 +21,8 @@ import {
 
 type Handler = (request: Request, env: Env, ctx: WorkerContext) => Response | Promise<Response>;
 
+const WEBHOOK_PATH = '/api/strava/webhook';
+
 const routes: Record<string, Handler> = {
   'POST /api/account/delete': handleDeleteAccount,
   'POST /api/intervals/connect': handleIntervalsConnect,
@@ -30,8 +32,8 @@ const routes: Record<string, Handler> = {
   'POST /api/strava/exchange': handleExchange,
   'POST /api/strava/sync': handleSync,
   'POST /api/strava/disconnect': handleDisconnect,
-  'GET /api/strava/webhook': handleWebhookValidation,
-  'POST /api/strava/webhook': handleWebhookEvent,
+  [`GET ${WEBHOOK_PATH}`]: handleWebhookValidation,
+  [`POST ${WEBHOOK_PATH}`]: handleWebhookEvent,
 };
 
 const STREAM_PATH = /^\/api\/streams\/([^/]+)\/([^/]+)$/;
@@ -73,6 +75,15 @@ export default {
 
     const handler = route(request.method, pathname.replace(/\/+$/, ''));
     if (!handler) return withHeaders(json({ error: 'Not found' }, 404), cors);
+
+    // Pre-auth per-IP cap prevents unauthenticated floods from hitting Supabase Auth or R2.
+    // Not on the Strava webhook: every event of every athlete comes from Strava's
+    // few addresses, and the webhook has its own limit per athlete.
+    const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const isWebhook = pathname.replace(/\/+$/, '') === WEBHOOK_PATH;
+    if (!isWebhook && !(await withinLimit(env.IP_LIMITER, `ip:${clientIp}`))) {
+      return withHeaders(tooManyRequests(), cors);
+    }
 
     try {
       return withHeaders(await handler(request, env, ctx), cors);

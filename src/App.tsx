@@ -1,8 +1,6 @@
 import React, { Suspense, lazy, startTransition, useState, useEffect, useRef } from 'react';
-import { BluetoothModal } from './components/BluetoothModal';
 import { LoginView } from './components/LoginView';
 import { Navbar, NavTab } from './components/Navbar';
-import { SettingsModal } from './components/SettingsModal';
 import type { AnalyticsTab } from './components/views/FitnessView';
 import type { SectionFocus } from './components/SavedSections';
 import { AppProvider, useApp } from './context/AppContext';
@@ -16,12 +14,18 @@ import {
 } from './types';
 import { convertCalendarEventToWorkout } from './utils/workoutConverter';
 import { findLibraryWorkout, workoutToZwo } from './services/workout/library';
-import { parseZwoWorkout } from './services/workout/zwoParser';
 import { getDefaultHrZones } from './utils/zones';
 import { sportSettingsToHrZones } from './services/intervals/api';
 import { isAndroid } from './utils/platform';
 
 import { t, useLang } from './i18n';
+
+const BluetoothModal = lazy(() =>
+  import('./components/BluetoothModal').then((m) => ({ default: m.BluetoothModal }))
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
 
 // Each view is loaded the first time it is shown, so that the sign-in screen
 // and the dashboard do not download the charts, the map, the FIT SDK and three.js.
@@ -78,13 +82,13 @@ function MainApp() {
   useEffect(() => {
     if (!hasSession) return;
     void loadDashboardView();
-    // Warm the other navigation views once the browser is idle so tab switches do not wait on chunk loads.
-    // RideStudioView (three.js) stays on-demand.
+    // Respect Data Saver / slow connections; only warm lightweight navigation views on idle.
+    // Heavy chunks (charts, map, three.js, fitsdk) stay strictly on-demand.
+    const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') return;
     const warm = () => {
       void loadActivitiesView();
-      void loadFitnessView();
       void loadCalendarView();
-      void loadActivityDetailView();
       void loadProfileView();
     };
     const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
@@ -184,18 +188,19 @@ function MainApp() {
     localStorage.setItem('velopulse_settings', JSON.stringify(newSettings));
   };
 
-  // Bluetooth Manager shared across app
-  const bluetoothManagerRef = useRef<BluetoothManager>(new BluetoothManager());
-  const [devicesState, setDevicesState] = useState<BluetoothDevicesState>(
-    bluetoothManagerRef.current.getState()
-  );
+  // Bluetooth Manager shared across app (lazily instantiated once, not on every render)
+  const bluetoothManagerRef = useRef<BluetoothManager | null>(null);
+  if (!bluetoothManagerRef.current) {
+    bluetoothManagerRef.current = new BluetoothManager();
+  }
+  const bluetoothManager = bluetoothManagerRef.current;
+  const [devicesState, setDevicesState] = useState<BluetoothDevicesState>(() => bluetoothManager.getState());
 
   useEffect(() => {
-    const bm = bluetoothManagerRef.current;
-    bm.setOnStateChange((state) => {
+    bluetoothManager.setOnStateChange((state) => {
       setDevicesState(state);
     });
-  }, []);
+  }, [bluetoothManager]);
 
   // Modals state
   const [isBluetoothModalOpen, setIsBluetoothModalOpen] = useState(false);
@@ -212,13 +217,16 @@ function MainApp() {
     });
   };
 
-  const handleRideCalendarWorkout = (event: CalendarEvent) => {
+  const handleRideCalendarWorkout = async (event: CalendarEvent) => {
     // A library workout rides its real structure; anything else is shaped from its name and length.
     const fromLibrary = findLibraryWorkout(event.workout_id);
-    const converted = fromLibrary
-      ? parseZwoWorkout(workoutToZwo(fromLibrary), settings.ftp)
-      : convertCalendarEventToWorkout(event, settings.ftp);
-    setActiveWorkoutFromCalendar(converted);
+    if (fromLibrary) {
+      const { parseZwoWorkout } = await import('./services/workout/zwoParser');
+      setActiveWorkoutFromCalendar(parseZwoWorkout(workoutToZwo(fromLibrary), settings.ftp));
+      setCurrentTab('ride');
+      return;
+    }
+    setActiveWorkoutFromCalendar(convertCalendarEventToWorkout(event, settings.ftp));
     setCurrentTab('ride');
   };
 
@@ -285,7 +293,7 @@ function MainApp() {
               <RideStudioView
                 settings={settings}
                 onUpdateSettings={handleUpdateSettings}
-                bluetoothManager={bluetoothManagerRef.current}
+                bluetoothManager={bluetoothManager}
                 devicesState={devicesState}
                 isBluetoothModalOpen={isBluetoothModalOpen}
                 setIsBluetoothModalOpen={setIsBluetoothModalOpen}
@@ -327,26 +335,34 @@ function MainApp() {
       </main>
 
       {/* Global Bluetooth Sensors Modal */}
-      <BluetoothModal
-        isOpen={isBluetoothModalOpen}
-        onClose={() => setIsBluetoothModalOpen(false)}
-        devicesState={devicesState}
-        onConnectTrainer={() => bluetoothManagerRef.current.connectTrainer()}
-        onDisconnectTrainer={() => bluetoothManagerRef.current.disconnectTrainer()}
-        onConnectCadence={() => bluetoothManagerRef.current.connectCadence()}
-        onDisconnectCadence={() => bluetoothManagerRef.current.disconnectCadence()}
-        onConnectHeartRate={() => bluetoothManagerRef.current.connectHeartRate()}
-        onDisconnectHeartRate={() => bluetoothManagerRef.current.disconnectHeartRate()}
-        onToggleSimulation={() => bluetoothManagerRef.current.toggleSimulation()}
-      />
+      {isBluetoothModalOpen && (
+        <Suspense fallback={null}>
+          <BluetoothModal
+            isOpen={isBluetoothModalOpen}
+            onClose={() => setIsBluetoothModalOpen(false)}
+            devicesState={devicesState}
+            onConnectTrainer={() => bluetoothManager.connectTrainer()}
+            onDisconnectTrainer={() => bluetoothManager.disconnectTrainer()}
+            onConnectCadence={() => bluetoothManager.connectCadence()}
+            onDisconnectCadence={() => bluetoothManager.disconnectCadence()}
+            onConnectHeartRate={() => bluetoothManager.connectHeartRate()}
+            onDisconnectHeartRate={() => bluetoothManager.disconnectHeartRate()}
+            onToggleSimulation={() => bluetoothManager.toggleSimulation()}
+          />
+        </Suspense>
+      )}
 
       {/* Global Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-        settings={settings}
-        onSaveSettings={handleUpdateSettings}
-      />
+      {isSettingsModalOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            isOpen={isSettingsModalOpen}
+            onClose={() => setIsSettingsModalOpen(false)}
+            settings={settings}
+            onSaveSettings={handleUpdateSettings}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

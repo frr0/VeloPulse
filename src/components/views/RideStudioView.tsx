@@ -9,7 +9,6 @@ import { SessionSummaryModal } from '../SessionSummaryModal';
 import { FitDownloadCard } from '../FitDownloadCard';
 import type { RoadTheme, RoadQuality, RoadWorld } from '../RoadScene3D';
 import { isMobile } from '../../utils/platform';
-import { createFitFileInfo, downloadFitFile } from '../../services/fit/fitGenerator';
 import { Capacitor } from '@capacitor/core';
 
 // Loaded on demand: the phone app has no 3D road, so it never loads three.js.
@@ -646,12 +645,13 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     if (!credentials?.isDemo && !devicesState.isSimulated && summary.totalTimerTimeSeconds >= 5) {
       saveLocalSession(summary, currentWorkout?.title, settings.ftp);
     }
-    try {
-      const fileInfo = createFitFileInfo(summary);
-      setFitFileInfo(fileInfo);
-    } catch (err) {
-      console.error('Failed to generate FIT file info:', err);
-    }
+    void import('../../services/fit/fitGenerator')
+      .then(({ createFitFileInfo }) => {
+        setFitFileInfo(createFitFileInfo(summary));
+      })
+      .catch((err) => {
+        console.error('Failed to generate FIT file info:', err);
+      });
     isSummaryModalOpenRef.current = true;
     setIsSummaryModalOpen(true);
   };
@@ -687,14 +687,16 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     }
 
     setSessionSummary(summaryToExport);
-    try {
-      const fileInfo = createFitFileInfo(summaryToExport);
-      setFitFileInfo(fileInfo);
-      // Trigger instant direct download of the .fit file
-      downloadFitFile(summaryToExport, fileInfo.filename);
-    } catch (err) {
-      console.error('Failed to generate/download FIT file:', err);
-    }
+    void import('../../services/fit/fitGenerator')
+      .then(({ createFitFileInfo, downloadFitFile }) => {
+        const fileInfo = createFitFileInfo(summaryToExport);
+        setFitFileInfo(fileInfo);
+        // Trigger instant direct download of the .fit file
+        downloadFitFile(summaryToExport, fileInfo.filename);
+      })
+      .catch((err) => {
+        console.error('Failed to generate/download FIT file:', err);
+      });
   };
 
   const handleSelectWorkout = (workout: ParsedWorkout | null) => {
