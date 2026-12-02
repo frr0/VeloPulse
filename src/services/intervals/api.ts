@@ -640,6 +640,30 @@ export async function getPowerCurves(
   return { recent, season, weightKg: reportedWeightKg, simulated: false, error: null };
 }
 
+/** Fills missing `wkg` values on a fetched power curve once the athlete's weight is known. */
+export function applyAthleteWeightToPowerCurve(
+  curve: PowerCurveData,
+  athleteWeightKg: number | null
+): PowerCurveData {
+  const weightKg = isFiniteNumber(athleteWeightKg) && athleteWeightKg > 0 ? athleteWeightKg : null;
+  if (!weightKg) return curve;
+  const fill = (series: PowerCurveSeries | null): PowerCurveSeries | null => {
+    if (!series) return null;
+    return {
+      ...series,
+      samples: series.samples.map((s) =>
+        s.wkg !== null ? s : { ...s, wkg: Math.round((s.watts / weightKg) * 100) / 100 }
+      ),
+    };
+  };
+  return {
+    ...curve,
+    weightKg: curve.weightKg ?? weightKg,
+    recent: fill(curve.recent),
+    season: fill(curve.season),
+  };
+}
+
 /**
  * One power curve for any period Intervals.icu knows, e.g. `all` or
  * `r.2025-01-01.2025-12-31`. null when the period has no power data; throws on a

@@ -175,6 +175,7 @@ const slim = (act: Activity): Partial<Activity> => {
 // Read once per session and account: several panels ask for it.
 // Keyed by account and key: with the key held on the server every account has the same placeholder.
 let memo: { owner: string; savedAt: number; list: Activity[] } | null = null;
+const inFlightHistory = new Map<string, Promise<Activity[]>>();
 
 /**
  * Every activity the athlete has, as light summaries: Intervals.icu from 2000
@@ -197,15 +198,26 @@ export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext
       // unreadable cache: downloaded again
     }
     if (history.length === 0) {
+      let pending = inFlightHistory.get(owner);
+      if (!pending) {
+        pending = getActivities(apiKey, ctx.credentials?.athleteId, '2000-01-01')
+          .then((list) => {
+            const slimmed = list.map(slim) as Activity[];
+            memo = { owner, savedAt: Date.now(), list: slimmed };
+            try {
+              localStorage.setItem(HISTORY_KEY(), JSON.stringify({ savedAt: Date.now(), list: slimmed }));
+            } catch {
+              // too big for storage: kept for this visit only
+            }
+            return slimmed;
+          })
+          .finally(() => {
+            inFlightHistory.delete(owner);
+          });
+        inFlightHistory.set(owner, pending);
+      }
       try {
-        const list = await getActivities(apiKey, ctx.credentials?.athleteId, '2000-01-01');
-        history = list.map(slim) as Activity[];
-        memo = { owner, savedAt: Date.now(), list: history };
-        try {
-          localStorage.setItem(HISTORY_KEY(), JSON.stringify({ savedAt: Date.now(), list: history }));
-        } catch {
-          // too big for storage: kept for this visit only
-        }
+        history = await pending;
       } catch (err) {
         console.warn('Could not load the activity history:', err);
       }

@@ -20,6 +20,7 @@ import {
   json,
   readBodyWithLimit,
   readCookie,
+  readJsonWithLimit,
   redirectToApp,
   redirectToNativeApp,
   timingSafeEqual,
@@ -121,14 +122,11 @@ async function saveStravaProfile(db: SupabaseAdmin, userId: string, token: strin
 
 // --- OAuth ---------------------------------------------------------------------
 
-/** Body of `/api/strava/authorize`; `{ app: true }` when the phone app starts the flow. */
+/** Body of `/api/strava/authorize` and `/api/strava/exchange` (bounded size). */
 async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
-  try {
-    const body = await request.json();
-    return body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
+  const parsed = await readJsonWithLimit(request);
+  if (!parsed.ok) return {};
+  return parsed.value && typeof parsed.value === 'object' ? (parsed.value as Record<string, unknown>) : {};
 }
 
 export async function handleAuthorize(request: Request, env: Env): Promise<Response> {
@@ -208,11 +206,18 @@ async function linkStrava(
 
 const appGrantContext = (state: string) => `strava-app-grant:${state}`;
 
-/** The Strava code inside a grant sealed for `state`, or null. */
-async function openAppGrant(env: ConfiguredEnv, grant: string, state: string): Promise<string | null> {
+/** The Strava code and granted scope inside a grant sealed for `state`, or null. */
+async function openAppGrant(
+  env: ConfiguredEnv,
+  grant: string,
+  state: string
+): Promise<{ code: string; scope: string } | null> {
   if (!isEncrypted(grant)) return null;
   try {
-    return await decryptToken(grant, env.STRAVA_TOKEN_KEY, appGrantContext(state));
+    const plain = await decryptToken(grant, env.STRAVA_TOKEN_KEY, appGrantContext(state));
+    const parsed = JSON.parse(plain) as { code?: unknown; scope?: unknown };
+    if (typeof parsed?.code !== 'string' || !parsed.code || typeof parsed?.scope !== 'string') return null;
+    return { code: parsed.code, scope: parsed.scope };
   } catch {
     return null;
   }
@@ -235,14 +240,15 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
   if (appState?.app) {
     if (url.searchParams.get('error')) return redirectToNativeApp('cancelled');
     if (!code || !state) return redirectToNativeApp('error');
-    if (!hasActivityScope(url.searchParams.get('scope') || '')) return redirectToNativeApp('missing_scope');
+    const scopeParam = url.searchParams.get('scope') || '';
+    if (!hasActivityScope(scopeParam)) return redirectToNativeApp('missing_scope');
     // The app's custom URL scheme can be claimed by other apps, so the Strava
-    // code never travels on it as it is: it is sealed to this state, and only
-    // /api/strava/exchange with the same state (same user) can open it.
+    // code and granted scope never travel unauthenticated on it: both are sealed
+    // to this state, and only /api/strava/exchange with the same state can open them.
     return redirectToNativeApp('authorized', {
-      code: await encryptToken(code, env.STRAVA_TOKEN_KEY, appGrantContext(state)),
+      code: await encryptToken(JSON.stringify({ code, scope: scopeParam }), env.STRAVA_TOKEN_KEY, appGrantContext(state)),
       state,
-      scope: url.searchParams.get('scope') || '',
+      scope: scopeParam,
     });
   }
 
@@ -282,15 +288,16 @@ export async function handleExchange(request: Request, env: Env): Promise<Respon
     return json({ status: 'invalid_state', error: 'The Strava authorization expired or was started elsewhere.' }, 400);
   }
 
-  const granted = hasActivityScope(str('scope'));
-  if (!granted) return json({ status: 'missing_scope', error: 'Strava activity permission was not granted.' }, 400);
-
-  const stravaCode = await openAppGrant(env, code, state);
-  if (!stravaCode) {
+  const grant = await openAppGrant(env, code, state);
+  if (!grant) {
     return json({ status: 'invalid_state', error: 'The Strava authorization expired or was started elsewhere.' }, 400);
   }
 
-  const status = await linkStrava(env, auth.userId, stravaCode, granted);
+  // Trust only the scope sealed by /api/strava/callback, never the client-supplied body.
+  const granted = hasActivityScope(grant.scope);
+  if (!granted) return json({ status: 'missing_scope', error: 'Strava activity permission was not granted.' }, 400);
+
+  const status = await linkStrava(env, auth.userId, grant.code, granted);
   if (status === 'already_linked') {
     return json({ status, error: 'This Strava account is already connected to another account.' }, 409);
   }
@@ -528,28 +535,32 @@ export async function handleWebhookEvent(
 ): Promise<Response> {
   if (!isConfigured(env)) return notConfigured();
 
-  let event: StravaWebhookEvent;
-  try {
-    event = (await request.json()) as StravaWebhookEvent;
-  } catch {
-    return json({ error: 'Invalid JSON' }, 400);
+  const parsed = await readJsonWithLimit(request);
+  if (!parsed.ok) {
+    return json(
+      { error: parsed.reason === 'too_large' ? 'Payload too large' : 'Invalid JSON' },
+      parsed.reason === 'too_large' ? 413 : 400
+    );
   }
 
+  const event = parsed.value as StravaWebhookEvent;
   if (!isWebhookEvent(event)) return json({ error: 'Invalid event' }, 400);
 
   // Without the subscription id configured, no event can be told apart from a forged one.
+  // Always return the same 200 `{ received: true }` response on mismatch or rate-limit so
+  // callers cannot use the response body as an oracle to brute-force subscription_id.
   if (
     !env.STRAVA_WEBHOOK_SUBSCRIPTION_ID ||
-    String(event.subscription_id) !== env.STRAVA_WEBHOOK_SUBSCRIPTION_ID
+    !timingSafeEqual(String(event.subscription_id), env.STRAVA_WEBHOOK_SUBSCRIPTION_ID)
   ) {
-    return json({ ignored: true });
+    return json({ received: true });
   }
 
   // Events are unsigned, so cap how many Strava calls one athlete can cause.
   // A dropped event is recovered by the next sync.
   if (env.WEBHOOK_LIMITER) {
     const { success } = await env.WEBHOOK_LIMITER.limit({ key: String(event.owner_id) });
-    if (!success) return json({ ignored: true });
+    if (!success) return json({ received: true });
   }
 
   // Strava wants a 200 within 2 seconds; the work continues in the background.

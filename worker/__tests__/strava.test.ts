@@ -263,18 +263,32 @@ describe('webhook rate limit', () => {
       { ...env, WEBHOOK_LIMITER: { limit: async () => ({ success: false }) } },
       { waitUntil: () => undefined }
     );
-    expect(await res.json()).toEqual({ ignored: true });
+    expect(await res.json()).toEqual({ received: true });
     expect(calls).toHaveLength(0);
   });
 
-  it('ignores every event when no subscription id is configured', async () => {
+  it('ignores every event when no subscription id is configured without leaking an oracle', async () => {
     const calls = stubBackend({ activityOnStrava: true });
     const res = await worker.fetch(
       new Request('https://app.example/api/strava/webhook', { method: 'POST', body: JSON.stringify(event({})) }),
       { ...env, STRAVA_WEBHOOK_SUBSCRIPTION_ID: undefined },
       { waitUntil: () => undefined }
     );
-    expect(await res.json()).toEqual({ ignored: true });
+    expect(await res.json()).toEqual({ received: true });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('rejects oversized webhook payloads with 413', async () => {
+    const calls = stubBackend({ activityOnStrava: true });
+    const res = await worker.fetch(
+      new Request('https://app.example/api/strava/webhook', {
+        method: 'POST',
+        body: JSON.stringify({ ...event({}), updates: { title: 'x'.repeat(20_000) } }),
+      }),
+      env,
+      { waitUntil: () => undefined }
+    );
+    expect(res.status).toBe(413);
     expect(calls).toHaveLength(0);
   });
 
@@ -421,13 +435,36 @@ describe('phone app OAuth', () => {
     expect(calls.some((c) => c.startsWith('POST https://db.example/rest/v1/'))).toBe(false);
   });
 
-  it('links Strava when the app returns its nonce with its own session', async () => {
-    const calls = stubAppBackend();
+  it('links Strava when the app returns its nonce with its own session and ignores tampered scope', async () => {
+    let savedBody: string | undefined;
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      calls.push(`${method} ${url}`);
+      if (url === 'https://db.example/auth/v1/user') return Response.json({ id: 'user-1' });
+      if (url === 'https://www.strava.com/oauth/token') {
+        return Response.json({ access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, athlete: { id: 42 } });
+      }
+      if (url.startsWith('https://db.example/rest/v1/') && method === 'GET') return Response.json([]);
+      if (url.startsWith('https://db.example/rest/v1/provider_connections')) {
+        savedBody = typeof init?.body === 'string' ? init.body : undefined;
+        return new Response(null, { status: 201 });
+      }
+      if (url.startsWith('https://db.example/rest/v1/')) return new Response(null, { status: 201 });
+      throw new Error(`unexpected fetch ${method} ${url}`);
+    });
     const state = await signState({ uid: 'user-1', nonce: 'n1', exp: exp(), app: true }, SECRET);
-    const res = await exchange({ code: await grantFor(state), state, nonce: 'n1', scope: 'read,activity:read_all' });
+    const res = await exchange({
+      code: await grantFor(state),
+      state,
+      nonce: 'n1',
+      scope: 'read,activity:read_all,activity:write,profile:read_all',
+    });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'connected' });
     expect(calls.some((c) => c.startsWith('POST https://db.example/rest/v1/provider_connections'))).toBe(true);
+    expect(JSON.parse(savedBody!).scope).toBe('read,activity:read_all');
   });
 
   it('refuses a wrong nonce, another user, or a web state', async () => {

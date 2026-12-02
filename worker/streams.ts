@@ -28,6 +28,40 @@ export const USER_STREAM_QUOTA_BYTES = 2 * 1024 * 1024 * 1024;
 /** Most keys R2 lists or deletes in one call. */
 const R2_BATCH = 1000;
 
+/**
+ * Per-isolate approximate cache of R2 bytes used by each account, avoiding a
+ * full Class A `bucket.list()` scan on every stream upload during batch syncs.
+ * Because the cache is isolate-local (5 min TTL), concurrent isolates can
+ * briefly exceed 2 GB slightly before the 90% threshold forces an exact
+ * `prefixBytes()` scan.
+ */
+const QUOTA_CACHE_TTL_MS = 5 * 60 * 1000;
+const QUOTA_CACHE_MAX_ENTRIES = 500;
+const QUOTA_EXACT_RECHECK_BYTES = Math.floor(USER_STREAM_QUOTA_BYTES * 0.9);
+const quotaCache = new Map<string, { bytes: number; expiresAt: number }>();
+
+function getCachedQuotaBytes(userId: string): number | null {
+  const entry = quotaCache.get(userId);
+  if (!entry) return null;
+  if (Date.now() >= entry.expiresAt) {
+    quotaCache.delete(userId);
+    return null;
+  }
+  return entry.bytes;
+}
+
+function setCachedQuotaBytes(userId: string, bytes: number): void {
+  if (quotaCache.size >= QUOTA_CACHE_MAX_ENTRIES) {
+    const first = quotaCache.keys().next().value;
+    if (first !== undefined) quotaCache.delete(first);
+  }
+  quotaCache.set(userId, { bytes, expiresAt: Date.now() + QUOTA_CACHE_TTL_MS });
+}
+
+export function resetStreamQuotaCache(): void {
+  quotaCache.clear();
+}
+
 type Session = { bucket: R2Bucket; db: SupabaseAdmin; userId: string };
 
 /**
@@ -77,20 +111,24 @@ export async function handlePutStream(
   if (!format) return json({ error: 'Expected a list of activity streams.' }, 400);
 
   const key = streamKey(session.userId, provider, externalId);
+  const cachedUsed = getCachedQuotaBytes(session.userId);
+  const needsExactScan = cachedUsed === null || cachedUsed + body.byteLength > QUOTA_EXACT_RECHECK_BYTES;
   // Run activity existence check and R2 quota count in parallel to save one network RTT.
   const [exists, used] = await Promise.all([
     session.db.activityExists(session.userId, provider, externalId),
-    prefixBytes(session.bucket, userPrefix(session.userId), key),
+    needsExactScan ? prefixBytes(session.bucket, userPrefix(session.userId), key) : Promise.resolve(cachedUsed),
   ]);
   // Streams exist only next to an activity row, so deleting the data finds them all.
   if (!exists) return json({ error: 'Activity not found.' }, 404);
   if (used + body.byteLength > USER_STREAM_QUOTA_BYTES) {
+    setCachedQuotaBytes(session.userId, used);
     return json({ error: 'Stream storage for this account is full.' }, 413);
   }
 
   await session.bucket.put(key, body, {
     httpMetadata: { contentType: 'application/json', ...(format === 'gzip' ? { contentEncoding: 'gzip' } : {}) },
   });
+  setCachedQuotaBytes(session.userId, used + body.byteLength);
   return json({ saved: true });
 }
 
@@ -166,10 +204,12 @@ async function deletePrefix(bucket: R2Bucket, prefix: string): Promise<number> {
 }
 
 export async function deleteUserStreams(env: Env, userId: string): Promise<void> {
+  quotaCache.delete(userId);
   if (env.STREAMS) await deletePrefix(env.STREAMS, userPrefix(userId));
 }
 
 export async function deleteStravaStreams(env: Env, userId: string, externalIds?: string[]): Promise<void> {
+  quotaCache.delete(userId);
   if (!env.STREAMS) return;
   if (!externalIds) {
     await deletePrefix(env.STREAMS, providerPrefix(userId, 'strava'));
@@ -186,6 +226,7 @@ export async function handleDeleteStreams(request: Request, env: Env): Promise<R
   const provider = new URL(request.url).searchParams.get('provider');
   if (!isStreamProvider(provider)) return json({ error: 'Invalid provider.' }, 400);
   if (provider === 'intervals') evictIntervalsKey(session.userId);
+  quotaCache.delete(session.userId);
   const deleted = await deletePrefix(session.bucket, providerPrefix(session.userId, provider));
   return json({ deleted });
 }

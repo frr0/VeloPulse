@@ -2,16 +2,18 @@ import React, { useState, useEffect, useRef, useMemo, Suspense, lazy } from 'rea
 import { MetricCard } from '../MetricCard';
 import { WorkoutProfileChart } from '../WorkoutProfileChart';
 import { WorkoutControls } from '../WorkoutControls';
-import { BluetoothModal } from '../BluetoothModal';
-import { WorkoutModal } from '../WorkoutModal';
-import { SettingsModal } from '../SettingsModal';
 import { SessionSummaryModal } from '../SessionSummaryModal';
+import { WorkoutModal } from '../WorkoutModal';
 import type { RoadTheme, RoadQuality, RoadWorld } from '../RoadScene3D';
 import { isMobile } from '../../utils/platform';
 import { Capacitor } from '@capacitor/core';
 
 // Loaded on demand: the phone app has no 3D road, so it never loads three.js.
+// The modals stay static: they can open mid-ride, and a chunk missing after a deploy
+// would trigger the preload-error reload and lose the ride in progress.
 const RoadScene3D = lazy(() => import('../RoadScene3D').then((m) => ({ default: m.RoadScene3D })));
+
+const NOOP_SELECT_INTERVAL = (_idx: number) => {};
 
 import {
   Activity as CyclingActivity,
@@ -132,9 +134,15 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     return estimateCriticalPower(curve?.samples ?? null, curve?.label ?? '');
   }, [powerCurve]);
 
-  // Services instances (refs so they persist across renders)
-  const physicsEngineRef = useRef<CyclingPhysicsEngine>(new CyclingPhysicsEngine(settings));
-  const workoutEngineRef = useRef<WorkoutEngine>(new WorkoutEngine(settings.ftp, settings.soundAlerts));
+  // Services instances (lazy-initialized refs so they are created once, never per 1s render)
+  const physicsEngineRef = useRef<CyclingPhysicsEngine>(null!);
+  if (!physicsEngineRef.current) {
+    physicsEngineRef.current = new CyclingPhysicsEngine(settings);
+  }
+  const workoutEngineRef = useRef<WorkoutEngine>(null!);
+  if (!workoutEngineRef.current) {
+    workoutEngineRef.current = new WorkoutEngine(settings.ftp, settings.soundAlerts);
+  }
 
   // Modals state
   const [isWorkoutModalOpen, setIsWorkoutModalOpen] = useState(false);
@@ -352,6 +360,9 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   }, [settings]);
 
   // Main 1-second simulation & telemetry loop
+  const targetCadenceRef = useRef<number | undefined>(undefined);
+  targetCadenceRef.current = engineState.instantaneousTargetCadence;
+
   useEffect(() => {
     const timer = setInterval(() => {
       const power = rawPowerRef.current;
@@ -418,7 +429,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
             power3s,
             targetPower: curTarget,
             cadence,
-            targetCadence: engineState.instantaneousTargetCadence,
+            targetCadence: targetCadenceRef.current,
             heartRate,
             speedKmh: Number(currentSpeedKmh.toFixed(1)),
             speedMps: Number(currentSpeedMps.toFixed(2)),
@@ -471,7 +482,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [sessionStatus, settings, engineState.instantaneousTargetCadence]);
+  }, [sessionStatus, settings]);
 
   // --- WORKOUT CONTROLS ---
   const handleStartSession = () => {
@@ -558,17 +569,22 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
       totalTimerTime > 0 ? Number(((telemetry.distanceMeters / totalTimerTime) * 3.6).toFixed(1)) : telemetry.speedKmh;
 
     let normalizedPower = avgPower;
-    if (power30sHistoryRef.current.length >= 30) {
-      const rolling30s: number[] = [];
-      const history = power30sHistoryRef.current;
-      for (let i = 29; i < history.length; i++) {
-        const slice = history.slice(i - 29, i + 1);
-        const avg = slice.reduce((a, b) => a + b, 0) / 30;
-        rolling30s.push(Math.pow(avg, 4));
+    const history = power30sHistoryRef.current;
+    if (history.length >= 30) {
+      let windowSum = 0;
+      let sumP4 = 0;
+      let count = 0;
+      for (let i = 0; i < history.length; i++) {
+        windowSum += history[i];
+        if (i >= 30) windowSum -= history[i - 30];
+        if (i >= 29) {
+          const avg = windowSum / 30;
+          sumP4 += avg * avg * avg * avg;
+          count++;
+        }
       }
-      if (rolling30s.length > 0) {
-        const meanP4 = rolling30s.reduce((a, b) => a + b, 0) / rolling30s.length;
-        normalizedPower = Math.round(Math.pow(meanP4, 0.25));
+      if (count > 0) {
+        normalizedPower = Math.round(Math.pow(sumP4 / count, 0.25));
       }
     }
 
@@ -1091,7 +1107,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                   currentSecond={engineState.workoutElapsedSeconds}
                   currentIntervalIndex={engineState.currentIntervalIndex}
                   ftp={settings.ftp}
-                  onSelectInterval={(_idx) => {}}
+                  onSelectInterval={NOOP_SELECT_INTERVAL}
                   onOpenWorkoutModal={() => setIsWorkoutModalOpen(true)}
                   variant="hud"
                   heightClassName="h-28 sm:h-32"
@@ -1494,7 +1510,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           currentSecond={engineState.workoutElapsedSeconds}
           currentIntervalIndex={engineState.currentIntervalIndex}
           ftp={settings.ftp}
-          onSelectInterval={(_idx) => {}}
+          onSelectInterval={NOOP_SELECT_INTERVAL}
           onOpenWorkoutModal={() => setIsWorkoutModalOpen(true)}
           isCompact={isNative}
         />

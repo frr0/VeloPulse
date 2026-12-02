@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSectionStore } from '../components/SavedSections';
+import { useSectionStore } from './useSectionStore';
 import { useApp } from '../context/AppContext';
 import { loadActivityHistory } from '../services/records';
 import type { Activity } from '../types/intervals';

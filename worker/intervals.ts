@@ -17,7 +17,7 @@
  */
 import { decryptToken, encryptToken, isEncrypted } from './crypto';
 import type { ConfiguredEnv, Env } from './env';
-import { API_SECURITY_HEADERS, bearerToken, json, readBodyWithLimit, tooManyRequests, withinLimit } from './http';
+import { API_SECURITY_HEADERS, bearerToken, json, readBodyWithLimit, readJsonWithLimit, tooManyRequests, withinLimit } from './http';
 import { SupabaseAdmin } from './supabase';
 
 const INTERVALS_API = 'https://intervals.icu/api/v1';
@@ -37,7 +37,7 @@ const keyContext = (userId: string) => `intervals:${userId}`;
 
 const basicAuth = (apiKey: string) => `Basic ${btoa(`API_KEY:${apiKey}`)}`;
 
-const KEY_CACHE_TTL_MS = 60 * 1000;
+const KEY_CACHE_TTL_MS = 15 * 1000;
 const KEY_CACHE_MAX_ENTRIES = 500;
 const keyCache = new Map<string, { apiKey: string; expiresAt: number }>();
 
@@ -86,9 +86,11 @@ export function proxiedPath(pathname: string, method: string): string | null {
   return null;
 }
 
-async function storedKey(env: ConfiguredEnv, db: SupabaseAdmin, userId: string): Promise<string | null> {
-  const cached = getCachedKey(userId);
-  if (cached) return cached;
+async function storedKey(env: ConfiguredEnv, db: SupabaseAdmin, userId: string, allowCache = true): Promise<string | null> {
+  if (allowCache) {
+    const cached = getCachedKey(userId);
+    if (cached) return cached;
+  }
 
   const conn = await db.getIntervalsConnection(userId);
   if (!conn?.api_key || conn.status !== 'connected') return null;
@@ -119,7 +121,9 @@ export async function handleIntervalsConnect(request: Request, env: Env): Promis
   if (!userId) return json({ error: 'Invalid session.' }, 401);
   if (!(await withinLimit(env.API_LIMITER, `intervals-connect:${userId}`))) return tooManyRequests();
 
-  const body = (await request.json().catch(() => null)) as { apiKey?: unknown; athleteId?: unknown } | null;
+  const parsed = await readJsonWithLimit(request);
+  if (!parsed.ok && parsed.reason === 'too_large') return json({ error: 'Payload too large.' }, 413);
+  const body = (parsed.ok ? parsed.value : null) as { apiKey?: unknown; athleteId?: unknown } | null;
   const apiKey = typeof body?.apiKey === 'string' ? body.apiKey.trim() : '';
   const athleteId = typeof body?.athleteId === 'string' && body.athleteId.trim() ? body.athleteId.trim() : '0';
   if (!API_KEY.test(apiKey) || !ATHLETE_ID.test(athleteId)) {
@@ -165,7 +169,7 @@ export async function handleIntervalsProxy(request: Request, env: Env): Promise<
   if (!userId) return json({ error: 'Invalid session.' }, 401);
   if (!(await withinLimit(env.INTERVALS_LIMITER, `intervals:${userId}`))) return tooManyRequests();
 
-  const apiKey = await storedKey(env, db, userId);
+  const apiKey = await storedKey(env, db, userId, isRead);
   if (!apiKey) return json({ error: 'Intervals.icu is not connected.' }, 409);
 
   const target = new URL(`${INTERVALS_API}${path}`);

@@ -79,6 +79,50 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
   const ftpLabelHeight = 14;
   const ftpLabelY = Math.max(1, Math.min(ftpY - ftpLabelHeight - 3, yBase - ftpLabelHeight));
 
+  const intervalPolygons = useMemo(
+    () =>
+      workout.intervals.map((inv: WorkoutInterval, idx: number) => {
+        const x1 = (inv.startSecond / totalDuration) * width;
+        const x2 = (inv.endSecond / totalDuration) * width;
+        const y1 = yBase - Math.min(1, Math.max(0, inv.powerLow / maxPowerPercent)) * drawHeight;
+        const y2 = yBase - Math.min(1, Math.max(0, inv.powerHigh / maxPowerPercent)) * drawHeight;
+
+        const avgPowerRatio = (inv.powerLow + inv.powerHigh) / 2;
+        const color = getZoneColor(avgPowerRatio);
+        const isActive = idx === currentIntervalIndex;
+
+        const points = `${x1},${yBase} ${x1},${y1} ${x2},${y2} ${x2},${yBase}`;
+
+        return (
+          <g
+            key={inv.id}
+            onClick={() => onSelectInterval?.(idx)}
+            className="cursor-pointer transition-opacity duration-200"
+          >
+            {/* Interval Fill */}
+            <polygon
+              points={points}
+              fill={color}
+              fillOpacity={isActive ? 0.94 : 0.55}
+              stroke={isActive ? '#ffffff' : color}
+              strokeWidth={isActive ? 2 : 1}
+              strokeLinejoin="round"
+            />
+
+            {/* If active, highlight overlay */}
+            {isActive && (
+              <polygon
+                points={points}
+                fill={color}
+                fillOpacity={0.3}
+              />
+            )}
+          </g>
+        );
+      }),
+    [workout.intervals, totalDuration, width, yBase, maxPowerPercent, drawHeight, currentIntervalIndex, onSelectInterval]
+  );
+
   return (
     <svg
       width={width}
@@ -137,45 +181,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
       )}
 
       {/* Interval polygons: width proportional to duration, slopes undistorted */}
-      {workout.intervals.map((inv: WorkoutInterval, idx: number) => {
-        const x1 = getX(inv.startSecond);
-        const x2 = getX(inv.endSecond);
-        const y1 = getY(inv.powerLow);
-        const y2 = getY(inv.powerHigh);
-
-        const avgPowerRatio = (inv.powerLow + inv.powerHigh) / 2;
-        const color = getZoneColor(avgPowerRatio);
-        const isActive = idx === currentIntervalIndex;
-
-        const points = `${x1},${yBase} ${x1},${y1} ${x2},${y2} ${x2},${yBase}`;
-
-        return (
-          <g
-            key={inv.id}
-            onClick={() => onSelectInterval?.(idx)}
-            className="cursor-pointer transition-opacity duration-200"
-          >
-            {/* Interval Fill */}
-            <polygon
-              points={points}
-              fill={color}
-              fillOpacity={isActive ? 0.94 : 0.55}
-              stroke={isActive ? '#ffffff' : color}
-              strokeWidth={isActive ? 2 : 1}
-              strokeLinejoin="round"
-            />
-
-            {/* If active, highlight overlay */}
-            {isActive && (
-              <polygon
-                points={points}
-                fill={color}
-                fillOpacity={0.3}
-              />
-            )}
-          </g>
-        );
-      })}
+      {intervalPolygons}
 
       {/* Baseline the profile rests on */}
       <line

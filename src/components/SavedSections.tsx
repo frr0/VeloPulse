@@ -2,6 +2,7 @@ import { Bookmark, Check, ChevronDown, ChevronRight, Loader2, Trash2 } from 'luc
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { useSectionStore } from '../hooks/useSectionStore';
 import { t } from '../i18n';
 import {
   createSection,
@@ -44,18 +45,7 @@ const formatSpeed = (metres: number, secs: number, useImperial: boolean) => {
   return useImperial ? `${(kmh * 0.621371).toFixed(1)} mph` : `${kmh.toFixed(1)} km/h`;
 };
 
-/** With an account the sections follow the user to every device; otherwise they stay on this one. */
-export function useSectionStore(): { store: SectionStore; search: SearchContext } {
-  const { isSupabaseMode, authUser, credentials } = useApp();
-  const withAccount = Boolean(isSupabaseMode && authUser && !credentials?.isDemo);
-  return useMemo(
-    () => ({
-      store: withAccount && authUser ? { kind: 'account', userId: authUser.id } : { kind: 'device' },
-      search: { credentials, withAccount },
-    }),
-    [withAccount, authUser, credentials]
-  );
-}
+export { useSectionStore } from '../hooks/useSectionStore';
 
 /**
  * The whole history to search: the app loads only the newest activities (300 rows

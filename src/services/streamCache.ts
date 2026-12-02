@@ -22,6 +22,7 @@ export interface StreamCacheStore {
   set(key: string, entry: StreamCacheEntry): Promise<void>;
   getAllKeysAndTimes(): Promise<Array<{ key: string; savedAt: number }>>;
   delete(key: string): Promise<void>;
+  deleteMany?(keys: string[]): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -29,8 +30,11 @@ const DB_NAME = 'veloberg-stream-cache';
 const STORE_NAME = 'streams';
 const SAVED_AT_INDEX = 'by_savedAt';
 
+let dbPromise: Promise<IDBDatabase> | null = null;
+
 function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 2);
     request.onupgradeneeded = () => {
       const db = request.result;
@@ -41,9 +45,23 @@ function openDb(): Promise<IDBDatabase> {
         store.createIndex(SAVED_AT_INDEX, 'savedAt', { unique: false });
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error);
+    };
   });
+  return dbPromise;
 }
 
 function idbRequest<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest): Promise<T> {
@@ -52,14 +70,8 @@ function idbRequest<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) =>
       new Promise<T>((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, mode);
         const request = run(tx.objectStore(STORE_NAME));
-        tx.oncomplete = () => {
-          db.close();
-          resolve(request.result as T);
-        };
-        tx.onerror = tx.onabort = () => {
-          db.close();
-          reject(tx.error ?? request.error);
-        };
+        tx.oncomplete = () => resolve(request.result as T);
+        tx.onerror = tx.onabort = () => reject(tx.error ?? request.error);
       })
   );
 }
@@ -80,14 +92,22 @@ function idbKeysAndTimes(): Promise<Array<{ key: string; savedAt: number }>> {
             cursor.continue();
           }
         };
-        tx.oncomplete = () => {
-          db.close();
-          resolve(entries);
-        };
-        tx.onerror = tx.onabort = () => {
-          db.close();
-          reject(tx.error ?? req.error);
-        };
+        tx.oncomplete = () => resolve(entries);
+        tx.onerror = tx.onabort = () => reject(tx.error ?? req.error);
+      })
+  );
+}
+
+function idbDeleteMany(keys: string[]): Promise<void> {
+  if (keys.length === 0) return Promise.resolve();
+  return openDb().then(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const os = tx.objectStore(STORE_NAME);
+        for (const key of keys) os.delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = tx.onabort = () => reject(tx.error);
       })
   );
 }
@@ -97,6 +117,7 @@ const indexedDbStore: StreamCacheStore = {
   set: (key, entry) => idbRequest('readwrite', (store) => store.put(entry, key)),
   getAllKeysAndTimes: idbKeysAndTimes,
   delete: (key) => idbRequest('readwrite', (store) => store.delete(key)),
+  deleteMany: idbDeleteMany,
   clear: () => idbRequest('readwrite', (store) => store.clear()),
 };
 
@@ -134,8 +155,12 @@ export async function writeCachedStream(scopedKey: string, streams: ActivityStre
     if (entries.length > MAX_CACHED_STREAM_ENTRIES) {
       entries.sort((a, b) => a.savedAt - b.savedAt);
       const toEvict = entries.slice(0, entries.length - MAX_CACHED_STREAM_ENTRIES);
-      for (const item of toEvict) {
-        await store.delete(item.key);
+      if (store.deleteMany) {
+        await store.deleteMany(toEvict.map((item) => item.key));
+      } else {
+        for (const item of toEvict) {
+          await store.delete(item.key);
+        }
       }
     }
   } catch {

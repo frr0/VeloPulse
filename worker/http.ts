@@ -148,6 +148,25 @@ export async function readBodyWithLimit(request: Request, maxBytes: number): Pro
   return out.buffer;
 }
 
+export const DEFAULT_JSON_MAX_BYTES = 16 * 1024;
+
+/**
+ * Reads and parses a JSON request body bounded by `maxBytes`.
+ * Returns `too_large` when the payload exceeds `maxBytes`, or `invalid` on malformed JSON.
+ */
+export async function readJsonWithLimit(
+  request: Request,
+  maxBytes = DEFAULT_JSON_MAX_BYTES
+): Promise<{ ok: true; value: unknown } | { ok: false; reason: 'too_large' | 'invalid' }> {
+  const buf = await readBodyWithLimit(request, maxBytes);
+  if (!buf) return { ok: false, reason: 'too_large' };
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(buf)) };
+  } catch {
+    return { ok: false, reason: 'invalid' };
+  }
+}
+
 export function readCookie(request: Request, name: string): string | null {
   const cookies = request.headers.get('Cookie') || '';
   for (const part of cookies.split(';')) {

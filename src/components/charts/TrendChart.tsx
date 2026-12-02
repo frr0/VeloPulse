@@ -104,6 +104,80 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       ]
     : [];
 
+  const chartElement = useMemo(
+    () => (
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={zoom.rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
+          <XAxis
+            dataKey="id"
+            tickFormatter={(v) => formatDateShort(v)}
+            stroke="#64748B"
+            fontSize={10}
+            tickLine={false}
+            axisLine={{ stroke: '#2a2c33' }}
+            minTickGap={24}
+          />
+          <YAxis
+            domain={kind === 'line' ? ['auto', 'auto'] : [0, 'auto']}
+            stroke="#64748B"
+            tick={{ fill: '#7d8291', fontSize: 10 }}
+            width={40}
+            tickLine={false}
+            axisLine={false}
+            tickFormatter={(v: number) =>
+              Math.abs(v) >= 1000
+                ? `${(v / 1000).toLocaleString(getLocale(), { maximumFractionDigits: 1 })}k`
+                : v.toLocaleString(getLocale(), { maximumFractionDigits: decimals })
+            }
+          />
+          {(signColors || reference) && (
+            <ReferenceLine y={reference?.y ?? 0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+          )}
+          <Tooltip
+            content={NO_TOOLTIP}
+            cursor={kind === 'bar' ? { fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' } : READOUT_CURSOR}
+            isAnimationActive={false}
+          />
+          {kind === 'bar' ? (
+            <Bar dataKey="value" radius={[2, 2, 0, 0]} isAnimationActive={false} maxBarSize={14}>
+              {plotRows.map((row) => (
+                <Cell
+                  key={row.id}
+                  fill={signColors && row.value !== null ? (row.value >= 0 ? signColors.positive : signColors.negative) : color}
+                  fillOpacity={0.85}
+                />
+              ))}
+            </Bar>
+          ) : (
+            <Line
+              type="monotone"
+              dataKey="value"
+              stroke={color}
+              strokeWidth={2}
+              dot={plotRows.length <= 12 ? { r: 2.5, strokeWidth: 0, fill: color } : false}
+              activeDot={{ r: 3.5, strokeWidth: 0, fill: color }}
+              isAnimationActive={false}
+            />
+          )}
+          {showAverage && (
+            <Line
+              type="monotone"
+              dataKey="avg7"
+              stroke="#94A3B8"
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
+              dot={false}
+              activeDot={false}
+              isAnimationActive={false}
+              connectNulls
+            />
+          )}
+        </ComposedChart>
+      </ResponsiveContainer>
+    ),
+    [zoom.rows, chartProps, kind, decimals, signColors, reference, plotRows, color, showAverage]
+  );
+
   return (
     <div className="border-y border-white/10 py-5 sm:py-6">
       <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
@@ -152,70 +226,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
       <div className="w-full h-[200px] sm:h-[230px]">
         <ZoomFrame zoom={zoom} className="w-full h-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={zoom.rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
-            <XAxis
-              dataKey="id"
-              tickFormatter={(v) => formatDateShort(v)}
-              stroke="#64748B"
-              fontSize={10}
-              tickLine={false}
-              axisLine={{ stroke: '#2a2c33' }}
-              minTickGap={24}
-            />
-            <YAxis
-              domain={kind === 'line' ? ['auto', 'auto'] : [0, 'auto']}
-              stroke="#64748B"
-              tick={{ fill: '#7d8291', fontSize: 10 }}
-              width={40}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(v: number) =>
-                Math.abs(v) >= 1000
-                  ? `${(v / 1000).toLocaleString(getLocale(), { maximumFractionDigits: 1 })}k`
-                  : v.toLocaleString(getLocale(), { maximumFractionDigits: decimals })
-              }
-            />
-            {(signColors || reference) && (
-              <ReferenceLine y={reference?.y ?? 0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
-            )}
-            <Tooltip
-              content={NO_TOOLTIP}
-              cursor={kind === 'bar' ? { fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' } : READOUT_CURSOR}
-              isAnimationActive={false}
-            />
-            {kind === 'bar' ? (
-              <Bar dataKey="value" radius={[2, 2, 0, 0]} isAnimationActive={false} maxBarSize={14}>
-                {plotRows.map((row) => (
-                  <Cell key={row.id} fill={barColor(row.value)} fillOpacity={0.85} />
-                ))}
-              </Bar>
-            ) : (
-              <Line
-                type="monotone"
-                dataKey="value"
-                stroke={color}
-                strokeWidth={2}
-                dot={plotRows.length <= 12 ? { r: 2.5, strokeWidth: 0, fill: color } : false}
-                activeDot={{ r: 3.5, strokeWidth: 0, fill: color }}
-                isAnimationActive={false}
-              />
-            )}
-            {showAverage && (
-              <Line
-                type="monotone"
-                dataKey="avg7"
-                stroke="#94A3B8"
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
-                dot={false}
-                activeDot={false}
-                isAnimationActive={false}
-                connectNulls
-              />
-            )}
-          </ComposedChart>
-        </ResponsiveContainer>
+          {chartElement}
         </ZoomFrame>
       </div>
       {reference && <p className="mt-2 text-[11px] text-[#7d8291]">{reference.label}</p>}

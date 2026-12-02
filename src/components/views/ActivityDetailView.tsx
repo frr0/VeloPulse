@@ -186,6 +186,12 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onBack]);
 
+  const credApiKey = credentials?.apiKey ?? '';
+  const credAthleteId = credentials?.athleteId ?? '';
+  const credIsDemo = Boolean(credentials?.isDemo);
+  const hasCredentials = Boolean(credentials);
+  const authUserId = authUser?.id ?? null;
+
   // Recorded series, in this order: this device, the account (R2), Intervals.icu.
   useEffect(() => {
     setDetailedActivity(activity);
@@ -298,7 +304,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
         });
       }
     }
-  }, [activity, credentials]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on credential primitives so background refreshes with identical credentials never reset streams/zoom
+  }, [activity, credApiKey, credAthleteId, credIsDemo, hasCredentials, isSupabaseMode, authUserId]);
 
   const currentAct = detailedActivity || activity;
 
@@ -407,15 +414,30 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   }, [displaySeries?.timeSecs, selectedTimeRange]);
 
   const activeTimeSecs = useMemo(
-    () => (displaySeries?.timeSecs && zoomSlice ? displaySeries.timeSecs.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1) : []),
+    () =>
+      !displaySeries?.timeSecs || !zoomSlice
+        ? []
+        : zoomSlice.isZoomed
+          ? displaySeries.timeSecs.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1)
+          : displaySeries.timeSecs,
     [displaySeries?.timeSecs, zoomSlice]
   );
   const activeAltitude = useMemo(
-    () => (displaySeries?.altitude && zoomSlice ? displaySeries.altitude.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1) : null),
+    () =>
+      !displaySeries?.altitude || !zoomSlice
+        ? null
+        : zoomSlice.isZoomed
+          ? displaySeries.altitude.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1)
+          : displaySeries.altitude,
     [displaySeries?.altitude, zoomSlice]
   );
   const activeLatlng = useMemo(
-    () => (fullLatlngSeries && zoomSlice ? fullLatlngSeries.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1) : null),
+    () =>
+      !fullLatlngSeries || !zoomSlice
+        ? null
+        : zoomSlice.isZoomed
+          ? fullLatlngSeries.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1)
+          : fullLatlngSeries,
     [fullLatlngSeries, zoomSlice]
   );
 
@@ -488,8 +510,24 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
         lossM = loss;
       }
     }
-    const firstAlt = alt?.slice(startIdx, endIdx + 1).find((v) => v !== null && Number.isFinite(v)) ?? null;
-    const lastAlt = alt?.slice(startIdx, endIdx + 1).reverse().find((v) => v !== null && Number.isFinite(v)) ?? null;
+    let firstAlt: number | null = null;
+    let lastAlt: number | null = null;
+    if (alt) {
+      for (let i = startIdx; i <= endIdx; i++) {
+        const v = alt[i];
+        if (v !== null && v !== undefined && Number.isFinite(v)) {
+          firstAlt = v;
+          break;
+        }
+      }
+      for (let i = endIdx; i >= startIdx; i--) {
+        const v = alt[i];
+        if (v !== null && v !== undefined && Number.isFinite(v)) {
+          lastAlt = v;
+          break;
+        }
+      }
+    }
     const gradePct =
       distanceM && distanceM > 50 && firstAlt !== null && lastAlt !== null
         ? ((lastAlt - firstAlt) / distanceM) * 100
@@ -522,7 +560,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
       displaySeries?.heartrate && zoomSlice && activeTimeSecs.length > 0
         ? thinSeriesForChart(
             activeTimeSecs,
-            displaySeries.heartrate.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1),
+            zoomSlice.isZoomed
+              ? displaySeries.heartrate.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1)
+              : displaySeries.heartrate,
             MAX_CHART_POINTS,
             activeAltitude,
             activeLatlng
@@ -535,7 +575,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
       smoothedWatts && zoomSlice && activeTimeSecs.length > 0
         ? thinSeriesForChart(
             activeTimeSecs,
-            smoothedWatts.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1),
+            zoomSlice.isZoomed ? smoothedWatts.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1) : smoothedWatts,
             MAX_CHART_POINTS,
             activeAltitude,
             activeLatlng
@@ -548,7 +588,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
       smoothedCadence && zoomSlice && activeTimeSecs.length > 0
         ? thinSeriesForChart(
             activeTimeSecs,
-            smoothedCadence.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1),
+            zoomSlice.isZoomed ? smoothedCadence.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1) : smoothedCadence,
             MAX_CHART_POINTS,
             activeAltitude,
             activeLatlng
@@ -558,7 +598,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   );
   const speedRows = useMemo<StreamChartRow[]>(() => {
     if (!displaySeries?.speed || !zoomSlice || activeTimeSecs.length === 0) return [];
-    const sliced = displaySeries.speed.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1);
+    const sliced = zoomSlice.isZoomed
+      ? displaySeries.speed.slice(zoomSlice.startIdx, zoomSlice.endIdx + 1)
+      : displaySeries.speed;
     const values = useImperial
       ? sliced.map((v) => (v !== null ? v * 0.621371 : null))
       : sliced;

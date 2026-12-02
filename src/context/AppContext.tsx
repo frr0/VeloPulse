@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { clearPowerCurveCache } from '../hooks/usePowerCurveFor';
 import { clearPersonalSettings } from '../utils/userSettings';
 import { addPlanned, loadDevicePlanned, PlannedDraft, PlannedStore, removePlanned } from '../services/plannedWorkouts';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import {
+  applyAthleteWeightToPowerCurve,
   getActivities,
   getAthleteProfile,
   getCalendarEvents,
@@ -249,12 +251,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const intervalsConn = bundle.connections.find((c) => c.provider === 'intervals' && c.status === 'connected');
-    setCredentials({
+    const nextCreds: AuthCredentials = {
       // The key itself stays on the server; calls go through the Worker.
       apiKey: intervalsConn ? SERVER_HELD_KEY : '',
       athleteId: intervalsConn?.external_athlete_id || userId,
       isDemo: false,
-    });
+    };
+    setCredentials((prev) =>
+      prev &&
+      prev.apiKey === nextCreds.apiKey &&
+      prev.athleteId === nextCreds.athleteId &&
+      prev.isDemo === nextCreds.isDemo
+        ? prev
+        : nextCreds
+    );
   };
 
   // Startup & session restoration
@@ -425,21 +435,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setIsPowerCurveLoading(true);
 
-      const [fetchedAthlete, fetchedWellness, fetchedActivities, fetchedEvents] =
+      const [fetchedAthlete, fetchedWellness, fetchedActivities, fetchedEvents, rawPowerCurve] =
         await Promise.all([
           getAthleteProfile(auth.apiKey, auth.athleteId),
           getWellnessHistory(auth.apiKey, auth.athleteId),
           getActivities(auth.apiKey, auth.athleteId),
           getCalendarEvents(auth.apiKey, auth.athleteId),
+          getPowerCurves(auth.apiKey, auth.athleteId, athlete?.weight ?? null),
         ]);
 
       const profileWeight = fetchedAthlete?.weight ?? athlete?.weight ?? null;
-
-      const fetchedPowerCurve = await getPowerCurves(
-        auth.apiKey,
-        auth.athleteId,
-        profileWeight
-      );
+      const fetchedPowerCurve = applyAthleteWeightToPowerCurve(rawPowerCurve, profileWeight);
 
       const mergedActivities = mergeWithLocalActivities(fetchedActivities);
       setAthlete(fetchedAthlete);
@@ -535,6 +541,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         athleteId,
         authUser.email
       );
+      clearPowerCurveCache();
       applySupabaseBundle(bundle, authUser.id);
     } catch (err: any) {
       const msg = err?.message || t('Failed to connect to Intervals.icu.');
@@ -558,6 +565,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const name = provider === 'intervals' ? 'Intervals.icu' : 'Garmin';
       message = t('{name} disconnected. Activities deleted: {n}.', { name, n: deleted });
     }
+    clearPowerCurveCache();
     const bundle = await loadUserBundle(authUser.id, authUser.email);
     applySupabaseBundle(bundle, authUser.id);
     return message;
@@ -648,6 +656,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setError(null);
     try {
       const result = await syncStravaViaBackend();
+      clearPowerCurveCache();
       const bundle = await loadUserBundle(authUser.id, authUser.email);
       applySupabaseBundle(bundle, authUser.id);
       return result.synced;
@@ -666,6 +675,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setError(null);
     try {
       const activity = await importFitFileToDatabase(authUser.id, file);
+      clearPowerCurveCache();
       const bundle = await loadUserBundle(authUser.id, authUser.email);
       applySupabaseBundle(bundle, authUser.id);
       return activity;
@@ -751,6 +761,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     hydratedUserRef.current = null;
     void clearCachedBundles();
     void clearCachedStreams();
+    clearPowerCurveCache();
     // FTP, weight and heart rate of this athlete do not stay on the device.
     clearPersonalSettings();
     setLocalDataOwner(null);
@@ -783,6 +794,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const refreshData = async () => {
+    clearPowerCurveCache();
     if (isSupabaseMode && authUser) {
       setIsRefreshing(true);
       setError(null);
@@ -944,53 +956,129 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     else setDevicePlanned(loadDevicePlanned());
   };
 
-  return (
-    <AppContext.Provider
-      value={{
-        isSupabaseMode,
-        authUser,
-        providerConnections,
-        credentials,
-        athlete,
-        wellness,
-        activities,
-        hasOlderActivities: Boolean(authUser) && hasOlderActivities,
-        loadMoreActivities,
-        events: allEvents,
-        addPlannedWorkouts,
-        removePlannedWorkouts,
-        powerCurve,
-        isPowerCurveLoading,
-        latestWellness,
-        recoveryScore,
-        weeklyLoad,
-        weeklyDurationSecs,
-        weeklyDistanceMeters,
-        isLoading,
-        isRefreshing,
-        error,
-        useImperial,
-        login,
-        loginDemo,
-        signInWithEmail,
-        signUpWithEmail,
-        signInWithGoogle,
-        connectIntervals,
-        disconnectProvider,
-        connectStrava,
-        syncStrava,
-        importGarminFit,
-        saveLocalSession,
-        logout,
-        deleteAccount,
-        refreshData,
-        toggleUnits,
-        clearError,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  // Keep action identities stable across renders while always delegating to the latest closures.
+  const actionsRef = useRef({
+    loadMoreActivities,
+    addPlannedWorkouts,
+    removePlannedWorkouts,
+    login,
+    loginDemo,
+    signInWithEmail,
+    signUpWithEmail,
+    signInWithGoogle,
+    connectIntervals,
+    disconnectProvider,
+    connectStrava,
+    syncStrava,
+    importGarminFit,
+    saveLocalSession,
+    logout,
+    deleteAccount,
+    refreshData,
+    toggleUnits,
+    clearError,
+  });
+  actionsRef.current = {
+    loadMoreActivities,
+    addPlannedWorkouts,
+    removePlannedWorkouts,
+    login,
+    loginDemo,
+    signInWithEmail,
+    signUpWithEmail,
+    signInWithGoogle,
+    connectIntervals,
+    disconnectProvider,
+    connectStrava,
+    syncStrava,
+    importGarminFit,
+    saveLocalSession,
+    logout,
+    deleteAccount,
+    refreshData,
+    toggleUnits,
+    clearError,
+  };
+
+  const stableActions = useMemo(
+    () => ({
+      loadMoreActivities: () => actionsRef.current.loadMoreActivities(),
+      addPlannedWorkouts: (drafts: PlannedDraft[]) => actionsRef.current.addPlannedWorkouts(drafts),
+      removePlannedWorkouts: (ids: string[]) => actionsRef.current.removePlannedWorkouts(ids),
+      login: (apiKey: string, athleteId?: string) => actionsRef.current.login(apiKey, athleteId),
+      loginDemo: () => actionsRef.current.loginDemo(),
+      signInWithEmail: (email: string, password: string) => actionsRef.current.signInWithEmail(email, password),
+      signUpWithEmail: (email: string, password: string, fullName?: string) =>
+        actionsRef.current.signUpWithEmail(email, password, fullName),
+      signInWithGoogle: () => actionsRef.current.signInWithGoogle(),
+      connectIntervals: (apiKey: string, athleteId?: string) =>
+        actionsRef.current.connectIntervals(apiKey, athleteId),
+      disconnectProvider: (provider: DataProvider) => actionsRef.current.disconnectProvider(provider),
+      connectStrava: () => actionsRef.current.connectStrava(),
+      syncStrava: () => actionsRef.current.syncStrava(),
+      importGarminFit: (file: File) => actionsRef.current.importGarminFit(file),
+      saveLocalSession: (summary: SessionSummary, workoutTitle?: string, ftp?: number) =>
+        actionsRef.current.saveLocalSession(summary, workoutTitle, ftp),
+      logout: () => actionsRef.current.logout(),
+      deleteAccount: () => actionsRef.current.deleteAccount(),
+      refreshData: () => actionsRef.current.refreshData(),
+      toggleUnits: () => actionsRef.current.toggleUnits(),
+      clearError: () => actionsRef.current.clearError(),
+    }),
+    []
   );
+
+  const hasOlder = Boolean(authUser) && hasOlderActivities;
+  const contextValue = useMemo<AppContextType>(
+    () => ({
+      isSupabaseMode,
+      authUser,
+      providerConnections,
+      credentials,
+      athlete,
+      wellness,
+      activities,
+      hasOlderActivities: hasOlder,
+      events: allEvents,
+      powerCurve,
+      isPowerCurveLoading,
+      latestWellness,
+      recoveryScore,
+      weeklyLoad,
+      weeklyDurationSecs,
+      weeklyDistanceMeters,
+      isLoading,
+      isRefreshing,
+      error,
+      useImperial,
+      ...stableActions,
+    }),
+    [
+      isSupabaseMode,
+      authUser,
+      providerConnections,
+      credentials,
+      athlete,
+      wellness,
+      activities,
+      hasOlder,
+      allEvents,
+      powerCurve,
+      isPowerCurveLoading,
+      latestWellness,
+      recoveryScore,
+      weeklyLoad,
+      weeklyDurationSecs,
+      weeklyDistanceMeters,
+      isLoading,
+      isRefreshing,
+      error,
+      useImperial,
+      stableActions,
+    ]
+  );
+
+  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
 };
 
 export const useApp = () => {
