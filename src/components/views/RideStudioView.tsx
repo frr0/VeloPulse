@@ -34,6 +34,7 @@ import {
 import { BluetoothManager, TelemetryEvent } from '../../services/bluetooth/bluetoothManager';
 import { CyclingPhysicsEngine } from '../../services/physics/speedCalculator';
 import { buildWorldTerrain } from '../../services/fit/virtualRoutes';
+import { VIRTUAL_WORLDS } from '../../services/fit/worldShapes';
 import { FreeRideControl, FreeRideMode, formatGrade, gradeColor } from '../FreeRideControl';
 import { WorkoutEngine, WorkoutEngineState } from '../../services/workout/workoutEngine';
 import { getPowerZoneInfo, getPowerZoneNumber, getHeartRateZoneInfo } from '../../utils/zones';
@@ -181,8 +182,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   });
   const [roadWorld, setRoadWorld] = useState<RoadWorld>(() => {
     const saved = localStorage.getItem('velopulse_road_world');
-    const worlds: RoadWorld[] = ['valley', 'newyork', 'paris', 'iseran', 'ventoux', 'flanders'];
-    if (worlds.includes(saved as RoadWorld)) {
+    if (VIRTUAL_WORLDS.includes(saved as RoadWorld)) {
       return saved as RoadWorld;
     }
     return 'valley';
@@ -814,11 +814,10 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
   const ROAD_WORLDS: { id: RoadWorld; label: string }[] = [
     { id: 'valley', label: t('Valley') },
-    { id: 'newyork', label: t('New York') },
+    { id: 'alps', label: t('Alpine Pass') },
+    { id: 'coast', label: t('Coast') },
+    { id: 'city', label: t('New York') },
     { id: 'paris', label: t('Paris') },
-    { id: 'iseran', label: t('Iseran') },
-    { id: 'ventoux', label: t('Ventoux') },
-    { id: 'flanders', label: t('Flanders') },
   ];
 
   // Crisp high-contrast shadow so floating HUD numbers stay razor-sharp on any sky/road
@@ -950,7 +949,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
             <div className="pointer-events-auto flex items-center gap-1 rounded-xl bg-black/55 backdrop-blur-md border border-white/15 p-1 shadow-lg">
               {!hudHidden && (
                 <>
-                  {/* World selector: seven worlds, a compact menu */}
+                  {/* World selector: a compact menu */}
                   <div className="flex items-center pr-1 border-r border-white/15">
                     <select
                       value={roadWorld}

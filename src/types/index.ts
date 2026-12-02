@@ -147,7 +147,7 @@ export interface SessionSummary {
   trainingStressScore: number;
   intensityFactor: number;
   wbal?: SessionWbal | null; // Absent when the session had no CP estimate
-  virtualWorld?: 'valley' | 'newyork' | 'paris' | 'iseran' | 'ventoux' | 'flanders';
+  virtualWorld?: 'valley' | 'alps' | 'coast' | 'city' | 'paris';
   samples: TelemetrySample[];
 }
 

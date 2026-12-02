@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorldTerrain, buildRouteSampler } from '../../services/fit/virtualRoutes';
-import type { VirtualWorldId } from '../../services/fit/virtualRoutes';
+import { VIRTUAL_WORLDS, worldShape, type VirtualWorldId } from '../../services/fit/worldShapes';
 
-const WORLDS: VirtualWorldId[] = ['valley', 'newyork', 'paris', 'iseran', 'ventoux', 'flanders'];
+const WORLDS: VirtualWorldId[] = VIRTUAL_WORLDS;
 
 function stats(world: VirtualWorldId) {
   const terrain = buildWorldTerrain(world);
@@ -34,34 +34,27 @@ describe('virtual world terrain', () => {
     }
   });
 
-  it('cities are gentle, with short ramps only', () => {
-    for (const world of ['newyork', 'paris'] as const) {
-      const s = stats(world);
-      expect(s.max).toBeLessThan(7);
-      expect(s.climb / s.km).toBeLessThan(15);
-    }
-  });
-
-  it('the mountains climb as the real roads do', () => {
+  it('each world has its character: flat coast, gentle city, rolling valley, a real climb in the Alps', () => {
+    const coast = stats('coast');
+    const city = stats('city');
     const valley = stats('valley');
-    expect(valley.max).toBeGreaterThanOrEqual(9);
-    expect(valley.climb).toBeGreaterThan(150);
-
-    // Val d'Isère (1850 m) to the Col de l'Iseran (2764 m) and back.
-    const iseran = stats('iseran');
-    expect(iseran.top).toBeGreaterThan(2700);
-    expect(iseran.climb).toBeGreaterThan(850);
-
-    // Bédoin (~300 m) to the summit (1909 m), down to Malaucène, back to Bédoin.
-    const ventoux = stats('ventoux');
-    expect(ventoux.top).toBeGreaterThan(1850);
-    expect(ventoux.climb).toBeGreaterThan(1600);
+    const alps = stats('alps');
+    expect(coast.max).toBeLessThanOrEqual(2.1);
+    expect(city.max).toBeLessThanOrEqual(3.6);
+    expect(stats('paris').max).toBeLessThanOrEqual(2.6);
+    expect(valley.max).toBeGreaterThan(4.5);
+    expect(valley.max).toBeLessThanOrEqual(6.1);
+    expect(alps.max).toBeGreaterThan(8);
+    expect(alps.max).toBeLessThanOrEqual(9.1);
+    expect(alps.climb).toBeGreaterThan(100);
+    expect(alps.climb).toBeGreaterThan(2.5 * valley.climb);
   });
 
-  it('Flanders has short, very steep walls', () => {
-    const flanders = stats('flanders');
-    expect(flanders.max).toBeGreaterThanOrEqual(14);
-    expect(flanders.top).toBeLessThan(150);
+  it.each(WORLDS)('%s: the GPS loop is as long as the road drawn in 3D', (world) => {
+    const shape = worldShape(world);
+    const terrain = buildWorldTerrain(world);
+    expect(Math.abs(terrain.loopMeters - shape.loopMeters) / shape.loopMeters).toBeLessThan(0.01);
+    expect(shape.loopMeters).toBeGreaterThan(2000);
   });
 
   it('writes the terrain altitude in the GPS track', () => {

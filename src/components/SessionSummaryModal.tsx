@@ -12,12 +12,11 @@ import { t } from '../i18n';
 const MIN_AUTO_UPLOAD_SECONDS = 60;
 
 const WORLD_MAP_LABELS: Record<string, string> = {
-  valley: 'Dolomites Valley',
-  newyork: 'New York (Central Park)',
-  paris: 'Paris (Eiffel & Champs-Élysées)',
-  iseran: "Col de l'Iseran",
-  ventoux: 'Mont Ventoux',
-  flanders: 'Flanders (Kwaremont, Paterberg, Koppenberg)',
+  valley: 'Valley',
+  alps: 'Alpine Pass',
+  coast: 'Coast',
+  city: 'New York',
+  paris: 'Paris',
 };
 
 interface SessionSummaryModalProps {
@@ -423,7 +422,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
               <MapPin className="w-3.5 h-3.5" />
-              {t('Virtual GPS Map:')} {t(WORLD_MAP_LABELS[summary.virtualWorld || 'valley'] || 'Dolomites Valley')}
+              {t('Virtual GPS Map:')} {t(WORLD_MAP_LABELS[summary.virtualWorld || 'valley'] || 'Valley')}
             </span>
 
             <div className="flex flex-wrap items-center gap-4">
