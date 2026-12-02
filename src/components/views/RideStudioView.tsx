@@ -40,6 +40,7 @@ import { WorkoutEngine, WorkoutEngineState } from '../../services/workout/workou
 import { getPowerZoneInfo, getPowerZoneNumber, getHeartRateZoneInfo } from '../../utils/zones';
 import { SAMPLE_WORKOUTS, parseZwoWorkout } from '../../services/workout/zwoParser';
 import { useApp } from '../../context/AppContext';
+
 import {
   CriticalPowerResult,
   CriticalPowerUnavailableReason,
@@ -74,10 +75,15 @@ import {
   Square,
   SkipBack,
   SkipForward,
+  Sparkles,
 } from 'lucide-react';
 
 import { t } from '../../i18n';
 import { scopedStorageKey } from '../../services/localWorkouts';
+
+/** Supabase user id of the admin account (the one named ADMIN). */
+const ADMIN_USER_ID = '6ed182b7-fcb4-4dd5-9a9b-87c3405fba52';
+
 /**
  * Why there is no CP estimate, in one short line for the cockpit. The studio
  * writes in English, like the rest of this screen.
@@ -134,7 +140,9 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const phoneLayout = useIsMobile();
   // The phone keeps only the data cockpit for a quick ride on the trainer.
   const roadAvailable = !phoneLayout;
-  const { powerCurve, credentials, saveLocalSession } = useApp();
+  const { powerCurve, credentials, saveLocalSession, authUser } = useApp();
+  // The Simulate button is only for the admin account, to try worlds without a trainer.
+  const canSimulate = authUser?.id === ADMIN_USER_ID;
 
   // CP and W' estimated on the power curve the app already downloaded. Without
   // the estimate the studio shows no reserve: it never derives CP from the FTP.
@@ -929,6 +937,17 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 >
                   <span className="w-2 h-2 rounded-full bg-purple-200 animate-ping" />
                   <span>{t('Sim ON • Exit')}</span>
+                </button>
+              )}
+
+              {canSimulate && !hudHidden && !devicesState.trainer.connected && !devicesState.isSimulated && sessionStatus === 'idle' && (
+                <button
+                  onClick={() => bluetoothManager.startSimulation()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] font-bold shadow-md transition-all"
+                  title={t('Start the virtual simulator to try it without a trainer')}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{t('Simulate')}</span>
                 </button>
               )}
             </div>
