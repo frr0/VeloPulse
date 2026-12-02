@@ -47,7 +47,7 @@ describe('generateFitFile with virtual GPS tracks', () => {
     ],
   };
 
-  it.each(['valley', 'newyork', 'roma', 'paris'] as const)(
+  it.each(['valley', 'newyork', 'paris', 'iseran', 'ventoux', 'flanders'] as const)(
     'encodes a valid .FIT file for %s',
     (world) => {
       const bytes = generateFitFile({ ...baseSummary, virtualWorld: world });

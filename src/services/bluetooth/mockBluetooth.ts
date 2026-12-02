@@ -35,6 +35,11 @@ export class MockBluetoothService {
     this.targetPower = Math.max(50, Math.min(600, watts));
   }
 
+  /** On a road grade the simulated rider pushes harder uphill and eases off downhill. */
+  public setGrade(gradePercent: number) {
+    this.targetPower = Math.max(90, Math.min(400, Math.round(180 + gradePercent * 18)));
+  }
+
   private tick() {
     if (!this.active) return;
 

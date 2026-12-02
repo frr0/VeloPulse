@@ -54,6 +54,15 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
   const totalLoad = days.reduce((a, d) => a + (byDay.get(d)?.load ?? 0), 0);
   const picked = selected ? byDay.get(selected) : null;
   const monthLabel = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(getLocale(), { month: 'short' });
+  // A month's name sits over the week holding its 1st day. The first week also
+  // gets the name of its month when there is room before the next one.
+  const monthStarts = columns.map((col) => col.find((d) => d.endsWith('-01')) ?? null);
+  const firstStart = monthStarts.findIndex((d) => d !== null);
+  const columnMonth = (i: number): string | null => {
+    if (monthStarts[i]) return monthLabel(monthStarts[i]!);
+    if (i === 0 && (firstStart === -1 || firstStart >= 3)) return monthLabel(columns[0][6]);
+    return null;
+  };
 
   return (
     <ChartSection
@@ -97,21 +106,17 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
             </span>
           ))}
         </div>
-        <div className="flex-1 min-w-0">
+        {/* Month names and days share one width, so each name stays over its weeks. */}
+        <div className="flex-1 min-w-0 max-w-[60rem]">
           <div className="grid gap-[3px] h-4" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
-            {columns.map((col, i) => {
-              const first = col[0];
-              const prev = columns[i - 1]?.[0];
-              const showMonth = !prev || first.slice(5, 7) !== prev.slice(5, 7);
-              return (
-                <span key={first} className="text-[9px] text-slate-500 whitespace-nowrap overflow-visible leading-none">
-                  {showMonth && i < columns.length - 1 ? monthLabel(col[6]) : ''}
-                </span>
-              );
-            })}
+            {columns.map((col, i) => (
+              <span key={col[0]} className="text-[9px] text-slate-500 whitespace-nowrap overflow-visible leading-none">
+                {i < columns.length - 1 ? columnMonth(i) ?? '' : ''}
+              </span>
+            ))}
           </div>
           <div
-            className="grid grid-flow-col grid-rows-7 gap-[3px] max-w-[60rem]"
+            className="grid grid-flow-col grid-rows-7 gap-[3px]"
             style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
           >
             {columns.flat().map((day) => {

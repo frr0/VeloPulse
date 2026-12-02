@@ -14,8 +14,10 @@ const MIN_AUTO_UPLOAD_SECONDS = 60;
 const WORLD_MAP_LABELS: Record<string, string> = {
   valley: 'Dolomites Valley',
   newyork: 'New York (Central Park)',
-  roma: 'Rome (Colosseum Loop)',
   paris: 'Paris (Eiffel & Champs-Élysées)',
+  iseran: "Col de l'Iseran",
+  ventoux: 'Mont Ventoux',
+  flanders: 'Flanders (Kwaremont, Paterberg, Koppenberg)',
 };
 
 interface SessionSummaryModalProps {

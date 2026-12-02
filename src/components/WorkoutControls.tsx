@@ -3,6 +3,7 @@ import { Play, Pause, Square, SkipBack, SkipForward, Download, Dumbbell, Bluetoo
 import { SessionStatus } from '../types';
 
 import { t } from '../i18n';
+import { FreeRideControl, FreeRideMode } from './FreeRideControl';
 interface WorkoutControlsProps {
   status: SessionStatus;
   ergBiasPercent: number;
@@ -15,6 +16,9 @@ interface WorkoutControlsProps {
   onSkipInterval: (forward: boolean) => void;
   onAdjustErgBias: (delta: number) => void;
   onAdjustManualWatts: (delta: number) => void;
+  freeRideMode: FreeRideMode;
+  roadGrade: number;
+  onFreeRideModeChange: (mode: FreeRideMode) => void;
   onExportFit?: () => void;
   isCompact?: boolean;
   workoutTitle?: string;
@@ -35,6 +39,9 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
   onSkipInterval,
   onAdjustErgBias,
   onAdjustManualWatts,
+  freeRideMode,
+  roadGrade,
+  onFreeRideModeChange,
   onExportFit,
   isCompact = false,
   workoutTitle,
@@ -180,44 +187,16 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
               </div>
             </>
           ) : (
-            /* Free Ride Manual Watts */
-            <div className="w-full flex items-center justify-between bg-[#2F3037] border border-[#383941] rounded-xl px-2 py-1 font-mono">
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => onAdjustManualWatts(-10)}
-                  className="px-2 py-1 rounded-lg hover:bg-white/10 text-slate-300 font-bold text-xs active:scale-95"
-                >
-                  -10W
-                </button>
-                <button
-                  onClick={() => onAdjustManualWatts(-5)}
-                  className="px-2 py-1 rounded-lg hover:bg-white/10 text-slate-300 font-bold text-xs active:scale-95"
-                >
-                  -5W
-                </button>
-              </div>
-              <div className="text-center px-1">
-                <span className="font-bold text-amber-400 text-xs">
-                  {targetPower}W
-                </span>
-                <span className="block text-[8px] text-slate-400 font-sans font-bold leading-none">
-                  {t('TARGET')}
-                </span>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => onAdjustManualWatts(5)}
-                  className="px-2 py-1 rounded-lg hover:bg-white/10 text-slate-300 font-bold text-xs active:scale-95"
-                >
-                  +5W
-                </button>
-                <button
-                  onClick={() => onAdjustManualWatts(10)}
-                  className="px-2 py-1 rounded-lg hover:bg-white/10 text-slate-300 font-bold text-xs active:scale-95"
-                >
-                  +10W
-                </button>
-              </div>
+            /* Free Ride: road grade or manual watts */
+            <div className="w-full flex justify-center">
+              <FreeRideControl
+              variant="panel"
+              mode={freeRideMode}
+              gradePercent={roadGrade}
+              targetPower={targetPower}
+              onModeChange={onFreeRideModeChange}
+              onAdjustWatts={onAdjustManualWatts}
+            />
             </div>
           )}
         </div>
@@ -419,42 +398,14 @@ export const WorkoutControls: React.FC<WorkoutControlsProps> = ({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1 bg-[#2F3037] border border-[#383941] rounded-xl p-1 font-mono">
-            <button
-              onClick={() => onAdjustManualWatts(-10)}
-              className="px-2 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300"
-            >
-              -10W
-            </button>
-            <button
-              onClick={() => onAdjustManualWatts(-5)}
-              className="px-2 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300"
-            >
-              -5W
-            </button>
-
-            <div className="px-2.5 py-0.5 text-center">
-              <div className="text-xs font-black text-amber-400 font-mono leading-none">
-                {targetPower}W
-              </div>
-              <div className="text-[8px] text-slate-400 uppercase tracking-wider font-sans font-bold mt-0.5">
-                {t('TARGET')}
-              </div>
-            </div>
-
-            <button
-              onClick={() => onAdjustManualWatts(5)}
-              className="px-2 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300"
-            >
-              +5W
-            </button>
-            <button
-              onClick={() => onAdjustManualWatts(10)}
-              className="px-2 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300"
-            >
-              +10W
-            </button>
-          </div>
+          <FreeRideControl
+            variant="panel"
+            mode={freeRideMode}
+            gradePercent={roadGrade}
+            targetPower={targetPower}
+            onModeChange={onFreeRideModeChange}
+            onAdjustWatts={onAdjustManualWatts}
+          />
         )}
       </div>
 

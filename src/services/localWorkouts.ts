@@ -139,8 +139,10 @@ export async function loadCachedActivityStreams(activityId: string): Promise<Act
 const WORLD_LABELS: Record<VirtualWorldId, string> = {
   valley: 'Dolomites Valley',
   newyork: 'New York',
-  roma: 'Rome',
   paris: 'Paris',
+  iseran: "Col de l'Iseran",
+  ventoux: 'Mont Ventoux',
+  flanders: 'Flanders',
 };
 
 export function isLocalVelobergActivity(activityId: string | undefined): boolean {

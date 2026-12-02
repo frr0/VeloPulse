@@ -1,9 +1,22 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import {
+  WorldLook,
+  WorldTerrain,
+  buildBuildingsGeometry,
+  buildGroundGeometries,
+  buildRoadAndVerges,
+  createWorldRoadCurve,
+  isRealWorld,
+  loadWorldTerrain,
+  treePositions,
+  worldHeightAt,
+  worldLook,
+} from './scene/worldTerrain';
 
 export type RoadTheme = 'day' | 'golden' | 'mist' | 'night';
 export type RoadQuality = 'eco' | 'normal';
-export type RoadWorld = 'valley' | 'newyork' | 'roma' | 'paris';
+export type RoadWorld = 'valley' | 'newyork' | 'paris' | 'iseran' | 'ventoux' | 'flanders';
 
 interface RoadScene3DProps {
   /** Current speed in km/h (strictly drives forward movement; 0 = completely stopped) */
@@ -14,6 +27,12 @@ interface RoadScene3DProps {
   quality: RoadQuality;
   /** Scenic world/city */
   world: RoadWorld;
+  /**
+   * Where the rider is on the loop, 0-1, from the distance ridden. The worlds
+   * built on the real ground follow it so the climb on screen is the one the
+   * trainer feels.
+   */
+  routeProgress?: number;
 }
 
 interface ThemePalette {
@@ -113,23 +132,7 @@ function createRoadTexture(world: RoadWorld, maxAnisotropy: number): THREE.Canva
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
 
-  if (world === 'roma') {
-    ctx.fillStyle = '#47433e';
-    ctx.fillRect(0, 0, 128, 256);
-    for (let y = 0; y < 256; y += 8) {
-      const offset = (y / 8) % 2 === 0 ? 0 : 6;
-      for (let x = -6; x < 128; x += 12) {
-        const v = 64 + ((x * 11 + y * 5) % 18);
-        ctx.fillStyle = `rgb(${v + 4},${v},${v - 5})`;
-        ctx.fillRect(x + offset, y, 10, 6);
-      }
-    }
-    ctx.fillStyle = '#d6cfc2';
-    ctx.fillRect(0, 0, 7, 256);
-    ctx.fillRect(121, 0, 7, 256);
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.8)';
-    ctx.fillRect(62, 32, 4, 96);
-  } else if (world === 'newyork') {
+  if (world === 'newyork') {
     ctx.fillStyle = '#292d34';
     ctx.fillRect(0, 0, 128, 256);
     for (let y = 0; y < 256; y += 4) {
@@ -179,7 +182,7 @@ function createRoadTexture(world: RoadWorld, maxAnisotropy: number): THREE.Canva
  * Tiny 64x128 procedural building facade + optional night emissive glow map.
  */
 function createBuildingTextures(
-  world: 'newyork' | 'roma' | 'paris',
+  world: 'newyork' | 'village' | 'paris',
   isNight: boolean
 ): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture | null } {
   const canvas = document.createElement('canvas');
@@ -309,9 +312,6 @@ function createLoopCurve(world: RoadWorld): THREE.CatmullRomCurve3 {
     if (world === 'newyork' || world === 'paris') {
       radialWave = Math.sin(a * 4) * 32 + Math.cos(a * 2) * 28;
       y = Math.sin(a * 2) * 2.0;
-    } else if (world === 'roma') {
-      radialWave = Math.sin(a * 3) * 48 + Math.cos(a * 5) * 24;
-      y = Math.sin(a * 3) * 5.5 + Math.cos(a * 2) * 3.0;
     } else {
       radialWave =
         Math.sin(a * 3) * 65 +
@@ -400,9 +400,6 @@ function buildRoadAndTerrain(
           Math.sin(angle * 7 + c * 1.3) * 4.5 +
           Math.cos(angle * 11 - c * 0.9) * 2.5;
         heightDelta = hillFactor * hillFactor * 18 + undulation * hillFactor - 0.3;
-      } else if (world === 'roma' && absOff > 20) {
-        const hillFactor = (absOff - 20) / terrainHalfWidth;
-        heightDelta = hillFactor * hillFactor * 10 + Math.sin(angle * 6 + c) * 2 * hillFactor;
       } else if (world === 'newyork') {
         heightDelta = absOff <= 18 ? 0.12 : 0.0;
       }
@@ -755,137 +752,6 @@ function createCyclistRig(
 }
 
 /**
- * Adds iconic low-poly Rome landmarks along the route:
- * - Colosseo (multi-tier travertine amphitheatre)
- * - Cupola di San Pietro (St. Peter's dome on skyline)
- * - Arco di Costantino (triple-arch triumphal monument)
- */
-function addRomeLandmarks(
-  scene: THREE.Scene,
-  curve: THREE.CatmullRomCurve3,
-  roadHalfWidth: number,
-  isNight: boolean,
-  track: <T extends { dispose: () => void }>(item: T) => T
-) {
-  const up = new THREE.Vector3(0, 1, 0);
-  const pos = new THREE.Vector3();
-  const tan = new THREE.Vector3();
-  const right = new THREE.Vector3();
-
-  const travertineMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x8b7e6a : 0xe4d5bc,
-      flatShading: true,
-    })
-  );
-  const darkArchMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x1c1917 : 0x443b32,
-      flatShading: true,
-    })
-  );
-  const domeMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x475569 : 0x94a3b8,
-      flatShading: true,
-    })
-  );
-
-  // 1. COLOSSEO (right beside the road at u = 0.08 so you see it early!)
-  curve.getPointAt(0.08, pos);
-  curve.getTangentAt(0.08, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const colosseum = new THREE.Group();
-  colosseum.position.set(
-    pos.x + right.x * (roadHalfWidth + 34),
-    pos.y,
-    pos.z + right.z * (roadHalfWidth + 34)
-  );
-  // 3 stacked travertine rings + dark arch bands
-  for (let tier = 0; tier < 3; tier++) {
-    const outerGeo = track(new THREE.CylinderGeometry(23 - tier * 0.4, 23.4 - tier * 0.4, 5.2, 20, 1, true));
-    const outer = new THREE.Mesh(outerGeo, travertineMat);
-    outer.position.y = 2.6 + tier * 5.6;
-    outer.scale.set(1.22, 1, 1);
-    colosseum.add(outer);
-
-    const bandGeo = track(new THREE.CylinderGeometry(22.4 - tier * 0.4, 22.4 - tier * 0.4, 2.6, 20));
-    const band = new THREE.Mesh(bandGeo, darkArchMat);
-    band.position.y = 2.4 + tier * 5.6;
-    band.scale.set(1.22, 1, 1);
-    colosseum.add(band);
-  }
-  // Iconic higher outer wall section (partial arc)
-  const atticGeo = track(
-    new THREE.CylinderGeometry(22.3, 22.3, 5.5, 16, 1, true, 0, Math.PI * 1.15)
-  );
-  const attic = new THREE.Mesh(atticGeo, travertineMat);
-  attic.position.y = 19.2;
-  attic.scale.set(1.22, 1, 1);
-  colosseum.add(attic);
-  scene.add(colosseum);
-
-  // 2. ARCO DI COSTANTINO (triumphal arch right beside the road at u = 0.28)
-  curve.getPointAt(0.28, pos);
-  curve.getTangentAt(0.28, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-  const yawArch = Math.atan2(tan.x, tan.z);
-
-  const archGroup = new THREE.Group();
-  archGroup.position.set(
-    pos.x - right.x * (roadHalfWidth + 14),
-    pos.y,
-    pos.z - right.z * (roadHalfWidth + 14)
-  );
-  archGroup.rotation.y = yawArch + Math.PI / 2;
-
-  const pillarGeo = track(new THREE.BoxGeometry(2.6, 11, 4.2));
-  [-6.5, -2.2, 2.2, 6.5].forEach((px) => {
-    const p = new THREE.Mesh(pillarGeo, travertineMat);
-    p.position.set(px, 5.5, 0);
-    archGroup.add(p);
-  });
-  const archTopGeo = track(new THREE.BoxGeometry(16.2, 4.2, 4.6));
-  const archTop = new THREE.Mesh(archTopGeo, travertineMat);
-  archTop.position.set(0, 12.8, 0);
-  archGroup.add(archTop);
-  scene.add(archGroup);
-
-  // 3. CUPOLA DI SAN PIETRO (rising proudly on the skyline at u = 0.62)
-  curve.getPointAt(0.62, pos);
-  curve.getTangentAt(0.62, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const basilica = new THREE.Group();
-  basilica.position.set(
-    pos.x + right.x * (roadHalfWidth + 46),
-    pos.y,
-    pos.z + right.z * (roadHalfWidth + 46)
-  );
-  const baseGeo = track(new THREE.BoxGeometry(36, 16, 26));
-  const base = new THREE.Mesh(baseGeo, travertineMat);
-  base.position.y = 8;
-  basilica.add(base);
-
-  const drumGeo = track(new THREE.CylinderGeometry(11, 11.5, 11, 14));
-  const drum = new THREE.Mesh(drumGeo, travertineMat);
-  drum.position.y = 21.5;
-  basilica.add(drum);
-
-  const domeGeo = track(new THREE.SphereGeometry(11.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2));
-  const dome = new THREE.Mesh(domeGeo, domeMat);
-  dome.position.y = 26.8;
-  basilica.add(dome);
-
-  const lanternGeo = track(new THREE.CylinderGeometry(1.4, 2.1, 7, 8));
-  const lantern = new THREE.Mesh(lanternGeo, travertineMat);
-  lantern.position.y = 40;
-  basilica.add(lantern);
-  scene.add(basilica);
-}
-
-/**
  * Adds iconic low-poly New York landmarks along the route:
  * - Empire State Building (stepped Art Deco tower + lit spire)
  * - Statue of Liberty (copper-green statue + pedestal + glowing torch)
@@ -1029,7 +895,9 @@ function addParisLandmarks(
   curve: THREE.CatmullRomCurve3,
   roadHalfWidth: number,
   isNight: boolean,
-  track: <T extends { dispose: () => void }>(item: T) => T
+  track: <T extends { dispose: () => void }>(item: T) => T,
+  /** Real Paris: the tower and the arch stand where they are, at full size. */
+  real?: { landmarks: Record<string, [number, number]>; heightAt: (x: number, z: number) => number }
 ) {
   const up = new THREE.Vector3(0, 1, 0);
   const pos = new THREE.Vector3();
@@ -1058,6 +926,11 @@ function addParisLandmarks(
     pos.y,
     pos.z + right.z * (roadHalfWidth + 42)
   );
+  const eiffelAt = real?.landmarks.eiffel;
+  if (real && eiffelAt) {
+    eiffel.position.set(eiffelAt[0], real.heightAt(eiffelAt[0], eiffelAt[1]), eiffelAt[1]);
+    eiffel.scale.setScalar(330 / 126); // the model is 126 m tall, the tower 330 m
+  }
 
   const addBeam = (p1: [number, number, number], p2: [number, number, number], r: number) => {
     const m = new THREE.Mesh(unitCyl, ironMat);
@@ -1123,6 +996,12 @@ function addParisLandmarks(
     pos.z - right.z * (roadHalfWidth + 24)
   );
   arc.rotation.y = yawArc + Math.PI / 2;
+  const arcAt = real?.landmarks.arc;
+  if (real && arcAt) {
+    arc.position.set(arcAt[0], real.heightAt(arcAt[0], arcAt[1]), arcAt[1]);
+    arc.rotation.y = 1.13; // the arch opens along the Champs-Élysées
+    arc.scale.setScalar(50 / 29);
+  }
 
   const legGeo = track(new THREE.BoxGeometry(8.5, 20, 12));
   const leftPillar = new THREE.Mesh(legGeo, stoneMat);
@@ -1156,7 +1035,98 @@ function addParisLandmarks(
     pos.z + right.z * (roadHalfWidth + 32)
   );
   pyramid.rotation.y = Math.PI / 4;
-  scene.add(pyramid);
+  // The real route does not pass the Louvre.
+  if (!real) scene.add(pyramid);
+}
+
+/**
+ * Buildings, trees and woods of a real world, each kind in one draw call.
+ */
+function addRealWorldProps(
+  scene: THREE.Scene,
+  real: WorldTerrain,
+  look: WorldLook,
+  theme: RoadTheme,
+  isNight: boolean,
+  isEco: boolean,
+  track: <T extends { dispose: () => void }>(item: T) => T
+) {
+  const w = real.world;
+  if (real.buildings.length) {
+    const facade = createBuildingTextures(w === 'newyork' ? 'newyork' : w === 'paris' ? 'paris' : 'village', isNight);
+    track(facade.map);
+    if (facade.emissiveMap) track(facade.emissiveMap);
+    const hex = (list: number[]) => list.map((h) => new THREE.Color(h));
+    const tints =
+      w === 'newyork'
+        ? hex([0xe2ddd4, 0xc9b49a, 0xa9b3bd, 0xd6c6aa, 0x9c8f84])
+        : w === 'paris'
+        ? hex([0xf2e8d2, 0xeadcc2, 0xe0d2b6])
+        : w === 'flanders'
+        ? hex([0xc27a5c, 0xb0644a, 0xe6ddd0, 0xa8594a])
+        : w === 'ventoux'
+        ? hex([0xe8d9bc, 0xdcc8a6, 0xf0e4cf])
+        : hex([0xf4ecdc, 0xe2cfae, 0xc99a6a]);
+    const mat = track(
+      new THREE.MeshLambertMaterial({
+        map: facade.map,
+        vertexColors: true,
+        emissive: isNight ? new THREE.Color(0xffe49e) : new THREE.Color(0x000000),
+        emissiveMap: facade.emissiveMap,
+        emissiveIntensity: isNight ? 1.1 : 0,
+      })
+    );
+    scene.add(new THREE.Mesh(track(buildBuildingsGeometry(real, tints)), mat));
+  }
+
+  const rand = seededRandom(w.length * 7919 + 13);
+  const max = isEco ? 1600 : 4200;
+  const spots = treePositions(real, look, max, rand);
+  const count = spots.length / 3;
+  if (count === 0) return;
+  const conifers = w === 'valley' || w === 'iseran' || w === 'ventoux';
+  const dummy = new THREE.Object3D();
+  const leafMat = track(
+    new THREE.MeshLambertMaterial({
+      color: isNight ? 0x132e22 : theme === 'golden' ? 0x4a6a26 : conifers ? 0x2a5a30 : 0x3f7f37,
+      flatShading: true,
+    })
+  );
+  const crowns = new THREE.InstancedMesh(
+    track(conifers ? new THREE.ConeGeometry(3, 12, 5) : new THREE.IcosahedronGeometry(3.6, 0)),
+    leafMat,
+    count
+  );
+  const trunks = conifers
+    ? null
+    : new THREE.InstancedMesh(
+        track(new THREE.BoxGeometry(0.6, 4, 0.6)),
+        track(new THREE.MeshLambertMaterial({ color: isNight ? 0x261a12 : 0x6b4423 })),
+        count
+      );
+  for (let i = 0; i < count; i++) {
+    const x = spots[i * 3];
+    const y = spots[i * 3 + 1];
+    const z = spots[i * 3 + 2];
+    const s = 0.7 + rand() * 0.7;
+    dummy.rotation.set(0, rand() * Math.PI, 0);
+    dummy.scale.set(s, s * (conifers ? 1 : 0.9 + rand() * 0.3), s);
+    dummy.position.set(x, y + (conifers ? 6 * s - 0.5 : 5.5 * s), z);
+    dummy.updateMatrix();
+    crowns.setMatrixAt(i, dummy.matrix);
+    if (trunks) {
+      dummy.scale.set(1, s, 1);
+      dummy.position.set(x, y + 2 * s - 0.3, z);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+    }
+  }
+  crowns.instanceMatrix.needsUpdate = true;
+  scene.add(crowns);
+  if (trunks) {
+    trunks.instanceMatrix.needsUpdate = true;
+    scene.add(trunks);
+  }
 }
 
 export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
@@ -1164,8 +1134,28 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
   theme,
   quality,
   world,
+  routeProgress,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const routeProgressRef = useRef(routeProgress);
+  routeProgressRef.current = routeProgress;
+
+  // Real ground of the world: loaded once per world, only when chosen. If it
+  // cannot be loaded the world falls back to the drawn scenery.
+  const [realTerrain, setRealTerrain] = useState<{ world: RoadWorld; data: WorldTerrain | 'failed' } | null>(null);
+  useEffect(() => {
+    if (!isRealWorld(world) || realTerrain?.world === world) return;
+    let cancelled = false;
+    loadWorldTerrain(world)
+      .then((data) => !cancelled && setRealTerrain({ world, data }))
+      .catch((err) => {
+        console.warn(`${world} terrain unavailable, using drawn scenery:`, err);
+        if (!cancelled) setRealTerrain({ world, data: 'failed' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [world, realTerrain]);
 
   const speedKmhRef = useRef(speedKmh);
   const qualityRef = useRef<RoadQuality>(quality);
@@ -1175,8 +1165,11 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    if (isRealWorld(world) && realTerrain?.world !== world) return; // still loading
+    const real = isRealWorld(world) && realTerrain?.data && realTerrain.data !== 'failed' ? realTerrain.data : null;
 
     const palette = THEME_PALETTES[theme];
+    const look = real ? worldLook(real.world, theme, palette.isNight) : null;
     const isEco = qualityRef.current === 'eco';
     const disposables: Array<{ dispose: () => void }> = [];
     const track = <T extends { dispose: () => void }>(item: T): T => {
@@ -1201,15 +1194,16 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
 
     // 2. Scene & Fog
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(palette.fogColor, palette.fogDensity);
+    // Real worlds show mountains and skylines kilometres away: thinner haze.
+    scene.fog = new THREE.FogExp2(palette.fogColor, look ? palette.fogDensity * look.fog : palette.fogDensity);
     scene.background = new THREE.Color(palette.fogColor);
 
     // 3. Camera
     const camera = new THREE.PerspectiveCamera(
       62,
       (container.clientWidth || 640) / Math.max(1, container.clientHeight || 360),
-      0.5,
-      700
+      real ? 1 : 0.5,
+      real ? 22000 : 700
     );
 
     // 4. Sky Dome
@@ -1243,6 +1237,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       })
     );
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
+    skyDome.renderOrder = -1; // always behind the ground, however far it reaches
     scene.add(skyDome);
 
     const sunDisc = new THREE.Mesh(
@@ -1268,10 +1263,16 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     if (headlight) scene.add(headlight);
 
     // 6. Road & Ground
-    const curve = createLoopCurve(world);
+    const curve = real ? createWorldRoadCurve(real) : createLoopCurve(world);
     const totalLoopLength = curve.getLength();
-    const roadHalfWidth = world === 'newyork' ? 5.2 : world === 'paris' ? 4.8 : world === 'roma' ? 4.2 : 3.4;
-    const { roadGeo, terrainGeo } = buildRoadAndTerrain(curve, isEco ? 200 : 320, roadHalfWidth, 92, world);
+    const roadHalfWidth =
+      look?.roadHalfWidth ??
+      (world === 'newyork' ? 5.2 : world === 'paris' ? 4.8 : 3.4);
+    const roadSegments = real ? Math.ceil(totalLoopLength / (isEco ? 10 : 5)) : isEco ? 200 : 320;
+    const realRoad = real ? buildRoadAndVerges(real, curve, roadSegments, roadHalfWidth) : null;
+    const { roadGeo, terrainGeo } = realRoad
+      ? { roadGeo: realRoad.road, terrainGeo: realRoad.verges }
+      : buildRoadAndTerrain(curve, roadSegments, roadHalfWidth, 92, world);
     track(roadGeo);
     track(terrainGeo);
 
@@ -1288,10 +1289,6 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         ? palette.isNight
           ? 0x24262e
           : 0x949088
-        : world === 'roma'
-        ? palette.isNight
-          ? 0x26231d
-          : 0x8b7e66
         : palette.isNight
         ? 0x1a3326
         : theme === 'golden'
@@ -1307,11 +1304,28 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         flatShading: true,
       })
     );
-    scene.add(new THREE.Mesh(terrainGeo, terrainMat));
+    if (real && look) {
+      const { near, far } = buildGroundGeometries(real, look);
+      const groundMat = track(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+      scene.add(new THREE.Mesh(track(near), groundMat), new THREE.Mesh(track(far), groundMat));
+      const vergeColor = real.world === 'newyork' || real.world === 'paris' ? look.urban : look.meadow;
+      scene.add(
+        new THREE.Mesh(terrainGeo, track(new THREE.MeshLambertMaterial({ color: vergeColor, side: THREE.DoubleSide })))
+      );
+      addRealWorldProps(scene, real, look, theme, palette.isNight, isEco, track);
+      if (real.world === 'paris') {
+        addParisLandmarks(scene, curve, roadHalfWidth, palette.isNight, track, {
+          landmarks: real.landmarks,
+          heightAt: (x, z) => worldHeightAt(real, x, z),
+        });
+      }
+    } else {
+      scene.add(new THREE.Mesh(terrainGeo, terrainMat));
+    }
 
     // Helper objects for instanced placement
     const rand = seededRandom(
-      world === 'newyork' ? 101 : world === 'roma' ? 202 : world === 'paris' ? 303 : 42
+      world === 'newyork' ? 101 : world === 'paris' ? 303 : 42
     );
     const dummy = new THREE.Object3D();
     const up = new THREE.Vector3(0, 1, 0);
@@ -1319,8 +1333,10 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     const pTan = new THREE.Vector3();
     const pRight = new THREE.Vector3();
 
-    // 7. World-Specific Props + Famous Landmarks
-    if (world === 'valley') {
+    // 7. World-Specific Props + Famous Landmarks (real worlds have theirs already)
+    if (real) {
+      // nothing more
+    } else if (world === 'valley' || world === 'iseran' || world === 'ventoux' || world === 'flanders') {
       const treeCount = 140;
       const trunkGeo = track(new THREE.BoxGeometry(0.65, 3.2, 0.65));
       const trunkMat = track(
@@ -1522,116 +1538,6 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       scene.add(poles, bulbs);
 
       addNewYorkLandmarks(scene, curve, roadHalfWidth, palette.isNight, track);
-    } else if (world === 'roma') {
-      const romaTex = createBuildingTextures('roma', palette.isNight);
-      track(romaTex.map);
-      if (romaTex.emissiveMap) track(romaTex.emissiveMap);
-      const palCount = 76;
-      const palazzi = new THREE.InstancedMesh(
-        track(new THREE.BoxGeometry(1, 1, 1)),
-        track(
-          new THREE.MeshLambertMaterial({
-            map: romaTex.map,
-            emissive: palette.isNight ? new THREE.Color(0xffd670) : new THREE.Color(0x000000),
-            emissiveMap: romaTex.emissiveMap,
-            emissiveIntensity: palette.isNight ? 1.15 : 0,
-            color: palette.isNight ? 0xb48a6b : 0xf5e6d3,
-            flatShading: true,
-          })
-        ),
-        palCount
-      );
-      const roofs = new THREE.InstancedMesh(
-        track(new THREE.ConeGeometry(0.75, 0.35, 4)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x4a2018 : 0xa3432c,
-            flatShading: true,
-          })
-        ),
-        palCount
-      );
-
-      for (let i = 0; i < palCount; i++) {
-        const t = (i / palCount + (rand() - 0.5) * 0.004 + 1) % 1;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
-        pRight.crossVectors(pTan, up).normalize();
-
-        const side = i % 2 === 0 ? 1 : -1;
-        const w = 10 + rand() * 8;
-        const d = 10 + rand() * 8;
-        const h = 11 + rand() * 11;
-        const dist = roadHalfWidth + 10 + w * 0.5 + rand() * 14;
-        const yaw = Math.atan2(pTan.x, pTan.z);
-
-        const x = pPos.x + pRight.x * side * dist;
-        const z = pPos.z + pRight.z * side * dist;
-
-        dummy.position.set(x, pPos.y + h * 0.5, z);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(w, h, d);
-        dummy.updateMatrix();
-        palazzi.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(x, pPos.y + h + h * 0.14, z);
-        dummy.rotation.set(0, yaw + Math.PI / 4, 0);
-        dummy.scale.set(w * 1.05, h * 0.85, d * 1.05);
-        dummy.updateMatrix();
-        roofs.setMatrixAt(i, dummy.matrix);
-      }
-      palazzi.instanceMatrix.needsUpdate = true;
-      roofs.instanceMatrix.needsUpdate = true;
-      scene.add(palazzi, roofs);
-
-      // Roman Umbrella Pines
-      const pineCount = 86;
-      const pineTrunks = new THREE.InstancedMesh(
-        track(new THREE.CylinderGeometry(0.28, 0.42, 8.5, 5)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x3b2a1e : 0x7c5438,
-            flatShading: true,
-          })
-        ),
-        pineCount
-      );
-      const pineCanopies = new THREE.InstancedMesh(
-        track(new THREE.CylinderGeometry(3.8, 2.2, 2.2, 7)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x173b29 : 0x2f6b3c,
-            flatShading: true,
-          })
-        ),
-        pineCount
-      );
-      for (let i = 0; i < pineCount; i++) {
-        const t = (i / pineCount + rand() * 0.005) % 1;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
-        pRight.crossVectors(pTan, up).normalize();
-        const side = i % 2 === 0 ? 1 : -1;
-        const dist = roadHalfWidth + 3.2 + rand() * 6;
-        const s = 0.8 + rand() * 0.55;
-        const x = pPos.x + pRight.x * side * dist;
-        const z = pPos.z + pRight.z * side * dist;
-
-        dummy.position.set(x, pPos.y + 4.2 * s, z);
-        dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-        dummy.scale.set(s, s, s);
-        dummy.updateMatrix();
-        pineTrunks.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(x, pPos.y + 8.8 * s, z);
-        dummy.updateMatrix();
-        pineCanopies.setMatrixAt(i, dummy.matrix);
-      }
-      pineTrunks.instanceMatrix.needsUpdate = true;
-      pineCanopies.instanceMatrix.needsUpdate = true;
-      scene.add(pineTrunks, pineCanopies);
-
-      addRomeLandmarks(scene, curve, roadHalfWidth, palette.isNight, track);
     } else if (world === 'paris') {
       // Haussmann limestone buildings with Mansard slate-blue roofs & glowing night windows
       const parisTex = createBuildingTextures('paris', palette.isNight);
@@ -1949,6 +1855,17 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
 
       distanceTraveled = (distanceTraveled + smoothSpeedMps * dt) % totalLoopLength;
 
+      // Real worlds: stay where the ride is, so the slope on screen is the one on
+      // the trainer. Small gaps close gently, a big one (new ride) at once.
+      const progress = routeProgressRef.current;
+      if (real && progress !== undefined) {
+        let gap = progress * totalLoopLength - distanceTraveled;
+        if (gap > totalLoopLength / 2) gap -= totalLoopLength;
+        if (gap < -totalLoopLength / 2) gap += totalLoopLength;
+        distanceTraveled += Math.abs(gap) > 60 ? gap : gap * Math.min(1, dt * 0.8);
+        distanceTraveled = ((distanceTraveled % totalLoopLength) + totalLoopLength) % totalLoopLength;
+      }
+
       // 1. Place player avatar on right lane
       const playerLane = 0.34;
       placeRigOnRoad(
@@ -2039,7 +1956,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [world, theme, quality]);
+  }, [world, theme, quality, realTerrain]);
 
   return <div ref={containerRef} className="w-full h-full overflow-hidden" />;
 });
