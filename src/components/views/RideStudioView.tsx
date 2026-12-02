@@ -74,7 +74,6 @@ import {
   Square,
   SkipBack,
   SkipForward,
-  Sparkles,
 } from 'lucide-react';
 
 import { t } from '../../i18n';
@@ -930,17 +929,6 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 >
                   <span className="w-2 h-2 rounded-full bg-purple-200 animate-ping" />
                   <span>{t('Sim ON • Exit')}</span>
-                </button>
-              )}
-
-              {!hudHidden && !devicesState.trainer.connected && !devicesState.isSimulated && sessionStatus === 'idle' && (
-                <button
-                  onClick={() => bluetoothManager.startSimulation()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] font-bold shadow-md transition-all"
-                  title={t('Start the virtual simulator to try it without a trainer')}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t('Simulate')}</span>
                 </button>
               )}
             </div>
