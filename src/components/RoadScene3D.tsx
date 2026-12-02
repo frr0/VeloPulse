@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { worldShape, type VirtualWorldId } from '../services/fit/worldShapes';
+import { createAlpsRace } from './alpsRace';
 
 export type RoadTheme = 'day' | 'golden' | 'mist' | 'night';
 export type RoadQuality = 'eco' | 'normal';
@@ -952,6 +953,20 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     // Moves the cars of the city every frame (null elsewhere).
     let updateTraffic: ((dtSec: number) => void) | null = null;
 
+    // Alps: race day on the pass, with fans, barriers, signs and the TV motorbike.
+    const alpsRace =
+      world === 'alps'
+        ? createAlpsRace({
+            scene,
+            curve,
+            loopLength: totalLoopLength,
+            roadHalfWidth,
+            isNight: palette.isNight,
+            isEco,
+            track,
+          })
+        : null;
+
     // 7. World-Specific Props
     if (world === 'valley' || world === 'alps' || world === 'coast') {
       const treeCount = world === 'coast' ? 70 : world === 'alps' ? 170 : 140;
@@ -1039,6 +1054,8 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         const b = new THREE.Vector3();
         let n = 0;
         for (let i = 0; i < railCount; i++) {
+          // Crowd barriers take the place of the rail near the top.
+          if (alpsRace?.isFenced(i * railStep)) continue;
           for (const side of [1, -1]) {
             const ua = (i * railStep) / totalLoopLength;
             const ub = Math.min(1, ((i + 1) * railStep) / totalLoopLength);
@@ -1065,6 +1082,8 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
             n++;
           }
         }
+        rails.count = n;
+        railPosts.count = n;
         rails.instanceMatrix.needsUpdate = true;
         railPosts.instanceMatrix.needsUpdate = true;
         scene.add(rails, railPosts);
@@ -1604,17 +1623,44 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       { distOffset: 420, speedKmh: 31, jersey: 0x22c55e, helmet: 0x1e293b, frame: 0xf8fafc, baseLane: 0.32 },
     ];
 
-    const npcs = npcConfigs.map((cfg) => {
-      const rig = createCyclistRig(cfg.jersey, cfg.helmet, cfg.frame, sharedRider, track);
-      scene.add(rig.group);
-      return {
-        rig,
-        distance: (cfg.distOffset + totalLoopLength) % totalLoopLength,
-        speedMps: cfg.speedKmh / 3.6,
-        baseLane: cfg.baseLane,
-        currentLane: cfg.baseLane,
-      };
-    });
+    // Alps: the rider is in a breakaway. The group rides with them, a few
+    // meters ahead and beside, swapping places a little.
+    const fugaConfigs = [
+      { offset: 2.3, lane: -0.36, jersey: 0xdc2626, helmet: 0xf8fafc, frame: 0x111827 },
+      { offset: 4.4, lane: 0.32, jersey: 0x1e3a8a, helmet: 0xfacc15, frame: 0xf8fafc },
+      { offset: 4.9, lane: -0.4, jersey: 0x16a34a, helmet: 0xf8fafc, frame: 0x94a3b8 },
+      { offset: 6.9, lane: -0.02, jersey: 0xf8fafc, helmet: 0xdc2626, frame: 0xdc2626 },
+      { offset: 9.0, lane: 0.34, jersey: 0xf97316, helmet: 0x111827, frame: 0xf8fafc },
+      { offset: 0.6, lane: -0.44, jersey: 0x0ea5e9, helmet: 0xf8fafc, frame: 0xfacc15 },
+    ];
+
+    const npcs =
+      world === 'alps'
+        ? fugaConfigs.map((cfg, i) => {
+            const rig = createCyclistRig(cfg.jersey, cfg.helmet, cfg.frame, sharedRider, track);
+            rig.phase = i * 1.3; // not all pedaling in step
+            scene.add(rig.group);
+            return {
+              rig,
+              distance: 0,
+              speedMps: 0,
+              baseLane: cfg.lane,
+              currentLane: cfg.lane,
+              fuga: { offset: cfg.offset, seed: i * 1.7 },
+            };
+          })
+        : npcConfigs.map((cfg) => {
+            const rig = createCyclistRig(cfg.jersey, cfg.helmet, cfg.frame, sharedRider, track);
+            scene.add(rig.group);
+            return {
+              rig,
+              distance: (cfg.distOffset + totalLoopLength) % totalLoopLength,
+              speedMps: cfg.speedKmh / 3.6,
+              baseLane: cfg.baseLane,
+              currentLane: cfg.baseLane,
+              fuga: null as { offset: number; seed: number } | null,
+            };
+          });
 
     // ResizeObserver
     const resizeObserver = new ResizeObserver((entries) => {
@@ -1757,6 +1803,21 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       // 2. Update NPC cyclists (cull distant ones so they cost zero draw calls or IK math)
       for (let i = 0; i < npcs.length; i++) {
         const npc = npcs[i];
+        if (npc.fuga) {
+          const s = now / 1000;
+          npc.distance = distanceTraveled + npc.fuga.offset + Math.sin(s * 0.23 + npc.fuga.seed) * 0.9;
+          placeRigOnRoad(
+            npc.rig,
+            npc.distance,
+            npc.baseLane + Math.sin(s * 0.31 + npc.fuga.seed * 2) * 0.05,
+            smoothSpeedMps,
+            dt,
+            npcPos,
+            npcTan,
+            npcRight
+          );
+          continue;
+        }
         npc.distance = (npc.distance + npc.speedMps * dt) % totalLoopLength;
 
         let delta = npc.distance - distanceTraveled;
@@ -1783,6 +1844,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       }
 
       updateTraffic?.(dt);
+      alpsRace?.update(now / 1000, dt, distanceTraveled, smoothSpeedMps);
 
       // 3. Steady 3rd-person chase camera behind player avatar (NO pedaling bob/sway)
       const camDist = (distanceTraveled - 3.6 + totalLoopLength) % totalLoopLength;
