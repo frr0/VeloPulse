@@ -7,7 +7,7 @@ import { formatDateShort } from '../../utils/formatters';
 import { lastWeeks, powerZoneSecs, rollingAverage, weeklyVolume, weeklyZones } from '../../utils/trainingStats';
 import { POWER_ZONES_CONFIG } from '../../utils/zones';
 import { StatStrip } from '../StatStrip';
-import { ChartReadout, NO_TOOLTIP, useChartReadout } from './ChartReadout';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 import { ChartEmpty, ChartSection, Segmented } from './ChartSection';
 import { useChartZoom, ZoomFrame } from './ChartZoom';
 
@@ -141,7 +141,7 @@ export const WeeklyVolumeChart: React.FC = () => {
                     axisLine={false}
                     tickFormatter={(v: number) => (v >= 1000 ? `${fmt(v / 1000, 1)}k` : fmt(v, 0))}
                   />
-                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
                   <Bar dataKey="value" fill={active.color} fillOpacity={0.8} radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
                   <Line
                     type="monotone"
@@ -277,7 +277,7 @@ export const WeeklyZonesChart: React.FC = () => {
                     unit="h"
                     tickFormatter={(v: number) => fmt(v, 0)}
                   />
-                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
                   {Array.from({ length: zoneCount }, (_, z) => (
                     <Bar
                       key={z}

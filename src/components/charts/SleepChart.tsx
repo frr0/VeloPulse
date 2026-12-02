@@ -20,7 +20,7 @@ import { formatDateShort } from '../../utils/formatters';
 import { useIsMobile } from '../../hooks/useIsMobile';
 
 import { t } from '../../i18n';
-import { ChartReadout, NO_TOOLTIP, useChartReadout } from './ChartReadout';
+import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface SleepChartProps {
   data: Wellness[];
@@ -696,7 +696,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     unit="h"
                   />
 
-                  <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
+                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
                   <Bar dataKey="hours" radius={[4, 4, 0, 0]}>
                     {durationData.map((entry, index) => (
@@ -774,7 +774,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   unit="%"
                 />
 
-                <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
+                <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
                 <Bar dataKey="score" radius={[4, 4, 0, 0]}>
                   {scoreData.map((entry, index) => (
