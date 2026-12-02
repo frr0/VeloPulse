@@ -18,6 +18,7 @@ export const it: Record<string, string> = {
   "Loading Veloberg...": "Caricamento di Veloberg...",
   "Demo Mode": "Modalità demo",
   "Live API": "API live",
+  "Install app": "Installa app",
   "Sync Data from Intervals.icu": "Sincronizza i dati da Intervals.icu",
   "Athlete Profile": "Profilo atleta",
   "Athlete": "Atleta",

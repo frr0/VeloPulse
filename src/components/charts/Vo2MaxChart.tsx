@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
-import { isAndroid } from '../../utils/platform';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 import { t } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
@@ -70,7 +70,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
   };
 
   const classification = latest !== null ? getClassification(latest) : null;
-  const isAndroidApp = isAndroid();
+  const isAndroidApp = useIsMobile();
 
   return (
     <div className={`${isAndroidApp ? 'py-4' : 'py-6'} border-y border-white/10`}>

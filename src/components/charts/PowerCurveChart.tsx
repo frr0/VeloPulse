@@ -21,7 +21,7 @@ import {
   CriticalPowerUnavailableReason,
   estimateCriticalPower,
 } from '../../utils/criticalPower';
-import { isAndroid } from '../../utils/platform';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 import { t } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
@@ -200,7 +200,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
     chartRows.find((row) => row.secs === 1200) ?? chartRows[chartRows.length - 1] ?? null,
     zoom.tapped
   );
-  const isAndroidApp = isAndroid();
+  const isAndroidApp = useIsMobile();
 
   return (
     <div className={`${isAndroidApp ? 'py-4' : 'py-6'} border-y border-white/10`}>

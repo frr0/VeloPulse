@@ -86,7 +86,7 @@ import {
 } from '../../utils/formatters';
 
 import { t } from '../../i18n';
-import { isMobile } from '../../utils/platform';
+import { useIsMobile } from '../../hooks/useIsMobile';
 /** Why the critical power model has no estimate, in the language of this page. */
 const CP_UNAVAILABLE_TEXT: Record<CriticalPowerUnavailableReason, string> = {
   'no-curve': 'No power curve was returned for this athlete.',
@@ -146,6 +146,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   focusSection = null,
 }) => {
   const { credentials, powerCurve, isSupabaseMode, authUser } = useApp();
+  const phoneLayout = useIsMobile();
   const [detailedActivity, setDetailedActivity] = useState<Activity>(activity);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   // Why the recorded data is missing, when Intervals.icu could not be read.
@@ -1151,7 +1152,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     </h3>
                   </div>
                   <span className="text-[11px] text-slate-500">
-                    {isMobile()
+                    {phoneLayout
                       ? selectionStats
                         ? t('Double-tap any chart to reset zoom')
                         : t('Double-tap and drag on any chart to zoom a segment')

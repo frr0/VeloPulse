@@ -1,8 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import { isAndroid } from './utils/platform';
+import { isMobile, subscribeMobileLayout } from './utils/platform';
 import { takeAuthModeFromUrl } from './utils/authMode';
+// Registers the install-prompt listener before the first render.
+import './utils/installPrompt';
 import './index.css';
 
 takeAuthModeFromUrl();
@@ -21,9 +23,13 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload();
 });
 
-if (isAndroid()) {
-  document.documentElement.classList.add('android-app', 'mobile-app');
-}
+const syncMobileClasses = () => {
+  const mobile = isMobile();
+  document.documentElement.classList.toggle('android-app', mobile);
+  document.documentElement.classList.toggle('mobile-app', mobile);
+};
+syncMobileClasses();
+subscribeMobileLayout(syncMobileClasses);
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
