@@ -18,6 +18,13 @@ describe('splitAuthMode', () => {
     });
   });
 
+  it('reads the password reset link', () => {
+    expect(splitAuthMode('https://app.veloberg.cc/?mode=reset-password&code=abc')).toEqual({
+      mode: 'reset',
+      url: '/?code=abc',
+    });
+  });
+
   it('removes an unknown value without using it', () => {
     expect(splitAuthMode('https://app.veloberg.cc/?mode=admin')).toEqual({ mode: null, url: '/' });
   });

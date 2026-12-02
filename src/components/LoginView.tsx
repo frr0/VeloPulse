@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { getInitialAuthMode } from '../utils/authMode';
+import { EmailAlreadyRegisteredError, sendPasswordResetEmail } from '../services/auth';
 
 const INPUT =
   'w-full bg-transparent border-0 border-b border-white/15 focus:border-[#00E5A3] focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-[#5d6270] transition-colors';
@@ -25,7 +26,10 @@ const Logo: React.FC = () => (
     <span className="text-lg font-extrabold tracking-tight text-white">Veloberg</span>
   </span>
 );
-export const LoginView: React.FC = () => {
+export const LoginView: React.FC<{
+  /** The password reset link did not sign the user in (expired, used, or another browser). */
+  resetLinkFailed?: boolean;
+}> = ({ resetLinkFailed = false }) => {
   const {
     isSupabaseMode,
     login,
@@ -46,6 +50,13 @@ export const LoginView: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() =>
+    resetLinkFailed
+      ? t('The link to choose a new password is expired or was opened in another browser. Ask for a new one below, and open it on this device.')
+      : null
+  );
+  // "Forgot password?": only the email, then a link by email.
+  const [forgot, setForgot] = useState(resetLinkFailed);
 
   // Legacy Intervals.icu state (when Supabase env vars are not set)
   const [apiKey, setApiKey] = useState('');
@@ -59,6 +70,7 @@ export const LoginView: React.FC = () => {
     e.preventDefault();
     setLocalError(null);
     setSuccessMessage(null);
+    setNotice(null);
     clearError();
 
     if (!email.trim() || !password) {
@@ -84,10 +96,49 @@ export const LoginView: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setLocalError(err?.message || t('Authentication failed. Please try again.'));
+      if (err instanceof EmailAlreadyRegisteredError) {
+        // The address has an account: same email, sign-in form, password cleared.
+        clearError();
+        setAuthTab('signin');
+        setPassword('');
+        setNotice(err.message);
+      } else {
+        setLocalError(err?.message || t('Authentication failed. Please try again.'));
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalError(null);
+    setSuccessMessage(null);
+    setNotice(null);
+    clearError();
+    if (!email.trim()) {
+      setLocalError(t('Please enter your email.'));
+      return;
+    }
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(email, `${window.location.origin}/?mode=reset-password`);
+      setSuccessMessage(
+        t('If this email has an account, we sent a link to choose a new password. Check your inbox and spam folder.')
+      );
+    } catch (err: any) {
+      setLocalError(err?.message || t('Could not send the email. Please try again.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const showForgot = (on: boolean) => {
+    setForgot(on);
+    setLocalError(null);
+    setSuccessMessage(null);
+    setNotice(null);
+    clearError();
   };
 
   const handleGoogleLogin = async () => {
@@ -123,8 +174,10 @@ export const LoginView: React.FC = () => {
 
   const switchTab = (tab: 'signin' | 'signup') => {
     setAuthTab(tab);
+    setForgot(false);
     setLocalError(null);
     setSuccessMessage(null);
+    setNotice(null);
   };
 
   const shownError = localError || error;
@@ -187,7 +240,43 @@ export const LoginView: React.FC = () => {
 
         <div className="flex-1 flex items-center">
           <div className="w-full max-w-sm mx-auto py-10">
-            {isSupabaseMode ? (
+            {isSupabaseMode && forgot ? (
+              <>
+                <h2 className="text-3xl font-extrabold tracking-tight text-white">{t('Forgot your password?')}</h2>
+                <p className="mt-2 text-sm text-[#989dab]">
+                  {t('Enter the email of your account: we will send you a link to choose a new password.')}
+                </p>
+                <form onSubmit={handleForgotSubmit} className="mt-8 space-y-6">
+                  <Field label={t('Email')}>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (localError) setLocalError(null);
+                      }}
+                      placeholder="you@example.com"
+                      className={INPUT}
+                    />
+                  </Field>
+                  <Messages error={shownError} success={successMessage} notice={notice} />
+                  <button type="submit" disabled={loading} className={primaryButton}>
+                    <span>{t('Send the link')}</span>
+                    {loading ? spinner : <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
+                  </button>
+                </form>
+                <p className="mt-8 text-sm text-[#989dab]">
+                  <button
+                    type="button"
+                    onClick={() => showForgot(false)}
+                    className="font-semibold text-white underline decoration-[#00E5A3] decoration-2 underline-offset-4 hover:text-[#00E5A3]"
+                  >
+                    {t('Back to sign in')}
+                  </button>
+                </p>
+              </>
+            ) : isSupabaseMode ? (
               <>
                 <h2 className="text-3xl font-extrabold tracking-tight text-white">
                   {authTab === 'signin' ? t('Welcome back') : t('Create your account')}
@@ -265,12 +354,21 @@ export const LoginView: React.FC = () => {
                     </span>
                   </Field>
 
-                  <Messages error={shownError} success={successMessage} />
+                  <Messages error={shownError} success={successMessage} notice={notice} />
 
                   <button type="submit" disabled={loading} className={primaryButton}>
                     <span>{authTab === 'signin' ? t('Sign In') : t('Create Account')}</span>
                     {loading ? spinner : <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
                   </button>
+                  {authTab === 'signin' && (
+                    <button
+                      type="button"
+                      onClick={() => showForgot(true)}
+                      className="block mx-auto text-sm text-[#989dab] underline underline-offset-4 hover:text-white"
+                    >
+                      {t('Forgot your password?')}
+                    </button>
+                  )}
                 </form>
 
                 <p className="mt-8 text-sm text-[#989dab]">
@@ -383,8 +481,13 @@ export const LoginView: React.FC = () => {
   );
 };
 
-const Messages: React.FC<{ error: string | null | undefined; success: string | null }> = ({ error, success }) => (
+const Messages: React.FC<{ error: string | null | undefined; success: string | null; notice?: string | null }> = ({
+  error,
+  success,
+  notice,
+}) => (
   <>
+    {notice && <p className="text-xs text-amber-300 border-l-2 border-amber-300 pl-3">{notice}</p>}
     {success && (
       <p className="flex items-start gap-2 text-xs text-[#00E5A3] border-l-2 border-[#00E5A3] pl-3">
         <CheckCircle2 className="w-4 h-4 shrink-0" />

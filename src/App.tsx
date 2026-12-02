@@ -1,5 +1,8 @@
 import React, { Suspense, lazy, startTransition, useState, useEffect, useRef } from 'react';
 import { LoginView } from './components/LoginView';
+import { NewPasswordView } from './components/NewPasswordView';
+import { isAuthConfigured, onPasswordRecovery } from './services/auth';
+import { getInitialAuthMode } from './utils/authMode';
 import { Navbar, NavTab } from './components/Navbar';
 import type { AnalyticsTab } from './components/views/FitnessView';
 import type { SectionFocus } from './components/SavedSections';
@@ -66,6 +69,13 @@ function MainApp() {
   const phoneLayout = useIsMobile();
   const { authUser, credentials, athlete, isLoading, useImperial } = useApp();
   const hasSession = Boolean(authUser || credentials);
+
+  // Password reset link: the user arrives signed in and chooses a new password.
+  const [recoveringPassword, setRecoveringPassword] = useState(() => getInitialAuthMode() === 'reset');
+  useEffect(() => {
+    if (!isAuthConfigured) return;
+    return onPasswordRecovery(() => setRecoveringPassword(true));
+  }, []);
 
   useEffect(() => {
     if (!hasSession) return;
@@ -230,6 +240,10 @@ function MainApp() {
     setCurrentTab('ride');
   };
 
+  if (recoveringPassword && authUser) {
+    return <NewPasswordView email={authUser.email} onDone={() => setRecoveringPassword(false)} />;
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#090a0e] gap-3">
@@ -240,7 +254,7 @@ function MainApp() {
   }
 
   if (!credentials) {
-    return <LoginView />;
+    return <LoginView resetLinkFailed={recoveringPassword} />;
   }
 
   return (

@@ -45,6 +45,14 @@ export async function signInWithPassword(email: string, password: string): Promi
   if (error) throw error;
 }
 
+/** Sign-up with an email that already has an account: the user should sign in. */
+export class EmailAlreadyRegisteredError extends Error {
+  constructor() {
+    super(t('This email already has an account: sign in with your password.'));
+    this.name = 'EmailAlreadyRegisteredError';
+  }
+}
+
 export async function signUpWithPassword(
   email: string,
   password: string,
@@ -59,8 +67,41 @@ export async function signUpWithPassword(
       emailRedirectTo,
     },
   });
-  if (error) throw error;
+  if (error) {
+    if (error.code === 'user_already_exists' || /already registered/i.test(error.message)) {
+      throw new EmailAlreadyRegisteredError();
+    }
+    throw error;
+  }
+  // With email confirmation on, Supabase answers an existing address as if the
+  // sign-up worked, with no identities on the user and no email sent.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new EmailAlreadyRegisteredError();
+  }
   return { needsEmailConfirmation: !data.session };
+}
+
+/**
+ * Emails a link to choose a new password. The link opens `redirectTo` signed in;
+ * Supabase does not say whether the address has an account.
+ */
+export async function sendPasswordResetEmail(email: string, redirectTo: string): Promise<void> {
+  const { error } = await requireAuth().resetPasswordForEmail(email.trim(), { redirectTo });
+  if (error) throw error;
+}
+
+/** Sets a new password for the signed-in user (after the reset link). */
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await requireAuth().updateUser({ password });
+  if (error) throw error;
+}
+
+/** Calls `listener` when a password reset link has just signed the user in. */
+export function onPasswordRecovery(listener: () => void): () => void {
+  const { data } = requireAuth().onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') listener();
+  });
+  return () => data.subscription.unsubscribe();
 }
 
 /**
