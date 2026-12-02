@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseHandlerDataParam } from 'recharts';
 
 /**
@@ -64,19 +64,24 @@ export function useChartReadout<T>(
     setHovered(null);
   }, []);
 
-  return {
-    point: hovered ?? fallback ?? null,
-    isHovering: hovered !== null,
-    // A tap selects a day through the mouse events the phone emulates; dragging a finger through
-    // onTouchMove.
-    chartProps: {
+  const chartProps = useMemo(
+    () => ({
       onMouseMove: onMove,
       onMouseDown: onMove,
       onMouseLeave,
       onTouchStart: onTouch,
       onTouchMove: onMove,
       onTouchEnd: onTouch,
-    },
+    }),
+    [onMove, onMouseLeave, onTouch]
+  );
+
+  return {
+    point: hovered ?? fallback ?? null,
+    isHovering: hovered !== null,
+    // A tap selects a day through the mouse events the phone emulates; dragging a finger through
+    // onTouchMove.
+    chartProps,
   };
 }
 

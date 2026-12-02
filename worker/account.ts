@@ -8,7 +8,7 @@
  * so all rows go with it.
  */
 import { isConfigured, type ConfiguredEnv, type Env } from './env';
-import { bearerToken, json, tooManyRequests, withinLimit } from './http';
+import { bearerToken, json, readJsonWithLimit, tooManyRequests, withinLimit } from './http';
 import { evictIntervalsKey } from './intervals';
 import { deauthorize, ensureAccessToken } from './strava/api';
 import { deleteUserStreams } from './streams';
@@ -27,7 +27,11 @@ export async function handleDeleteAccount(request: Request, env: Env): Promise<R
   if (!userId) return json({ error: 'Invalid session.' }, 401);
   if (!(await withinLimit(env.API_LIMITER, `account-delete:${userId}`))) return tooManyRequests();
 
-  const body = (await request.json().catch(() => null)) as { confirm?: unknown } | null;
+  const parsed = await readJsonWithLimit(request);
+  if (!parsed.ok) {
+    return json({ error: parsed.reason === 'too_large' ? 'Payload too large.' : 'Invalid JSON.' }, parsed.reason === 'too_large' ? 413 : 400);
+  }
+  const body = parsed.value as { confirm?: unknown } | null;
   if (body?.confirm !== true) return json({ error: 'Missing confirmation.' }, 400);
 
   if (isConfigured(env)) {

@@ -67,6 +67,54 @@ export const TwoCurveChart: React.FC<{
   const diff =
     point && point.a !== null && point.b !== null && point.b > 0 ? ((point.a - point.b) / point.b) * 100 : null;
 
+  const chartElement = useMemo(
+    () => (
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={zoom.rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} {...chartProps}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#2a2c33" vertical={false} />
+          <XAxis
+            dataKey="secs"
+            type="number"
+            scale="log"
+            domain={zoom.xDomain ?? domain}
+            ticks={ticks}
+            tickFormatter={formatDurationLabel}
+            allowDataOverflow
+            stroke="#64748B"
+            fontSize={10}
+            tickLine={false}
+            axisLine={{ stroke: '#2a2c33' }}
+          />
+          <YAxis stroke="#64748B" tick={{ fill: '#7d8291', fontSize: 10 }} width={36} tickLine={false} axisLine={false} />
+          <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+          <Line
+            type="monotone"
+            dataKey="b"
+            stroke={b.color}
+            strokeWidth={2}
+            strokeDasharray={b.dashed ? '5 4' : undefined}
+            dot={false}
+            activeDot={{ r: 3.5, strokeWidth: 0, fill: b.color }}
+            connectNulls
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="a"
+            stroke={a.color}
+            strokeWidth={2.5}
+            strokeDasharray={a.dashed ? '5 4' : undefined}
+            dot={false}
+            activeDot={{ r: 3.5, strokeWidth: 0, fill: a.color }}
+            connectNulls
+            isAnimationActive={false}
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+    ),
+    [zoom.rows, zoom.xDomain, domain, ticks, chartProps, a.color, a.dashed, b.color, b.dashed]
+  );
+
   return (
     <>
       <ChartReadout
@@ -96,48 +144,7 @@ export const TwoCurveChart: React.FC<{
       />
       <div className={`w-full ${height}`}>
         <ZoomFrame zoom={zoom} className="w-full h-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={zoom.rows} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} {...chartProps}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2a2c33" vertical={false} />
-              <XAxis
-                dataKey="secs"
-                type="number"
-                scale="log"
-                domain={zoom.xDomain ?? domain}
-                ticks={ticks}
-                tickFormatter={formatDurationLabel}
-                allowDataOverflow
-                stroke="#64748B"
-                fontSize={10}
-                tickLine={false}
-                axisLine={{ stroke: '#2a2c33' }}
-              />
-              <YAxis stroke="#64748B" tick={{ fill: '#7d8291', fontSize: 10 }} width={36} tickLine={false} axisLine={false} />
-              <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
-              <Line
-                type="monotone"
-                dataKey="b"
-                stroke={b.color}
-                strokeWidth={2}
-                strokeDasharray={b.dashed ? '5 4' : undefined}
-                dot={false}
-                activeDot={{ r: 3.5, strokeWidth: 0, fill: b.color }}
-                connectNulls
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="a"
-                stroke={a.color}
-                strokeWidth={2.5}
-                strokeDasharray={a.dashed ? '5 4' : undefined}
-                dot={false}
-                activeDot={{ r: 3.5, strokeWidth: 0, fill: a.color }}
-                connectNulls
-                isAnimationActive={false}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+          {chartElement}
         </ZoomFrame>
       </div>
       <div className="mt-2 flex items-center gap-4 flex-wrap text-[10px] text-slate-400">

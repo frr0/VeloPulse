@@ -235,14 +235,18 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     const maxPower = Math.max(100, summary.maxPowerWatts);
     const width = 600;
     const height = 90;
+    const maxVertices = 300;
+    const step = samples.length > maxVertices ? (samples.length - 1) / (maxVertices - 1) : 1;
+    const count = samples.length > maxVertices ? maxVertices : samples.length;
+    const pts: string[] = [];
 
-    return samples
-      .map((s, idx) => {
-        const x = (idx / (samples.length - 1)) * width;
-        const y = height - (s.power / maxPower) * (height - 8);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
+    for (let i = 0; i < count; i++) {
+      const idx = i === count - 1 ? samples.length - 1 : Math.round(i * step);
+      const x = (idx / (samples.length - 1)) * width;
+      const y = height - (samples[idx].power / maxPower) * (height - 8);
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    return pts.join(' ');
   }, [summary]);
 
   if (!isOpen || !summary) return null;

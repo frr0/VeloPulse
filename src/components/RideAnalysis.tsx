@@ -302,16 +302,18 @@ export const PowerHrSection: React.FC<{ timeSecs: number[]; watts: NumericSeries
   watts,
   heartrate,
 }) => {
-  // 10-second averages: enough points to see the cloud, few enough to draw fast.
+  // 10-second averages on normal rides, scaling up on long rides to cap SVG nodes at ~600.
   const { first, second } = useMemo(() => {
     const pts: { hr: number; w: number; t: number }[] = [];
+    const totalDuration = timeSecs.length > 1 ? timeSecs[timeSecs.length - 1] - timeSecs[0] : 0;
+    const bucketSecs = Math.max(10, Math.ceil(totalDuration / 600));
     let start = 0;
     while (start < timeSecs.length) {
       let end = start;
       let sw = 0;
       let sh = 0;
       let n = 0;
-      while (end < timeSecs.length && timeSecs[end] - timeSecs[start] < 10) {
+      while (end < timeSecs.length && timeSecs[end] - timeSecs[start] < bucketSecs) {
         const w = watts[end];
         const h = heartrate[end];
         if (w !== null && h !== null && Number.isFinite(w) && Number.isFinite(h) && h > 60 && w > 0) {

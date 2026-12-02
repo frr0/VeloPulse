@@ -22,13 +22,24 @@ COPY . .
 RUN npm run build
 
 # ---- Production Static Server ----
-FROM nginx:1.27-alpine AS prod
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS prod
 COPY --from=builder /app/dist /usr/share/nginx/html
 RUN printf 'server {\n\
   listen 8080;\n\
   server_name _;\n\
+  server_tokens off;\n\
   root /usr/share/nginx/html;\n\
   index index.html;\n\
+  add_header X-Frame-Options "DENY" always;\n\
+  add_header X-Content-Type-Options "nosniff" always;\n\
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;\n\
+  add_header Cross-Origin-Opener-Policy "same-origin" always;\n\
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;\n\
+  add_header Content-Security-Policy "frame-ancestors '\''none'\''" always;\n\
+  location /assets/ {\n\
+    expires 1y;\n\
+    try_files $uri =404;\n\
+  }\n\
   location / {\n\
     try_files $uri $uri/ /index.html;\n\
   }\n\

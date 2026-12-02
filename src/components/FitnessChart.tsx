@@ -82,6 +82,83 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
     });
   }
 
+  const chartElement = useMemo(
+    () => (
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={zoom.rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
+          <defs>
+            <linearGradient id="ctlFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={LOAD_COLORS.ctl} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={LOAD_COLORS.ctl} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+
+          {/* Optimal training band for form (-30 to -10) */}
+          {show.tsb && (
+            <ReferenceArea y1={-30} y2={-10} fill={LOAD_COLORS.tsb} fillOpacity={0.05} strokeOpacity={0} />
+          )}
+          <ReferenceLine y={0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+
+          <XAxis
+            dataKey="id"
+            tickFormatter={(v) => formatDateShort(v)}
+            stroke="#64748B"
+            fontSize={10}
+            tickLine={false}
+            axisLine={{ stroke: '#2a2c33' }}
+            minTickGap={24}
+          />
+          <YAxis
+            stroke="#64748B"
+            tick={{ fill: '#7d8291', fontSize: 10 }}
+            width={32}
+            tickLine={false}
+            axisLine={false}
+          />
+
+          <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+
+          {show.ctl && (
+            <Area
+              type="monotone"
+              dataKey="ctl"
+              stroke={LOAD_COLORS.ctl}
+              strokeWidth={2.5}
+              fill="url(#ctlFill)"
+              baseValue={0}
+              dot={false}
+              activeDot={{ r: 3.5, strokeWidth: 0, fill: LOAD_COLORS.ctl }}
+              isAnimationActive={false}
+            />
+          )}
+          {show.atl && (
+            <Line
+              type="monotone"
+              dataKey="atl"
+              stroke={LOAD_COLORS.atl}
+              strokeWidth={1.75}
+              dot={false}
+              activeDot={{ r: 3.5, strokeWidth: 0, fill: LOAD_COLORS.atl }}
+              isAnimationActive={false}
+            />
+          )}
+          {show.tsb && (
+            <Line
+              type="monotone"
+              dataKey="tsb"
+              stroke={LOAD_COLORS.tsb}
+              strokeWidth={1.75}
+              dot={false}
+              activeDot={{ r: 3.5, strokeWidth: 0, fill: LOAD_COLORS.tsb }}
+              isAnimationActive={false}
+            />
+          )}
+        </ComposedChart>
+      </ResponsiveContainer>
+    ),
+    [zoom.rows, chartProps, show.ctl, show.atl, show.tsb]
+  );
+
   return (
     <div className="border-y border-white/10 py-5 sm:py-6">
       <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
@@ -145,77 +222,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
 
       <div className="w-full h-[240px] sm:h-[280px]">
         <ZoomFrame zoom={zoom} className="w-full h-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={zoom.rows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} {...chartProps}>
-            <defs>
-              <linearGradient id="ctlFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={LOAD_COLORS.ctl} stopOpacity={0.22} />
-                <stop offset="100%" stopColor={LOAD_COLORS.ctl} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-
-            {/* Optimal training band for form (-30 to -10) */}
-            {show.tsb && (
-              <ReferenceArea y1={-30} y2={-10} fill={LOAD_COLORS.tsb} fillOpacity={0.05} strokeOpacity={0} />
-            )}
-            <ReferenceLine y={0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
-
-            <XAxis
-              dataKey="id"
-              tickFormatter={(v) => formatDateShort(v)}
-              stroke="#64748B"
-              fontSize={10}
-              tickLine={false}
-              axisLine={{ stroke: '#2a2c33' }}
-              minTickGap={24}
-            />
-            <YAxis
-              stroke="#64748B"
-              tick={{ fill: '#7d8291', fontSize: 10 }}
-              width={32}
-              tickLine={false}
-              axisLine={false}
-            />
-
-            <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
-
-            {show.ctl && (
-              <Area
-                type="monotone"
-                dataKey="ctl"
-                stroke={LOAD_COLORS.ctl}
-                strokeWidth={2.5}
-                fill="url(#ctlFill)"
-                baseValue={0}
-                dot={false}
-                activeDot={{ r: 3.5, strokeWidth: 0, fill: LOAD_COLORS.ctl }}
-                isAnimationActive={false}
-              />
-            )}
-            {show.atl && (
-              <Line
-                type="monotone"
-                dataKey="atl"
-                stroke={LOAD_COLORS.atl}
-                strokeWidth={1.75}
-                dot={false}
-                activeDot={{ r: 3.5, strokeWidth: 0, fill: LOAD_COLORS.atl }}
-                isAnimationActive={false}
-              />
-            )}
-            {show.tsb && (
-              <Line
-                type="monotone"
-                dataKey="tsb"
-                stroke={LOAD_COLORS.tsb}
-                strokeWidth={1.75}
-                dot={false}
-                activeDot={{ r: 3.5, strokeWidth: 0, fill: LOAD_COLORS.tsb }}
-                isAnimationActive={false}
-              />
-            )}
-          </ComposedChart>
-        </ResponsiveContainer>
+          {chartElement}
         </ZoomFrame>
       </div>
 
