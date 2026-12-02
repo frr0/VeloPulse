@@ -39,7 +39,7 @@ import { PowerCurveChart } from '../charts/PowerCurveChart';
 import { RestingHrChart } from '../charts/RestingHrChart';
 import { SleepChart } from '../charts/SleepChart';
 import { Vo2MaxChart } from '../charts/Vo2MaxChart';
-import { isMobile } from '../../utils/platform';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 import { t } from '../../i18n';
 
@@ -140,6 +140,7 @@ interface FitnessViewProps {
 
 export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelectActivity }) => {
   const { wellness, athlete, powerCurve, isPowerCurveLoading } = useApp();
+  const phoneLayout = useIsMobile();
   const focusPart: FitnessPart | null =
     focus === 'records' || focus === 'stretches' ? focus : focus ? 'charts' : null;
   const [view, setView] = useState<FitnessPart>(() => focusPart ?? loadPart());
@@ -367,7 +368,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           )}
           </div>
           <p className={`hidden ${view === 'charts' ? 'lg:block' : ''} text-[11px] text-slate-500 text-right`}>
-            {isMobile()
+            {phoneLayout
               ? t('Double-tap and drag on any chart to zoom a segment')
               : t('Click & drag on any chart to zoom a segment')}
           </p>

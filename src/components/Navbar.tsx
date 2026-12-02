@@ -2,6 +2,7 @@ import {
   Activity,
   Calendar,
   Compass,
+  Download,
   RefreshCw,
   TrendingUp,
   Zap,
@@ -9,7 +10,9 @@ import {
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { BluetoothDevicesState } from '../types';
-import { isAndroid } from '../utils/platform';
+import { useIsMobile } from '../hooks/useIsMobile';
+import { useCanInstallApp } from '../hooks/useInstallPrompt';
+import { installApp } from '../utils/installPrompt';
 
 import { t } from '../i18n';
 import { LanguageToggle } from './LanguageToggle';
@@ -35,7 +38,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const isDemo = credentials?.isDemo;
   const displayName = athlete?.firstname || athlete?.name || t('Athlete');
-  const isAndroidApp = isAndroid();
+  const isAndroidApp = useIsMobile();
+  const canInstall = useCanInstallApp();
 
   return (
     <>
@@ -139,6 +143,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               />
               {isDemo ? t('Demo Mode') : t('Live API')}
             </span>
+
+            {/* Install as an app (Chrome on Android and desktop, only while installable) */}
+            {canInstall && (
+              <button
+                type="button"
+                onClick={() => void installApp()}
+                title={t('Install app')}
+                className="h-9 px-2.5 rounded-xl bg-[#00E5A3]/10 hover:bg-[#00E5A3]/20 border border-[#00E5A3]/25 flex items-center gap-1.5 text-[#00E5A3] text-xs font-bold transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('Install app')}</span>
+              </button>
+            )}
 
             {/* Sync Button */}
             <button

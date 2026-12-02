@@ -5,7 +5,7 @@ import { WorkoutControls } from '../WorkoutControls';
 import { SessionSummaryModal } from '../SessionSummaryModal';
 import { WorkoutModal } from '../WorkoutModal';
 import type { RoadTheme, RoadQuality, RoadWorld } from '../RoadScene3D';
-import { isMobile } from '../../utils/platform';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { Capacitor } from '@capacitor/core';
 
 // Loaded on demand: the phone app has no 3D road, so it never loads three.js.
@@ -123,8 +123,10 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   onSelectActivity,
 }) => {
   const isNative = Capacitor.isNativePlatform();
-  // The phone app keeps only the data cockpit for a quick ride on the trainer.
-  const roadAvailable = !isMobile();
+  // Phone layout (app, or phone held upright in the browser): compact cockpit.
+  const phoneLayout = useIsMobile();
+  // The phone keeps only the data cockpit for a quick ride on the trainer.
+  const roadAvailable = !phoneLayout;
   const { powerCurve, credentials, saveLocalSession } = useApp();
 
   // CP and W' estimated on the power curve the app already downloaded. Without
@@ -1307,12 +1309,12 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         Landscape rectangular cards where base > height, retaining strict aspect ratio
       */}
       <div className={`grid gap-2 sm:gap-2.5 w-full shrink-0 ${
-        isNative ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-4'
+        phoneLayout ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-4'
       }`}>
         {/* Card 1: POWER */}
         <MetricCard
           variant="hud"
-          isSmall={isNative}
+          isSmall={phoneLayout}
           label={t('Power')}
           value={telemetry.power}
           unit="W"
@@ -1342,7 +1344,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         {/* Card 2: CADENCE */}
         <MetricCard
           variant="hud"
-          isSmall={isNative}
+          isSmall={phoneLayout}
           label={t('Cadence')}
           value={telemetry.cadence}
           unit="RPM"
@@ -1374,7 +1376,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         {/* Card 3: HEART RATE */}
         <MetricCard
           variant="hud"
-          isSmall={isNative}
+          isSmall={phoneLayout}
           label={t('Heart Rate')}
           value={telemetry.heartRate || '--'}
           unit="BPM"
@@ -1410,7 +1412,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         {/* Card 4: SPEED / VELOCITY */}
         <MetricCard
           variant="hud"
-          isSmall={isNative}
+          isSmall={phoneLayout}
           label={t('Speed')}
           value={displaySpeed.toFixed(1)}
           unit={speedUnit}
@@ -1512,7 +1514,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           ftp={settings.ftp}
           onSelectInterval={NOOP_SELECT_INTERVAL}
           onOpenWorkoutModal={() => setIsWorkoutModalOpen(true)}
-          isCompact={isNative}
+          isCompact={phoneLayout}
         />
       </div>
 
@@ -1534,7 +1536,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         workoutTitle={currentWorkout?.title}
         onOpenWorkout={() => setIsWorkoutModalOpen(true)}
         onOpenBluetooth={() => setIsBluetoothModalOpen(true)}
-        isCompact={isNative}
+        isCompact={phoneLayout}
       />
         </>
       )}

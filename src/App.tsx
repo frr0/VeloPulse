@@ -17,7 +17,7 @@ import { findLibraryWorkout, workoutToZwo } from './services/workout/library';
 import { getDefaultHrZones } from './utils/zones';
 import { loadSettingsFor, readStoredSettings, saveSettings } from './utils/userSettings';
 import { sportSettingsToHrZones } from './services/intervals/api';
-import { isAndroid } from './utils/platform';
+import { useIsMobile } from './hooks/useIsMobile';
 
 import { t, useLang } from './i18n';
 
@@ -63,6 +63,7 @@ const ViewLoading = () => (
 function MainApp() {
   // Re-render the whole tree when the language changes.
   useLang();
+  const phoneLayout = useIsMobile();
   const { authUser, credentials, athlete, isLoading, useImperial } = useApp();
   const hasSession = Boolean(authUser || credentials);
 
@@ -253,13 +254,13 @@ function MainApp() {
 
       <main
         className={`flex-1 w-full mx-auto flex flex-col ${
-          currentTab === 'ride' && !selectedActivity && isRoadViewActive && !isAndroid()
+          currentTab === 'ride' && !selectedActivity && isRoadViewActive && !phoneLayout
             ? 'min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4rem)] lg:overflow-hidden p-0'
             : currentTab === 'ride' && !selectedActivity
-            ? isAndroid()
+            ? phoneLayout
               ? 'max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] sm:py-8'
               : 'max-w-7xl px-4 sm:px-6 lg:px-8 min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4rem)] py-4 sm:py-6 lg:overflow-hidden justify-between'
-            : isAndroid()
+            : phoneLayout
             ? 'max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] sm:py-8'
             : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'
         }`}

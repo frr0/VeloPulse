@@ -14,7 +14,7 @@ import {
 } from 'recharts';
 import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
-import { isAndroid } from '../../utils/platform';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 import { t, getLang } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
@@ -108,7 +108,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
   const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
 
 
-  const isAndroidApp = isAndroid();
+  const isAndroidApp = useIsMobile();
 
   return (
     <div className={`${isAndroidApp ? 'py-4' : 'py-6'} border-y border-white/10`}>

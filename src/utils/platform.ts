@@ -1,19 +1,33 @@
 import { Capacitor } from '@capacitor/core';
 
 /**
- * Checks whether the app is currently running inside a mobile shell (Android or iOS).
- * Can also be triggered via URL query param (?platform=android | ?platform=ios | ?platform=mobile) for testing.
+ * Screens that get the phone layout in the browser: a phone held upright, or a
+ * browser window just as narrow. Landscape keeps the web layout.
+ */
+export const PHONE_PORTRAIT_QUERY = '(max-width: 767px) and (orientation: portrait)';
+
+const phoneQuery: MediaQueryList | null =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(PHONE_PORTRAIT_QUERY)
+    : null;
+
+/** `?platform=android | ios | mobile` forces the phone layout, for testing. */
+const forcedByUrl = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const p = new URLSearchParams(window.location.search).get('platform');
+  return p === 'android' || p === 'ios' || p === 'mobile';
+};
+
+/**
+ * Whether the phone layout applies: inside the Android/iOS app, on a phone-sized
+ * portrait screen in the browser, or when forced by the URL. Layout only: native
+ * features (Bluetooth plugin, API base) check `Capacitor.isNativePlatform()`.
  */
 export const isMobile = (): boolean => {
-  if (typeof window !== 'undefined') {
-    const urlParams = new URLSearchParams(window.location.search);
-    const p = urlParams.get('platform');
-    if (p === 'android' || p === 'ios' || p === 'mobile') {
-      return true;
-    }
-  }
+  if (forcedByUrl()) return true;
   const platform = Capacitor.getPlatform();
-  return platform === 'android' || platform === 'ios';
+  if (platform === 'android' || platform === 'ios') return true;
+  return phoneQuery?.matches ?? false;
 };
 
 /**
@@ -21,6 +35,12 @@ export const isMobile = (): boolean => {
  * provide the exact same layout, bottom bar, and mobile optimizations.
  */
 export const isAndroid = (): boolean => isMobile();
+
+/** Calls `onChange` when the phone layout may have turned on or off (rotation, resize). */
+export const subscribeMobileLayout = (onChange: () => void): (() => void) => {
+  phoneQuery?.addEventListener('change', onChange);
+  return () => phoneQuery?.removeEventListener('change', onChange);
+};
 
 /**
  * Strava OAuth runs through the Worker backend (`/api/strava/*`): same-origin

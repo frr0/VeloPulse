@@ -1,5 +1,5 @@
 import React from 'react';
-import { isAndroid } from '../utils/platform';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { StatRow } from './StatRow';
 
 export interface StatItem {
@@ -30,7 +30,7 @@ export const StatStrip: React.FC<{
   /** Rows with long notes (an activity name): one column on the phone, at most three on the web. */
   wide?: boolean;
 }> = ({ items, className = '', wide = false }) => {
-  const phone = isAndroid();
+  const phone = useIsMobile();
   const cols =
     items.length >= 4 && !wide ? 'lg:grid-cols-4' : items.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
   return (

@@ -35,7 +35,7 @@ import { StatRow } from '../StatRow';
 import { RecoveryRing } from '../RecoveryRing';
 import { WeeklyLoadBar } from '../WeeklyLoadBar';
 import { AnalyticsTab } from './FitnessView';
-import { isAndroid } from '../../utils/platform';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { powerAtSecs } from '../../services/intervals/api';
 
 import { LOAD_COLORS } from '../../utils/loadColors';
@@ -202,7 +202,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return items;
   }, [wellness, todayStr, getLang()]);
 
-  const isAndroidApp = isAndroid();
+  const isAndroidApp = useIsMobile();
 
   // Fitness, fatigue and form for the phone column.
   const fitnessTriplet = [
