@@ -13,11 +13,26 @@ export class CyclingPhysicsEngine {
   private velocityMps = 0;
   private totalDistanceMeters = 0;
   private lastUpdateTime = Date.now();
+  // Grade of the virtual road (free ride); null means the grade in the settings.
+  private roadGradePercent: number | null = null;
 
   constructor(private settings: UserSettings) {}
 
   public updateSettings(settings: UserSettings) {
     this.settings = settings;
+  }
+
+  /** Rides on the grade of the virtual road; null goes back to the grade in the settings. */
+  public setRoadGrade(gradePercent: number | null) {
+    this.roadGradePercent = gradePercent;
+  }
+
+  public getDistanceMeters(): number {
+    return this.totalDistanceMeters;
+  }
+
+  private gradePercent(): number {
+    return this.roadGradePercent ?? this.settings.gradientPercent;
   }
 
   public reset(distanceMeters = 0) {
@@ -37,8 +52,8 @@ export class CyclingPhysicsEngine {
       bikeWeightKg,
       cda,
       crr,
-      gradientPercent,
     } = this.settings;
+    const gradientPercent = this.gradePercent();
 
     const totalMass = riderWeightKg + bikeWeightKg;
     const g = 9.80665;
@@ -88,8 +103,8 @@ export class CyclingPhysicsEngine {
       bikeWeightKg,
       cda,
       crr,
-      gradientPercent,
     } = this.settings;
+    const gradientPercent = this.gradePercent();
 
     const totalMass = Math.max(30, riderWeightKg + bikeWeightKg);
     const g = 9.80665;

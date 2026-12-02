@@ -232,7 +232,27 @@ export class TrainerBluetoothService {
     buffer[0] = 0x05;
     buffer[1] = clampedWatts & 0xff;
     buffer[2] = (clampedWatts >> 8) & 0xff;
+    return this.writeControlPoint(buffer, 'target power');
+  }
 
+  /**
+   * Simulation mode (OpCode 0x11, Set Indoor Bike Simulation Parameters): the
+   * trainer sets its resistance from the road grade, like riding outdoors.
+   * Wind speed 0.001 m/s, grade 0.01 %, Crr 0.0001, Cw 0.01 kg/m.
+   */
+  public async setSimulationGrade(gradePercent: number, crr: number, cw: number): Promise<boolean> {
+    const grade = Math.round(Math.max(-40, Math.min(40, gradePercent)) * 100);
+    const buffer = new Uint8Array(7);
+    const view = new DataView(buffer.buffer);
+    view.setInt16(1, 0, true);
+    buffer[0] = 0x11;
+    view.setInt16(3, grade, true);
+    buffer[5] = Math.max(0, Math.min(255, Math.round(crr * 10000)));
+    buffer[6] = Math.max(0, Math.min(255, Math.round(cw * 100)));
+    return this.writeControlPoint(buffer, 'simulation grade');
+  }
+
+  private async writeControlPoint(buffer: Uint8Array, what: string): Promise<boolean> {
     if (this.isNative) {
       if (!this.nativeDeviceId || !this.nativeServiceUuid) return false;
       try {
@@ -240,7 +260,7 @@ export class TrainerBluetoothService {
         await BleClient.write(this.nativeDeviceId, this.nativeServiceUuid, controlCharUuid, new DataView(buffer.buffer));
         return true;
       } catch (err) {
-        console.error('Failed to set native target power:', err);
+        console.error(`Failed to set native ${what}:`, err);
         return false;
       }
     }
@@ -255,7 +275,7 @@ export class TrainerBluetoothService {
         await (this.controlPointChar as any).writeValueWithoutResponse(buffer);
         return true;
       } catch (err) {
-        console.error('Failed to set target power on trainer:', err);
+        console.error(`Failed to set ${what} on trainer:`, err);
         return false;
       }
     }

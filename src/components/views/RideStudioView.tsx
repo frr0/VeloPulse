@@ -15,6 +15,10 @@ const RoadScene3D = lazy(() => import('../RoadScene3D').then((m) => ({ default: 
 
 const NOOP_SELECT_INTERVAL = (_idx: number) => {};
 
+// Wind resistance coefficient sent to the trainer in simulation mode (kg/m), the
+// usual value of a rider on the hoods.
+const SIM_WIND_COEFFICIENT = 0.51;
+
 import {
   Activity as CyclingActivity,
   BluetoothDevicesState,
@@ -29,6 +33,9 @@ import {
 
 import { BluetoothManager, TelemetryEvent } from '../../services/bluetooth/bluetoothManager';
 import { CyclingPhysicsEngine } from '../../services/physics/speedCalculator';
+import { buildWorldTerrain } from '../../services/fit/virtualRoutes';
+import { VIRTUAL_WORLDS } from '../../services/fit/worldShapes';
+import { FreeRideControl, FreeRideMode, formatGrade, gradeColor } from '../FreeRideControl';
 import { WorkoutEngine, WorkoutEngineState } from '../../services/workout/workoutEngine';
 import { getPowerZoneInfo, getPowerZoneNumber, getHeartRateZoneInfo } from '../../utils/zones';
 import { SAMPLE_WORKOUTS, parseZwoWorkout } from '../../services/workout/zwoParser';
@@ -174,8 +181,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   });
   const [roadWorld, setRoadWorld] = useState<RoadWorld>(() => {
     const saved = localStorage.getItem('velopulse_road_world');
-    if (saved === 'valley' || saved === 'newyork' || saved === 'roma' || saved === 'paris') {
-      return saved;
+    if (VIRTUAL_WORLDS.includes(saved as RoadWorld)) {
+      return saved as RoadWorld;
     }
     return 'valley';
   });
@@ -235,6 +242,40 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
   // Workout & Engine state
   const [currentWorkout, setCurrentWorkout] = useState<ParsedWorkout | null>(null);
+  const currentWorkoutRef = useRef<ParsedWorkout | null>(null);
+  currentWorkoutRef.current = currentWorkout;
+
+  // Free ride: the trainer follows the grade of the world's road ('sim'), or
+  // holds the watts the rider sets ('erg').
+  const [freeRideMode, setFreeRideMode] = useState<FreeRideMode>(() =>
+    localStorage.getItem('velopulse_free_ride_mode') === 'erg' ? 'erg' : 'sim'
+  );
+  const isFreeRide = !currentWorkout;
+  const roadSimActive = isFreeRide && freeRideMode === 'sim';
+  const roadSimActiveRef = useRef(roadSimActive);
+  roadSimActiveRef.current = roadSimActive;
+  const terrain = useMemo(() => buildWorldTerrain(roadWorld), [roadWorld]);
+  const terrainRef = useRef(terrain);
+  terrainRef.current = terrain;
+  const [roadGrade, setRoadGrade] = useState(() => terrain.gradeAt(0));
+  // Grade the trainer last accepted; null sends it again on the next second.
+  const lastSentGradeRef = useRef<number | null>(null);
+  // Watts the rider set in free ride ERG; null until the first change.
+  const manualTargetRef = useRef<number | null>(null);
+
+  // Target of the second: the workout's, or in free ride the rider's watts.
+  function freeRideTarget(): number {
+    if (!currentWorkoutRef.current && manualTargetRef.current !== null) return manualTargetRef.current;
+    return workoutEngineRef.current.calculateInstantaneousTargetWatts();
+  }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('velopulse_free_ride_mode', freeRideMode);
+    } catch {
+      // ignore storage errors
+    }
+  }, [freeRideMode]);
   const [engineState, setEngineState] = useState<WorkoutEngineState>(
     workoutEngineRef.current.getState()
   );
@@ -297,7 +338,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         setEngineState(newEngineState);
       },
       (targetWatts) => {
-        bm.setTargetPower(targetWatts);
+        // In free ride the rider, not the engine, chooses what the trainer does.
+        if (currentWorkoutRef.current) bm.setTargetPower(targetWatts);
       },
       () => {
         handleFinishSession();
@@ -367,6 +409,26 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
   useEffect(() => {
     const timer = setInterval(() => {
+      // Grade of the road under the wheel: in free ride it sets the trainer's
+      // resistance and the virtual speed.
+      const physicsEngine = physicsEngineRef.current;
+      if (roadSimActiveRef.current) {
+        const grade = terrainRef.current.gradeAt(physicsEngine.getDistanceMeters());
+        physicsEngine.setRoadGrade(grade);
+        setRoadGrade(grade);
+        const lastSent = lastSentGradeRef.current;
+        if (lastSent === null || Math.abs(grade - lastSent) >= 0.1) {
+          lastSentGradeRef.current = grade;
+          bluetoothManager
+            .setSimulationGrade(grade, settings.crr, SIM_WIND_COEFFICIENT)
+            .then((ok) => {
+              if (!ok && lastSentGradeRef.current === grade) lastSentGradeRef.current = null;
+            });
+        }
+      } else {
+        physicsEngine.setRoadGrade(null);
+      }
+
       const power = rawPowerRef.current;
       const cadence = rawCadenceRef.current;
       const heartRate = rawHeartRateRef.current;
@@ -418,7 +480,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         sessionSecondsRef.current += 1;
         const currentElapsedSeconds = sessionSecondsRef.current;
 
-        const curTarget = workoutEngineRef.current.calculateInstantaneousTargetWatts();
+        const curTarget = freeRideTarget();
         const pZone = getPowerZoneNumber(power, settings.ftp);
         const hrZone = getHeartRateZoneInfo(heartRate, settings.maxHeartRate, settings.hrZones).zone;
 
@@ -466,7 +528,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           return;
         }
 
-        const curTarget = workoutEngineRef.current.calculateInstantaneousTargetWatts();
+        const curTarget = freeRideTarget();
         const pZone = getPowerZoneNumber(power, settings.ftp);
         const hrZone = getHeartRateZoneInfo(heartRate, settings.maxHeartRate, settings.hrZones).zone;
 
@@ -485,6 +547,15 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
     return () => clearInterval(timer);
   }, [sessionStatus, settings]);
+
+  // When the free ride mode, the world or the trainer changes, the trainer gets
+  // its instruction again: the grade on the next second, or the ERG watts now.
+  useEffect(() => {
+    lastSentGradeRef.current = null;
+    if (isFreeRide && freeRideMode === 'erg') {
+      bluetoothManager.setTargetPower(freeRideTarget());
+    }
+  }, [isFreeRide, freeRideMode, roadWorld, devicesState.trainer.connected]);
 
   // --- WORKOUT CONTROLS ---
   const handleStartSession = () => {
@@ -676,8 +747,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   };
 
   const handleAdjustManualWatts = (delta: number) => {
-    const curTarget = telemetry.targetPower;
-    const newTarget = Math.max(50, Math.min(800, curTarget + delta));
+    const newTarget = Math.max(50, Math.min(800, freeRideTarget() + delta));
+    manualTargetRef.current = newTarget;
     bluetoothManager.setTargetPower(newTarget);
     setTelemetry((prev) => ({ ...prev, targetPower: newTarget }));
   };
@@ -742,8 +813,9 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
   const ROAD_WORLDS: { id: RoadWorld; label: string }[] = [
     { id: 'valley', label: t('Valley') },
-    { id: 'newyork', label: t('New York') },
-    { id: 'roma', label: t('Rome') },
+    { id: 'alps', label: t('Alpine Pass') },
+    { id: 'coast', label: t('Coast') },
+    { id: 'city', label: t('New York') },
     { id: 'paris', label: t('Paris') },
   ];
 
@@ -791,6 +863,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 theme={roadTheme}
                 quality={roadQuality}
                 world={roadWorld}
+                routeProgress={(telemetry.distanceMeters % terrain.loopMeters) / terrain.loopMeters}
               />
             </Suspense>
           </div>
@@ -836,6 +909,15 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 <div className="flex items-center gap-2 text-sm font-black text-white" style={hudTextShadow}>
                   <Mountain className="w-4 h-4 text-[#00E5A3]" />
                   <span>{t('Free Ride')}</span>
+                  {roadSimActive && (
+                    <span
+                      className="pl-2 border-l border-white/25 text-2xl sm:text-3xl font-black font-mono leading-none"
+                      style={{ color: gradeColor(roadGrade) }}
+                      title={t('Grade of the road')}
+                    >
+                      {formatGrade(roadGrade)}
+                    </span>
+                  )}
                 </div>
               ) : null}
 
@@ -855,21 +937,20 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
             <div className="pointer-events-auto flex items-center gap-1 rounded-xl bg-black/55 backdrop-blur-md border border-white/15 p-1 shadow-lg">
               {!hudHidden && (
                 <>
-                  {/* World selector: Valley / New York / Roma */}
-                  <div className="flex items-center gap-0.5 pr-1 border-r border-white/15">
-                    {ROAD_WORLDS.map((w) => (
-                      <button
-                        key={w.id}
-                        onClick={() => setRoadWorld(w.id)}
-                        className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                          roadWorld === w.id
-                            ? 'bg-[#00E5A3] text-slate-950'
-                            : 'text-slate-200 hover:text-white hover:bg-white/10'
-                        }`}
-                      >
-                        {t(w.label)}
-                      </button>
-                    ))}
+                  {/* World selector: a compact menu */}
+                  <div className="flex items-center pr-1 border-r border-white/15">
+                    <select
+                      value={roadWorld}
+                      onChange={(e) => setRoadWorld(e.target.value as RoadWorld)}
+                      aria-label={t('World')}
+                      className="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#00E5A3] text-slate-950 cursor-pointer focus:outline-none"
+                    >
+                      {ROAD_WORLDS.map((w) => (
+                        <option key={w.id} value={w.id} className="bg-slate-900 text-white">
+                          {w.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   {/* Theme selector */}
@@ -1212,22 +1293,15 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                       </div>
                     </>
                   ) : (
-                    /* Manual Target Watts in Free Ride */
-                    <div className="flex items-center gap-2 rounded-xl bg-black/55 backdrop-blur-sm border border-white/15 px-3 py-2 font-mono text-sm">
-                      <button
-                        onClick={() => handleAdjustManualWatts(-10)}
-                        className="px-1.5 font-extrabold text-white/85 hover:text-amber-300"
-                      >
-                        -10W
-                      </button>
-                      <span className="font-black text-amber-300">{telemetry.targetPower}W</span>
-                      <button
-                        onClick={() => handleAdjustManualWatts(10)}
-                        className="px-1.5 font-extrabold text-white/85 hover:text-amber-300"
-                      >
-                        +10W
-                      </button>
-                    </div>
+                    /* Free Ride: road grade or manual watts */
+                    <FreeRideControl
+                      variant="hud"
+                      mode={freeRideMode}
+                      gradePercent={roadGrade}
+                      targetPower={telemetry.targetPower}
+                      onModeChange={setFreeRideMode}
+                      onAdjustWatts={handleAdjustManualWatts}
+                    />
                   )}
                 </div>
 
@@ -1420,7 +1494,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           accentColor="#4ade80"
           subValue={
             <span className="font-mono text-xs sm:text-sm text-slate-400 truncate">
-              {telemetry.speedMps.toFixed(1)} m/s • {settings.gradientPercent}%
+              {telemetry.speedMps.toFixed(1)} m/s • {roadSimActive ? formatGrade(roadGrade) : `${settings.gradientPercent}%`}
             </span>
           }
           gaugePercent={Math.min(100, (telemetry.speedKmh / 60) * 100)}
@@ -1533,6 +1607,9 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         onSkipInterval={handleSkipInterval}
         onAdjustErgBias={handleAdjustErgBias}
         onAdjustManualWatts={handleAdjustManualWatts}
+        freeRideMode={freeRideMode}
+        roadGrade={roadGrade}
+        onFreeRideModeChange={setFreeRideMode}
         workoutTitle={currentWorkout?.title}
         onOpenWorkout={() => setIsWorkoutModalOpen(true)}
         onOpenBluetooth={() => setIsBluetoothModalOpen(true)}

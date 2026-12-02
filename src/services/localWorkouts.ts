@@ -137,9 +137,10 @@ export async function loadCachedActivityStreams(activityId: string): Promise<Act
 }
 
 const WORLD_LABELS: Record<VirtualWorldId, string> = {
-  valley: 'Dolomites Valley',
-  newyork: 'New York',
-  roma: 'Rome',
+  valley: 'Valley',
+  alps: 'Alpine Pass',
+  coast: 'Coast',
+  city: 'New York',
   paris: 'Paris',
 };
 

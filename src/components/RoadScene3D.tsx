@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { worldShape, type VirtualWorldId } from '../services/fit/worldShapes';
 
 export type RoadTheme = 'day' | 'golden' | 'mist' | 'night';
 export type RoadQuality = 'eco' | 'normal';
-export type RoadWorld = 'valley' | 'newyork' | 'roma' | 'paris';
+export type RoadWorld = VirtualWorldId;
 
 interface RoadScene3DProps {
   /** Current speed in km/h (strictly drives forward movement; 0 = completely stopped) */
@@ -14,6 +15,11 @@ interface RoadScene3DProps {
   quality: RoadQuality;
   /** Scenic world/city */
   world: RoadWorld;
+  /**
+   * Where the rider is on the loop, 0-1, from the distance ridden. The scene
+   * follows it so the climb on screen is the one the trainer feels.
+   */
+  routeProgress?: number;
 }
 
 interface ThemePalette {
@@ -113,23 +119,7 @@ function createRoadTexture(world: RoadWorld, maxAnisotropy: number): THREE.Canva
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
 
-  if (world === 'roma') {
-    ctx.fillStyle = '#47433e';
-    ctx.fillRect(0, 0, 128, 256);
-    for (let y = 0; y < 256; y += 8) {
-      const offset = (y / 8) % 2 === 0 ? 0 : 6;
-      for (let x = -6; x < 128; x += 12) {
-        const v = 64 + ((x * 11 + y * 5) % 18);
-        ctx.fillStyle = `rgb(${v + 4},${v},${v - 5})`;
-        ctx.fillRect(x + offset, y, 10, 6);
-      }
-    }
-    ctx.fillStyle = '#d6cfc2';
-    ctx.fillRect(0, 0, 7, 256);
-    ctx.fillRect(121, 0, 7, 256);
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.8)';
-    ctx.fillRect(62, 32, 4, 96);
-  } else if (world === 'newyork') {
+  if (world === 'city') {
     ctx.fillStyle = '#292d34';
     ctx.fillRect(0, 0, 128, 256);
     for (let y = 0; y < 256; y += 4) {
@@ -179,7 +169,7 @@ function createRoadTexture(world: RoadWorld, maxAnisotropy: number): THREE.Canva
  * Tiny 64x128 procedural building facade + optional night emissive glow map.
  */
 function createBuildingTextures(
-  world: 'newyork' | 'roma' | 'paris',
+  style: 'towers' | 'blocks',
   isNight: boolean
 ): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture | null } {
   const canvas = document.createElement('canvas');
@@ -198,7 +188,7 @@ function createBuildingTextures(
     glowCtx.fillRect(0, 0, 64, 128);
   }
 
-  if (world === 'newyork') {
+  if (style === 'towers') {
     ctx.fillStyle = isNight ? '#111827' : '#475569';
     ctx.fillRect(0, 0, 64, 128);
     for (let y = 6; y < 124; y += 10) {
@@ -218,8 +208,8 @@ function createBuildingTextures(
         ctx.fillRect(x, y, 6, 6);
       }
     }
-  } else if (world === 'paris') {
-    // Cream Haussmann limestone with tall wrought-iron balcony windows
+  } else {
+    // Cream limestone with tall windows and wrought-iron balconies.
     ctx.fillStyle = isNight ? '#2b2a2f' : '#e8e0d2';
     ctx.fillRect(0, 0, 64, 128);
     ctx.fillStyle = isNight ? '#1f1e24' : '#d2c7b4';
@@ -240,35 +230,8 @@ function createBuildingTextures(
           ctx.fillStyle = '#334155';
         }
         ctx.fillRect(x, y, 8, 15);
-        // Dark wrought-iron balcony rail
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(x - 1, y + 12, 10, 2);
-      }
-    }
-  } else {
-    // Roma warm ochre/terracotta facade with shuttered windows
-    ctx.fillStyle = isNight ? '#3a261c' : '#d69e6c';
-    ctx.fillRect(0, 0, 64, 128);
-    ctx.fillStyle = isNight ? '#281a13' : '#e7d5bc';
-    ctx.fillRect(0, 0, 64, 4);
-    ctx.fillRect(0, 62, 64, 3);
-    for (let y = 12; y < 120; y += 22) {
-      for (let x = 8; x < 56; x += 16) {
-        const lit = (x * 5 + y * 13) % 3 !== 0;
-        if (isNight) {
-          const glowCol = lit ? '#ffd670' : '#1a120e';
-          ctx.fillStyle = glowCol;
-          if (lit && glowCtx) {
-            glowCtx.fillStyle = glowCol;
-            glowCtx.fillRect(x, y, 8, 12);
-          }
-        } else {
-          ctx.fillStyle = '#3b2f2f';
-        }
-        ctx.fillRect(x, y, 8, 12);
-        ctx.fillStyle = isNight ? '#143322' : '#2f5e3e';
-        ctx.fillRect(x - 2, y, 2, 12);
-        ctx.fillRect(x + 8, y, 2, 12);
       }
     }
   }
@@ -294,38 +257,27 @@ function createBuildingTextures(
 }
 
 /**
- * Creates a smooth closed-loop road tailored to the world.
+ * The road of the world as a smooth closed curve, from the shape that also
+ * gives the grade sent to the trainer (worldShapes.ts).
  */
 function createLoopCurve(world: RoadWorld): THREE.CatmullRomCurve3 {
+  const { points } = worldShape(world);
+  const step = 6;
   const controlPoints: THREE.Vector3[] = [];
-  const count = 24;
-  const baseRadius = world === 'newyork' ? 400 : 360;
-
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2;
-    let radialWave = 0;
-    let y = 0;
-
-    if (world === 'newyork' || world === 'paris') {
-      radialWave = Math.sin(a * 4) * 32 + Math.cos(a * 2) * 28;
-      y = Math.sin(a * 2) * 2.0;
-    } else if (world === 'roma') {
-      radialWave = Math.sin(a * 3) * 48 + Math.cos(a * 5) * 24;
-      y = Math.sin(a * 3) * 5.5 + Math.cos(a * 2) * 3.0;
-    } else {
-      radialWave =
-        Math.sin(a * 3) * 65 +
-        Math.cos(a * 5) * 32 +
-        Math.sin(a * 2 + 1.1) * 40;
-      y = Math.sin(a * 3) * 9 + Math.cos(a * 2) * 5;
-    }
-
-    const r = baseRadius + radialWave;
-    controlPoints.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+  for (let i = 0; i < points.length; i += step) {
+    controlPoints.push(new THREE.Vector3(points[i].x, points[i].y, points[i].z));
   }
-
-  return new THREE.CatmullRomCurve3(controlPoints, true, 'catmullrom', 0.5);
+  const curve = new THREE.CatmullRomCurve3(controlPoints, true, 'centripetal');
+  curve.arcLengthDivisions = controlPoints.length * 8;
+  return curve;
 }
+
+/** How high the ground beside the road rises, 92 m out (valley sides). */
+const SLOPE_RISE: Record<RoadWorld, number> = { valley: 18, alps: 70, coast: 0, city: 0, paris: 0 };
+
+/** Height of the ground beside the road, without the small bumps; for trees and houses. */
+const slopeLift = (world: RoadWorld, offset: number, roadHalfWidth: number) =>
+  ((Math.max(0, Math.abs(offset) - roadHalfWidth) / 92) ** 2) * SLOPE_RISE[world];
 
 /**
  * Builds road ribbon + flanking ground/sidewalk terrain in 2 BufferGeometries.
@@ -352,8 +304,9 @@ function buildRoadAndTerrain(
     -terrainHalfWidth,
     -42,
     -18,
-    -roadHalfWidth - 0.8,
-    roadHalfWidth + 0.8,
+    // Tucked just under the road edge, so no gap shows between road and ground.
+    -roadHalfWidth + 0.1,
+    roadHalfWidth - 0.1,
     18,
     42,
     terrainHalfWidth,
@@ -394,16 +347,16 @@ function buildRoadAndTerrain(
       const absOff = Math.abs(offset);
       let heightDelta = -0.05;
 
-      if (world === 'valley' && absOff > roadHalfWidth + 2) {
+      if ((world === 'valley' || world === 'alps') && absOff > roadHalfWidth + 2) {
         const hillFactor = (absOff - roadHalfWidth) / terrainHalfWidth;
         const undulation =
           Math.sin(angle * 7 + c * 1.3) * 4.5 +
           Math.cos(angle * 11 - c * 0.9) * 2.5;
-        heightDelta = hillFactor * hillFactor * 18 + undulation * hillFactor - 0.3;
-      } else if (world === 'roma' && absOff > 20) {
-        const hillFactor = (absOff - 20) / terrainHalfWidth;
-        heightDelta = hillFactor * hillFactor * 10 + Math.sin(angle * 6 + c) * 2 * hillFactor;
-      } else if (world === 'newyork') {
+        heightDelta = hillFactor * hillFactor * SLOPE_RISE[world] + undulation * hillFactor - 0.3;
+      } else if (world === 'coast' && absOff > 18) {
+        // The ground slopes down to the beach and into the sea.
+        heightDelta = -((absOff - 18) / (terrainHalfWidth - 18)) * 3.2;
+      } else if (world === 'city' || world === 'paris') {
         heightDelta = absOff <= 18 ? 0.12 : 0.0;
       }
 
@@ -414,7 +367,14 @@ function buildRoadAndTerrain(
       );
 
       const shade = 0.88 + 0.12 * Math.sin(angle * 11 + c * 1.7);
-      terrainColors.push(shade, shade, shade);
+      if (world === 'alps') {
+        // Alpine grass by the road, scree and rock up the slopes, snow on top.
+        const [r, g, b] =
+          heightDelta > 48 ? [0.93, 0.95, 0.98] : heightDelta > 16 ? [0.52, 0.5, 0.47] : [0.4, 0.52, 0.3];
+        terrainColors.push(r * shade, g * shade, b * shade);
+      } else {
+        terrainColors.push(shade, shade, shade);
+      }
     }
 
     if (i < segments) {
@@ -426,7 +386,7 @@ function buildRoadAndTerrain(
         const b = rowA + c + 1;
         const d = rowB + c;
         const e = rowB + c + 1;
-        terrainIndices.push(a, d, b, b, d, e);
+        terrainIndices.push(a, b, d, b, e, d);
       }
     }
   }
@@ -755,408 +715,55 @@ function createCyclistRig(
 }
 
 /**
- * Adds iconic low-poly Rome landmarks along the route:
- * - Colosseo (multi-tier travertine amphitheatre)
- * - Cupola di San Pietro (St. Peter's dome on skyline)
- * - Arco di Costantino (triple-arch triumphal monument)
+ * A simple Eiffel tower, 330 m tall, standing at (x, y, z). It is drawn without
+ * fog so it shows down the street from far away.
  */
-function addRomeLandmarks(
+function addEiffelTower(
   scene: THREE.Scene,
-  curve: THREE.CatmullRomCurve3,
-  roadHalfWidth: number,
+  x: number,
+  y: number,
+  z: number,
   isNight: boolean,
   track: <T extends { dispose: () => void }>(item: T) => T
 ) {
-  const up = new THREE.Vector3(0, 1, 0);
-  const pos = new THREE.Vector3();
-  const tan = new THREE.Vector3();
-  const right = new THREE.Vector3();
-
-  const travertineMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x8b7e6a : 0xe4d5bc,
-      flatShading: true,
-    })
-  );
-  const darkArchMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x1c1917 : 0x443b32,
-      flatShading: true,
-    })
-  );
-  const domeMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x475569 : 0x94a3b8,
-      flatShading: true,
-    })
-  );
-
-  // 1. COLOSSEO (right beside the road at u = 0.08 so you see it early!)
-  curve.getPointAt(0.08, pos);
-  curve.getTangentAt(0.08, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const colosseum = new THREE.Group();
-  colosseum.position.set(
-    pos.x + right.x * (roadHalfWidth + 34),
-    pos.y,
-    pos.z + right.z * (roadHalfWidth + 34)
-  );
-  // 3 stacked travertine rings + dark arch bands
-  for (let tier = 0; tier < 3; tier++) {
-    const outerGeo = track(new THREE.CylinderGeometry(23 - tier * 0.4, 23.4 - tier * 0.4, 5.2, 20, 1, true));
-    const outer = new THREE.Mesh(outerGeo, travertineMat);
-    outer.position.y = 2.6 + tier * 5.6;
-    outer.scale.set(1.22, 1, 1);
-    colosseum.add(outer);
-
-    const bandGeo = track(new THREE.CylinderGeometry(22.4 - tier * 0.4, 22.4 - tier * 0.4, 2.6, 20));
-    const band = new THREE.Mesh(bandGeo, darkArchMat);
-    band.position.y = 2.4 + tier * 5.6;
-    band.scale.set(1.22, 1, 1);
-    colosseum.add(band);
-  }
-  // Iconic higher outer wall section (partial arc)
-  const atticGeo = track(
-    new THREE.CylinderGeometry(22.3, 22.3, 5.5, 16, 1, true, 0, Math.PI * 1.15)
-  );
-  const attic = new THREE.Mesh(atticGeo, travertineMat);
-  attic.position.y = 19.2;
-  attic.scale.set(1.22, 1, 1);
-  colosseum.add(attic);
-  scene.add(colosseum);
-
-  // 2. ARCO DI COSTANTINO (triumphal arch right beside the road at u = 0.28)
-  curve.getPointAt(0.28, pos);
-  curve.getTangentAt(0.28, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-  const yawArch = Math.atan2(tan.x, tan.z);
-
-  const archGroup = new THREE.Group();
-  archGroup.position.set(
-    pos.x - right.x * (roadHalfWidth + 14),
-    pos.y,
-    pos.z - right.z * (roadHalfWidth + 14)
-  );
-  archGroup.rotation.y = yawArch + Math.PI / 2;
-
-  const pillarGeo = track(new THREE.BoxGeometry(2.6, 11, 4.2));
-  [-6.5, -2.2, 2.2, 6.5].forEach((px) => {
-    const p = new THREE.Mesh(pillarGeo, travertineMat);
-    p.position.set(px, 5.5, 0);
-    archGroup.add(p);
-  });
-  const archTopGeo = track(new THREE.BoxGeometry(16.2, 4.2, 4.6));
-  const archTop = new THREE.Mesh(archTopGeo, travertineMat);
-  archTop.position.set(0, 12.8, 0);
-  archGroup.add(archTop);
-  scene.add(archGroup);
-
-  // 3. CUPOLA DI SAN PIETRO (rising proudly on the skyline at u = 0.62)
-  curve.getPointAt(0.62, pos);
-  curve.getTangentAt(0.62, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const basilica = new THREE.Group();
-  basilica.position.set(
-    pos.x + right.x * (roadHalfWidth + 46),
-    pos.y,
-    pos.z + right.z * (roadHalfWidth + 46)
-  );
-  const baseGeo = track(new THREE.BoxGeometry(36, 16, 26));
-  const base = new THREE.Mesh(baseGeo, travertineMat);
-  base.position.y = 8;
-  basilica.add(base);
-
-  const drumGeo = track(new THREE.CylinderGeometry(11, 11.5, 11, 14));
-  const drum = new THREE.Mesh(drumGeo, travertineMat);
-  drum.position.y = 21.5;
-  basilica.add(drum);
-
-  const domeGeo = track(new THREE.SphereGeometry(11.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2));
-  const dome = new THREE.Mesh(domeGeo, domeMat);
-  dome.position.y = 26.8;
-  basilica.add(dome);
-
-  const lanternGeo = track(new THREE.CylinderGeometry(1.4, 2.1, 7, 8));
-  const lantern = new THREE.Mesh(lanternGeo, travertineMat);
-  lantern.position.y = 40;
-  basilica.add(lantern);
-  scene.add(basilica);
-}
-
-/**
- * Adds iconic low-poly New York landmarks along the route:
- * - Empire State Building (stepped Art Deco tower + lit spire)
- * - Statue of Liberty (copper-green statue + pedestal + glowing torch)
- * - One World Trade Center (tapered glass tower + antenna)
- */
-function addNewYorkLandmarks(
-  scene: THREE.Scene,
-  curve: THREE.CatmullRomCurve3,
-  roadHalfWidth: number,
-  isNight: boolean,
-  track: <T extends { dispose: () => void }>(item: T) => T
-) {
-  const up = new THREE.Vector3(0, 1, 0);
-  const pos = new THREE.Vector3();
-  const tan = new THREE.Vector3();
-  const right = new THREE.Vector3();
-
-  // 1. EMPIRE STATE BUILDING (at u = 0.09)
-  curve.getPointAt(0.09, pos);
-  curve.getTangentAt(0.09, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const empireMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x64748b : 0xcbd5e1,
-      flatShading: true,
-    })
-  );
-  const beaconMat = track(new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-
-  const empire = new THREE.Group();
-  empire.position.set(
-    pos.x + right.x * (roadHalfWidth + 32),
-    pos.y,
-    pos.z + right.z * (roadHalfWidth + 32)
-  );
-  const tiers: [number, number, number, number][] = [
-    [22, 22, 18, 9],
-    [16, 46, 14, 41],
-    [11, 24, 10, 76],
-    [6.5, 14, 6.5, 95],
-  ];
-  tiers.forEach(([w, h, d, y]) => {
-    const m = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), empireMat);
-    m.position.y = y;
-    empire.add(m);
-  });
-  const spire = new THREE.Mesh(track(new THREE.CylinderGeometry(0.25, 1.3, 24, 6)), empireMat);
-  spire.position.y = 114;
-  empire.add(spire);
-  const beacon = new THREE.Mesh(track(new THREE.SphereGeometry(1.1, 6, 6)), beaconMat);
-  beacon.position.y = 126;
-  empire.add(beacon);
-  scene.add(empire);
-
-  // 2. STATUE OF LIBERTY (at u = 0.36)
-  curve.getPointAt(0.36, pos);
-  curve.getTangentAt(0.36, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const copperMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x2d7a6e : 0x5eead4,
-      flatShading: true,
-    })
-  );
-  const stoneMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x52525b : 0xd6d3d1,
-      flatShading: true,
-    })
-  );
-  const torchMat = track(new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
-
-  const liberty = new THREE.Group();
-  liberty.position.set(
-    pos.x - right.x * (roadHalfWidth + 28),
-    pos.y,
-    pos.z - right.z * (roadHalfWidth + 28)
-  );
-  const pedestal = new THREE.Mesh(track(new THREE.BoxGeometry(11, 14, 11)), stoneMat);
-  pedestal.position.y = 7;
-  liberty.add(pedestal);
-
-  const robe = new THREE.Mesh(track(new THREE.CylinderGeometry(2.4, 4.2, 18, 7)), copperMat);
-  robe.position.y = 23;
-  liberty.add(robe);
-
-  const lHead = new THREE.Mesh(track(new THREE.BoxGeometry(2.4, 2.8, 2.4)), copperMat);
-  lHead.position.y = 33.4;
-  liberty.add(lHead);
-
-  const crown = new THREE.Mesh(track(new THREE.ConeGeometry(2.5, 2.2, 7)), copperMat);
-  crown.position.y = 35.6;
-  liberty.add(crown);
-
-  const torchArm = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 8.5, 1.1)), copperMat);
-  torchArm.position.set(2.4, 36.2, 0);
-  torchArm.rotation.z = -0.18;
-  liberty.add(torchArm);
-
-  const flame = new THREE.Mesh(track(new THREE.SphereGeometry(1.4, 6, 6)), torchMat);
-  flame.position.set(3.2, 41.2, 0);
-  liberty.add(flame);
-  scene.add(liberty);
-
-  // 3. ONE WORLD TRADE CENTER (at u = 0.68)
-  curve.getPointAt(0.68, pos);
-  curve.getTangentAt(0.68, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const glassMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x1e3a8a : 0x60a5fa,
-      flatShading: true,
-    })
-  );
-  const wtc = new THREE.Group();
-  wtc.position.set(
-    pos.x + right.x * (roadHalfWidth + 36),
-    pos.y,
-    pos.z + right.z * (roadHalfWidth + 36)
-  );
-  const wtcTower = new THREE.Mesh(track(new THREE.CylinderGeometry(8, 13, 112, 8)), glassMat);
-  wtcTower.position.y = 56;
-  wtc.add(wtcTower);
-  const wtcSpire = new THREE.Mesh(track(new THREE.CylinderGeometry(0.25, 0.9, 28, 6)), empireMat);
-  wtcSpire.position.y = 126;
-  wtc.add(wtcSpire);
-  scene.add(wtc);
-}
-
-/**
- * Adds iconic low-poly Paris landmarks along the boulevard:
- * - Tour Eiffel (4 tapered legs, 2 platforms, tall spire + golden night glow)
- * - Arc de Triomphe (monumental arch)
- * - Pyramide du Louvre (glowing glass pyramid)
- */
-function addParisLandmarks(
-  scene: THREE.Scene,
-  curve: THREE.CatmullRomCurve3,
-  roadHalfWidth: number,
-  isNight: boolean,
-  track: <T extends { dispose: () => void }>(item: T) => T
-) {
-  const up = new THREE.Vector3(0, 1, 0);
-  const pos = new THREE.Vector3();
-  const tan = new THREE.Vector3();
-  const right = new THREE.Vector3();
-
-  // 1. TOUR EIFFEL (at u = 0.08 so you see it right away!)
-  curve.getPointAt(0.08, pos);
-  curve.getTangentAt(0.08, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
   const ironMat = track(
     new THREE.MeshLambertMaterial({
-      color: isNight ? 0x9a7b4f : 0x6b5b4d,
+      color: isNight ? 0x9a7b4f : 0x8a7b6d,
       emissive: isNight ? new THREE.Color(0xd99b26) : new THREE.Color(0x000000),
       emissiveIntensity: isNight ? 0.55 : 0,
       flatShading: true,
+      fog: false,
     })
   );
-  const beaconMat = track(new THREE.MeshBasicMaterial({ color: 0xfef08a }));
   const unitCyl = track(new THREE.CylinderGeometry(1, 1, 1, 6));
-
-  const eiffel = new THREE.Group();
-  eiffel.position.set(
-    pos.x + right.x * (roadHalfWidth + 42),
-    pos.y,
-    pos.z + right.z * (roadHalfWidth + 42)
-  );
-
+  const tower = new THREE.Group();
+  tower.position.set(x, y, z);
+  tower.scale.setScalar(330 / 126); // the model is 126 m tall
   const addBeam = (p1: [number, number, number], p2: [number, number, number], r: number) => {
     const m = new THREE.Mesh(unitCyl, ironMat);
     orientSegmentBetween(m, new THREE.Vector3(...p1), new THREE.Vector3(...p2), r);
-    eiffel.add(m);
+    tower.add(m);
   };
-
-  // 4 wide legs tapering to 1st deck (y=24) and 2nd deck (y=50)
-  const legCorners: [number, number][] = [
-    [-16, -16],
-    [16, -16],
-    [16, 16],
-    [-16, 16],
-  ];
-  legCorners.forEach(([cx, cz]) => {
+  for (const [cx, cz] of [[-16, -16], [16, -16], [16, 16], [-16, 16]] as [number, number][]) {
     addBeam([cx, 0, cz], [cx * 0.56, 24, cz * 0.56], 2.2);
     addBeam([cx * 0.56, 24, cz * 0.56], [cx * 0.3, 50, cz * 0.3], 1.6);
-  });
-
-  // 1st & 2nd observation decks
+  }
   const deck1 = new THREE.Mesh(track(new THREE.BoxGeometry(20, 3.2, 20)), ironMat);
   deck1.position.y = 24;
-  eiffel.add(deck1);
-
   const deck2 = new THREE.Mesh(track(new THREE.BoxGeometry(11.5, 2.8, 11.5)), ironMat);
   deck2.position.y = 50;
-  eiffel.add(deck2);
-
-  // Upper tapered tower + antenna + glowing beacon
-  const upperTower = new THREE.Mesh(track(new THREE.CylinderGeometry(1.4, 4.6, 56, 4)), ironMat);
-  upperTower.position.y = 78;
-  upperTower.rotation.y = Math.PI / 4;
-  eiffel.add(upperTower);
-
+  const upper = new THREE.Mesh(track(new THREE.CylinderGeometry(1.4, 4.6, 56, 4)), ironMat);
+  upper.position.y = 78;
+  upper.rotation.y = Math.PI / 4;
   const antenna = new THREE.Mesh(track(new THREE.CylinderGeometry(0.25, 0.8, 18, 6)), ironMat);
   antenna.position.y = 115;
-  eiffel.add(antenna);
-
-  const beacon = new THREE.Mesh(track(new THREE.SphereGeometry(1.6, 6, 6)), beaconMat);
+  const beacon = new THREE.Mesh(
+    track(new THREE.SphereGeometry(1.6, 6, 6)),
+    track(new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false }))
+  );
   beacon.position.y = 124;
-  eiffel.add(beacon);
-  scene.add(eiffel);
-
-  // 2. ARC DE TRIOMPHE (at u = 0.34)
-  curve.getPointAt(0.34, pos);
-  curve.getTangentAt(0.34, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-  const yawArc = Math.atan2(tan.x, tan.z);
-
-  const stoneMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x9e9585 : 0xeae2d3,
-      emissive: isNight ? new THREE.Color(0x524228) : new THREE.Color(0x000000),
-      emissiveIntensity: isNight ? 0.35 : 0,
-      flatShading: true,
-    })
-  );
-
-  const arc = new THREE.Group();
-  arc.position.set(
-    pos.x - right.x * (roadHalfWidth + 24),
-    pos.y,
-    pos.z - right.z * (roadHalfWidth + 24)
-  );
-  arc.rotation.y = yawArc + Math.PI / 2;
-
-  const legGeo = track(new THREE.BoxGeometry(8.5, 20, 12));
-  const leftPillar = new THREE.Mesh(legGeo, stoneMat);
-  leftPillar.position.set(-9, 10, 0);
-  const rightPillar = new THREE.Mesh(legGeo, stoneMat);
-  rightPillar.position.set(9, 10, 0);
-  const attic = new THREE.Mesh(track(new THREE.BoxGeometry(28, 10, 13)), stoneMat);
-  attic.position.set(0, 24, 0);
-  arc.add(leftPillar, rightPillar, attic);
-  scene.add(arc);
-
-  // 3. PYRAMIDE DU LOUVRE (at u = 0.66)
-  curve.getPointAt(0.66, pos);
-  curve.getTangentAt(0.66, tan).normalize();
-  right.crossVectors(tan, up).normalize();
-
-  const glassPyrMat = track(
-    new THREE.MeshLambertMaterial({
-      color: isNight ? 0x38bdf8 : 0x7dd3fc,
-      emissive: isNight ? new THREE.Color(0xfbbf24) : new THREE.Color(0x000000),
-      emissiveIntensity: isNight ? 0.6 : 0,
-      transparent: true,
-      opacity: 0.85,
-      flatShading: true,
-    })
-  );
-  const pyramid = new THREE.Mesh(track(new THREE.ConeGeometry(22, 18, 4)), glassPyrMat);
-  pyramid.position.set(
-    pos.x + right.x * (roadHalfWidth + 32),
-    pos.y + 9,
-    pos.z + right.z * (roadHalfWidth + 32)
-  );
-  pyramid.rotation.y = Math.PI / 4;
-  scene.add(pyramid);
+  tower.add(deck1, deck2, upper, antenna, beacon);
+  scene.add(tower);
 }
 
 export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
@@ -1164,8 +771,15 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
   theme,
   quality,
   world,
+  routeProgress,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  // The ride's position arrives once a second; remember when, so the scene can
+  // tell where the rider is now and not pull back to where they were.
+  const routeProgressRef = useRef({ value: routeProgress, at: 0 });
+  if (routeProgressRef.current.value !== routeProgress) {
+    routeProgressRef.current = { value: routeProgress, at: performance.now() };
+  }
 
   const speedKmhRef = useRef(speedKmh);
   const qualityRef = useRef<RoadQuality>(quality);
@@ -1209,7 +823,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       62,
       (container.clientWidth || 640) / Math.max(1, container.clientHeight || 360),
       0.5,
-      700
+      1400
     );
 
     // 4. Sky Dome
@@ -1243,6 +857,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       })
     );
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
+    skyDome.renderOrder = -1; // always behind the ground, however far it reaches
     scene.add(skyDome);
 
     const sunDisc = new THREE.Mesh(
@@ -1270,8 +885,12 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     // 6. Road & Ground
     const curve = createLoopCurve(world);
     const totalLoopLength = curve.getLength();
-    const roadHalfWidth = world === 'newyork' ? 5.2 : world === 'paris' ? 4.8 : world === 'roma' ? 4.2 : 3.4;
-    const { roadGeo, terrainGeo } = buildRoadAndTerrain(curve, isEco ? 200 : 320, roadHalfWidth, 92, world);
+    const { maxRadius } = worldShape(world);
+    const roadHalfWidth =
+      world === 'city' ? 7 : world === 'paris' ? 6 : world === 'coast' ? 4.2 : world === 'alps' ? 3.2 : 3.4;
+    // About one road section every 8 m (4 m at normal quality): smooth curves, few triangles.
+    const roadSegments = Math.ceil(totalLoopLength / (isEco ? 8 : 4));
+    const { roadGeo, terrainGeo } = buildRoadAndTerrain(curve, roadSegments, roadHalfWidth, 92, world);
     track(roadGeo);
     track(terrainGeo);
 
@@ -1280,18 +899,14 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     scene.add(new THREE.Mesh(roadGeo, roadMat));
 
     const groundColor =
-      world === 'newyork'
-        ? palette.isNight
-          ? 0x1e242d
-          : 0x64748b
-        : world === 'paris'
+      world === 'city' || world === 'paris'
         ? palette.isNight
           ? 0x24262e
           : 0x949088
-        : world === 'roma'
+        : world === 'coast'
         ? palette.isNight
-          ? 0x26231d
-          : 0x8b7e66
+          ? 0x3a3a2e
+          : 0xd8c79a
         : palette.isNight
         ? 0x1a3326
         : theme === 'golden'
@@ -1302,16 +917,31 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
 
     const terrainMat = track(
       new THREE.MeshLambertMaterial({
-        color: groundColor,
+        color: world === 'alps' ? (palette.isNight ? 0x4a5568 : theme === 'golden' ? 0xffe0b0 : 0xffffff) : groundColor,
         vertexColors: true,
         flatShading: true,
       })
     );
     scene.add(new THREE.Mesh(terrainGeo, terrainMat));
 
+    // Coast: the sea all round, just below the beach.
+    if (world === 'coast') {
+      const sea = new THREE.Mesh(
+        track(new THREE.CircleGeometry(maxRadius + 900, 48)),
+        track(
+          new THREE.MeshLambertMaterial({
+            color: palette.isNight ? 0x0b2236 : theme === 'golden' ? 0x2f6f8f : 0x2b86b5,
+          })
+        )
+      );
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.y = -2.4;
+      scene.add(sea);
+    }
+
     // Helper objects for instanced placement
     const rand = seededRandom(
-      world === 'newyork' ? 101 : world === 'roma' ? 202 : world === 'paris' ? 303 : 42
+      world === 'city' ? 303 : world === 'paris' ? 909 : world === 'alps' ? 77 : world === 'coast' ? 55 : 42
     );
     const dummy = new THREE.Object3D();
     const up = new THREE.Vector3(0, 1, 0);
@@ -1319,9 +949,12 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     const pTan = new THREE.Vector3();
     const pRight = new THREE.Vector3();
 
-    // 7. World-Specific Props + Famous Landmarks
-    if (world === 'valley') {
-      const treeCount = 140;
+    // Moves the cars of the city every frame (null elsewhere).
+    let updateTraffic: ((dtSec: number) => void) | null = null;
+
+    // 7. World-Specific Props
+    if (world === 'valley' || world === 'alps' || world === 'coast') {
+      const treeCount = world === 'coast' ? 70 : world === 'alps' ? 170 : 140;
       const trunkGeo = track(new THREE.BoxGeometry(0.65, 3.2, 0.65));
       const trunkMat = track(
         new THREE.MeshLambertMaterial({
@@ -1333,7 +966,10 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
 
       const leafCountA = Math.floor(treeCount / 2);
       const leafCountB = treeCount - leafCountA;
-      const leafGeoA = track(new THREE.BoxGeometry(3.2, 3.4, 3.2));
+      // Alps: conifers only. Valley and coast: a mix of round and pointed crowns.
+      const leafGeoA = track(
+        world === 'alps' ? new THREE.ConeGeometry(2.0, 6.2, 5) : new THREE.BoxGeometry(3.2, 3.4, 3.2)
+      );
       const leafGeoB = track(new THREE.ConeGeometry(2.3, 5.4, 5));
       const leafMatA = track(
         new THREE.MeshLambertMaterial({
@@ -1361,7 +997,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         const side = rand() > 0.5 ? 1 : -1;
         const dist = roadHalfWidth + 4.5 + rand() * 34;
         const scale = 0.75 + rand() * 0.85;
-        const yLift = ((dist - roadHalfWidth) / 92) ** 2 * 14;
+        const yLift = slopeLift(world, dist, roadHalfWidth);
 
         const x = pPos.x + pRight.x * side * dist;
         const y = pPos.y + yLift;
@@ -1388,7 +1024,138 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       leavesB.instanceMatrix.needsUpdate = true;
       scene.add(trunks, leavesA, leavesB);
 
-      const postCount = 96;
+      // Roadside posts in the valley and by the sea; a metal guard rail on the pass.
+      if (world === 'alps') {
+        const railStep = isEco ? 8 : 4;
+        const railCount = Math.floor(totalLoopLength / railStep);
+        const railMat = track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x64748b : 0xcbd5e1 }));
+        const rails = new THREE.InstancedMesh(track(new THREE.BoxGeometry(0.06, 0.32, 1)), railMat, railCount * 2);
+        const railPosts = new THREE.InstancedMesh(
+          track(new THREE.BoxGeometry(0.12, 0.75, 0.12)),
+          railMat,
+          railCount * 2
+        );
+        const a = new THREE.Vector3();
+        const b = new THREE.Vector3();
+        let n = 0;
+        for (let i = 0; i < railCount; i++) {
+          for (const side of [1, -1]) {
+            const ua = (i * railStep) / totalLoopLength;
+            const ub = Math.min(1, ((i + 1) * railStep) / totalLoopLength);
+            curve.getPointAt(ua, pPos);
+            curve.getTangentAt(ua, pTan).normalize();
+            pRight.crossVectors(pTan, up).normalize();
+            a.set(pPos.x + pRight.x * side * (roadHalfWidth + 0.6), pPos.y, pPos.z + pRight.z * side * (roadHalfWidth + 0.6));
+            curve.getPointAt(ub % 1, pPos);
+            curve.getTangentAt(ub % 1, pTan).normalize();
+            pRight.crossVectors(pTan, up).normalize();
+            b.set(pPos.x + pRight.x * side * (roadHalfWidth + 0.6), pPos.y, pPos.z + pRight.z * side * (roadHalfWidth + 0.6));
+
+            dummy.position.set(a.x, a.y + 0.38, a.z);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            railPosts.setMatrixAt(n, dummy.matrix);
+
+            dummy.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.62, (a.z + b.z) / 2);
+            dummy.lookAt(b.x, b.y + 0.62, b.z);
+            dummy.scale.set(1, 1, a.distanceTo(b));
+            dummy.updateMatrix();
+            rails.setMatrixAt(n, dummy.matrix);
+            n++;
+          }
+        }
+        rails.instanceMatrix.needsUpdate = true;
+        railPosts.instanceMatrix.needsUpdate = true;
+        scene.add(rails, railPosts);
+      }
+
+      // Valley: farmhouses with red roofs and wooden fences along the fields.
+      if (world === 'valley') {
+        const houseCount = 22;
+        const houses = new THREE.InstancedMesh(
+          track(new THREE.BoxGeometry(1, 1, 1)),
+          track(
+            new THREE.MeshLambertMaterial({
+              color: palette.isNight ? 0x6b6457 : 0xf1e7d0,
+              emissive: palette.isNight ? new THREE.Color(0x3a2a10) : new THREE.Color(0x000000),
+              flatShading: true,
+            })
+          ),
+          houseCount
+        );
+        const roofs = new THREE.InstancedMesh(
+          track(new THREE.ConeGeometry(0.78, 0.5, 4)),
+          track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x4a1d16 : 0xb4442f, flatShading: true })),
+          houseCount
+        );
+        for (let i = 0; i < houseCount; i++) {
+          const u = (i + 0.5 + (rand() - 0.5) * 0.6) / houseCount;
+          curve.getPointAt(u, pPos);
+          curve.getTangentAt(u, pTan).normalize();
+          pRight.crossVectors(pTan, up).normalize();
+          const side = rand() > 0.5 ? 1 : -1;
+          const dist = roadHalfWidth + 16 + rand() * 30;
+          const w = 7 + rand() * 4;
+          const d = 9 + rand() * 5;
+          const h = 4.5 + rand() * 2;
+          const y = pPos.y + slopeLift(world, dist, roadHalfWidth);
+          const yaw = Math.atan2(pTan.x, pTan.z) + (rand() - 0.5) * 0.4;
+          const x = pPos.x + pRight.x * side * dist;
+          const z = pPos.z + pRight.z * side * dist;
+          dummy.position.set(x, y + h / 2 - 0.6, z);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(w, h, d);
+          dummy.updateMatrix();
+          houses.setMatrixAt(i, dummy.matrix);
+          dummy.position.set(x, y + h - 0.6 + (h * 0.55) / 2, z);
+          dummy.rotation.set(0, yaw + Math.PI / 4, 0);
+          dummy.scale.set(w * 1.05, h * 0.55, d * 1.05);
+          dummy.updateMatrix();
+          roofs.setMatrixAt(i, dummy.matrix);
+        }
+        houses.instanceMatrix.needsUpdate = true;
+        roofs.instanceMatrix.needsUpdate = true;
+        scene.add(houses, roofs);
+
+        // Fences on stretches of both sides, one rail every 3 m.
+        const fenceStep = 3;
+        const fenceSlots = Math.floor(totalLoopLength / fenceStep);
+        const fenceMat = track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x3b2a1c : 0x8a6a46 }));
+        const fencePosts = new THREE.InstancedMesh(track(new THREE.BoxGeometry(0.12, 1.1, 0.12)), fenceMat, fenceSlots * 2);
+        const fenceRails = new THREE.InstancedMesh(track(new THREE.BoxGeometry(0.06, 0.1, fenceStep)), fenceMat, fenceSlots * 2);
+        let f = 0;
+        for (let i = 0; i < fenceSlots; i++) {
+          const u = (i * fenceStep) / totalLoopLength;
+          // Fenced fields come and go along the road.
+          if (Math.sin(u * Math.PI * 2 * 9) < -0.2) continue;
+          curve.getPointAt(u, pPos);
+          curve.getTangentAt(u, pTan).normalize();
+          pRight.crossVectors(pTan, up).normalize();
+          const yaw = Math.atan2(pTan.x, pTan.z);
+          for (const side of [1, -1]) {
+            const off = roadHalfWidth + 2.2;
+            const x = pPos.x + pRight.x * side * off;
+            const z = pPos.z + pRight.z * side * off;
+            dummy.rotation.set(0, yaw, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.position.set(x, pPos.y + 0.5, z);
+            dummy.updateMatrix();
+            fencePosts.setMatrixAt(f, dummy.matrix);
+            dummy.position.set(x + pTan.x * fenceStep * 0.5, pPos.y + 0.85, z + pTan.z * fenceStep * 0.5);
+            dummy.updateMatrix();
+            fenceRails.setMatrixAt(f, dummy.matrix);
+            f++;
+          }
+        }
+        fencePosts.count = f;
+        fenceRails.count = f;
+        fencePosts.instanceMatrix.needsUpdate = true;
+        fenceRails.instanceMatrix.needsUpdate = true;
+        scene.add(fencePosts, fenceRails);
+      }
+
+      const postCount = world === 'alps' ? 0 : 96;
       const posts = new THREE.InstancedMesh(
         track(new THREE.BoxGeometry(0.18, 0.9, 0.18)),
         track(new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })),
@@ -1413,7 +1180,30 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       posts.instanceMatrix.needsUpdate = true;
       scene.add(posts);
 
-      const mtnCount = 26;
+      // Mountains beyond the loop: high and snow-capped in the Alps. The sea has
+      // rounded islands instead.
+      const mtnCount = world === 'coast' ? 0 : 26;
+      const mtnHeight = world === 'alps' ? 2.3 : 1;
+      if (world === 'coast') {
+        const islandCount = 9;
+        const islands = new THREE.InstancedMesh(
+          track(new THREE.IcosahedronGeometry(1, 1)),
+          track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x1c2b22 : 0x5f8f4e, flatShading: true })),
+          islandCount
+        );
+        for (let i = 0; i < islandCount; i++) {
+          const a = (i / islandCount) * Math.PI * 2 + rand() * 0.4;
+          const dist = maxRadius + 320 + rand() * 380;
+          const r = 50 + rand() * 90;
+          dummy.position.set(Math.cos(a) * dist, -4, Math.sin(a) * dist);
+          dummy.rotation.set(0, rand() * Math.PI, 0);
+          dummy.scale.set(r, 14 + rand() * 26, r * (0.6 + rand() * 0.5));
+          dummy.updateMatrix();
+          islands.setMatrixAt(i, dummy.matrix);
+        }
+        islands.instanceMatrix.needsUpdate = true;
+        scene.add(islands);
+      }
       const mountains = new THREE.InstancedMesh(
         track(new THREE.ConeGeometry(70, 95, 5)),
         track(
@@ -1424,343 +1214,327 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         ),
         mtnCount
       );
+      const snowCaps =
+        world === 'alps'
+          ? new THREE.InstancedMesh(
+              track(new THREE.ConeGeometry(70 * 0.38, 95 * 0.36, 5)),
+              track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x94a3b8 : 0xf8fafc, flatShading: true })),
+              mtnCount
+            )
+          : null;
+      const baseY = world === 'coast' ? -6 : -12;
       for (let i = 0; i < mtnCount; i++) {
         const a = (i / mtnCount) * Math.PI * 2;
-        const dist = 540 + (rand() - 0.5) * 90;
-        const sx = 0.8 + rand() * 1.1;
-        const sy = 0.7 + rand() * 1.1;
-        dummy.position.set(Math.cos(a) * dist, 28 * sy - 12, Math.sin(a) * dist);
-        dummy.rotation.set(0, rand() * Math.PI, 0);
+        const dist = maxRadius + 260 + rand() * 140;
+        const sx = (0.8 + rand() * 1.1) * (world === 'alps' ? 1.4 : 1);
+        const sy = (0.7 + rand() * 1.1) * mtnHeight;
+        const yaw = rand() * Math.PI;
+        dummy.position.set(Math.cos(a) * dist, 47.5 * sy + baseY, Math.sin(a) * dist);
+        dummy.rotation.set(0, yaw, 0);
         dummy.scale.set(sx, sy, sx);
         dummy.updateMatrix();
         mountains.setMatrixAt(i, dummy.matrix);
+        if (snowCaps) {
+          // Same cone, top 36%: sits exactly on the peak.
+          dummy.position.set(Math.cos(a) * dist, 95 * sy * (1 - 0.18) + baseY, Math.sin(a) * dist);
+          dummy.updateMatrix();
+          snowCaps.setMatrixAt(i, dummy.matrix);
+        }
       }
       mountains.instanceMatrix.needsUpdate = true;
       scene.add(mountains);
-    } else if (world === 'newyork') {
-      const nyTex = createBuildingTextures('newyork', palette.isNight);
+      if (snowCaps) {
+        snowCaps.instanceMatrix.needsUpdate = true;
+        scene.add(snowCaps);
+      }
+    } else if (world === 'city' || world === 'paris') {
+      // New York: a canyon of towers right at the sidewalk, taller ones behind.
+      // Paris: unbroken rows of stone buildings with slate roofs, plane trees,
+      // the Eiffel tower over the roofs. Both have lamps and traffic.
+      const paris = world === 'paris';
+      const nyTex = createBuildingTextures(paris ? 'blocks' : 'towers', palette.isNight);
       track(nyTex.map);
-      nyTex.map.repeat.set(1, 3);
+      nyTex.map.repeat.set(2, paris ? 1.5 : 6);
       if (nyTex.emissiveMap) {
         track(nyTex.emissiveMap);
-        nyTex.emissiveMap.repeat.set(1, 3);
+        nyTex.emissiveMap.repeat.set(2, paris ? 1.5 : 6);
       }
-      const bldgCount = 136;
-      const buildings = new THREE.InstancedMesh(
+      const towerMat = track(
+        new THREE.MeshLambertMaterial({
+          map: nyTex.map,
+          emissive: palette.isNight ? new THREE.Color(0xffe49e) : new THREE.Color(0x000000),
+          emissiveMap: nyTex.emissiveMap,
+          emissiveIntensity: palette.isNight ? 1.25 : 0,
+          flatShading: true,
+        })
+      );
+      // Facades in glass blue, steel grey, brownstone and limestone.
+      const facadeTints = paris
+        ? palette.isNight
+          ? [0x9c968a, 0x948e84, 0xa39b8c]
+          : [0xffffff, 0xf3ead8, 0xe9dcc6, 0xf7f0e2]
+        : palette.isNight
+        ? [0x8090a8, 0x7a8494, 0x8a7a70, 0x9a948a]
+        : [0xc7d6ea, 0xd9dde3, 0xc9a58f, 0xeee6d6];
+      const sidewalk = paris ? 7 : 6;
+      const frontSlots: { u: number; len: number }[] = [];
+      for (let along = 0; along < totalLoopLength - 12; ) {
+        const len = 14 + rand() * 16;
+        frontSlots.push({ u: (along + len / 2) / totalLoopLength, len });
+        along += len + (paris ? 0.3 : 1.5 + rand() * 3);
+      }
+      const backCount = Math.floor(frontSlots.length * 0.6);
+      const towers = new THREE.InstancedMesh(
         track(new THREE.BoxGeometry(1, 1, 1)),
-        track(
-          new THREE.MeshLambertMaterial({
-            map: nyTex.map,
-            emissive: palette.isNight ? new THREE.Color(0xffe49e) : new THREE.Color(0x000000),
-            emissiveMap: nyTex.emissiveMap,
-            emissiveIntensity: palette.isNight ? 1.25 : 0,
-            color: palette.isNight ? 0x94a3b8 : 0xe2e8f0,
-            flatShading: true,
-          })
-        ),
-        bldgCount
+        towerMat,
+        frontSlots.length * 2 + backCount * 2
       );
-      for (let i = 0; i < bldgCount; i++) {
-        const t = (i / bldgCount + (rand() - 0.5) * 0.003 + 1) % 1;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
+      // Paris: a slate mansard roof on each building.
+      const roofs = paris
+        ? new THREE.InstancedMesh(
+            track(new THREE.BoxGeometry(1, 1, 1)),
+            track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x1e293b : 0x5b6675, flatShading: true })),
+            frontSlots.length * 2 + backCount * 2
+          )
+        : null;
+      const tint = new THREE.Color();
+      let n = 0;
+      const placeTower = (at: number, side: number, dist: number, across: number, len: number, h: number) => {
+        const u = ((at % 1) + 1) % 1; // getPointAt only takes 0-1
+        curve.getPointAt(u, pPos);
+        curve.getTangentAt(u, pTan).normalize();
         pRight.crossVectors(pTan, up).normalize();
-
-        const side = i % 2 === 0 ? 1 : -1;
-        const w = 9 + rand() * 11;
-        const d = 10 + rand() * 12;
-        const h = 18 + Math.pow(rand(), 1.4) * 72;
-        const dist = roadHalfWidth + 7 + w * 0.5 + rand() * 18;
-        const yaw = Math.atan2(pTan.x, pTan.z);
-
-        dummy.position.set(
-          pPos.x + pRight.x * side * dist,
-          pPos.y + h * 0.5,
-          pPos.z + pRight.z * side * dist
-        );
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(w, h, d);
+        dummy.position.set(pPos.x + pRight.x * side * dist, pPos.y + h / 2 - 1, pPos.z + pRight.z * side * dist);
+        dummy.rotation.set(0, Math.atan2(pTan.x, pTan.z), 0);
+        dummy.scale.set(across, h, len);
         dummy.updateMatrix();
-        buildings.setMatrixAt(i, dummy.matrix);
+        towers.setMatrixAt(n, dummy.matrix);
+        towers.setColorAt(n, tint.setHex(facadeTints[Math.floor(rand() * facadeTints.length)]));
+        if (roofs) {
+          dummy.position.y = pPos.y + h - 1 + 2.2;
+          dummy.scale.set(across * 0.94, 4.4, len * 0.97);
+          dummy.updateMatrix();
+          roofs.setMatrixAt(n, dummy.matrix);
+        }
+        n++;
+      };
+      for (const slot of frontSlots) {
+        for (const side of [1, -1]) {
+          const across = 16 + rand() * 10;
+          const h = paris ? 17 + rand() * 5 : 30 + Math.pow(rand(), 1.6) * 140;
+          placeTower(slot.u, side, roadHalfWidth + sidewalk + across / 2, across, slot.len, h);
+        }
       }
-      buildings.instanceMatrix.needsUpdate = true;
-      scene.add(buildings);
+      for (let i = 0; i < backCount; i++) {
+        const u = (i + rand() * 0.5) / backCount;
+        for (const side of [1, -1]) {
+          const across = 22 + rand() * 14;
+          const h = paris ? 19 + rand() * 6 : 90 + Math.pow(rand(), 1.3) * 190;
+          placeTower(u, side, roadHalfWidth + sidewalk + 34 + across / 2 + rand() * 20, across, 18 + rand() * 14, h);
+        }
+      }
+      towers.count = n;
+      towers.instanceMatrix.needsUpdate = true;
+      if (towers.instanceColor) towers.instanceColor.needsUpdate = true;
+      scene.add(towers);
+      if (roofs) {
+        roofs.count = n;
+        roofs.instanceMatrix.needsUpdate = true;
+        scene.add(roofs);
+      }
 
-      const lampCount = 80;
-      const poles = new THREE.InstancedMesh(
-        track(new THREE.BoxGeometry(0.22, 6.2, 0.22)),
-        track(new THREE.MeshLambertMaterial({ color: 0x334155 })),
-        lampCount
+      // Ground under the whole city, so no gap between buildings shows the sky.
+      const cityGround = new THREE.Mesh(
+        track(new THREE.CircleGeometry(maxRadius + 300, 40)),
+        track(new THREE.MeshLambertMaterial({ color: groundColor }))
       );
-      const bulbs = new THREE.InstancedMesh(
-        track(new THREE.BoxGeometry(0.9, 0.28, 0.4)),
-        track(new THREE.MeshBasicMaterial({ color: palette.isNight ? 0xfef08a : 0xe2e8f0 })),
-        lampCount
+      cityGround.rotation.x = -Math.PI / 2;
+      cityGround.position.y = -0.4;
+      scene.add(cityGround);
+
+      if (paris) {
+        // Plane trees along both sidewalks.
+        const treeStep = 11;
+        const treeSlots = Math.floor(totalLoopLength / treeStep);
+        const trunks = new THREE.InstancedMesh(
+          track(new THREE.CylinderGeometry(0.22, 0.3, 3.8, 5)),
+          track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x292019 : 0x6b5a46 })),
+          treeSlots * 2
+        );
+        const crowns = new THREE.InstancedMesh(
+          track(new THREE.DodecahedronGeometry(2.6, 0)),
+          track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x163827 : 0x4a8a45, flatShading: true })),
+          treeSlots * 2
+        );
+        for (let i = 0; i < treeSlots; i++) {
+          const u = i / treeSlots;
+          curve.getPointAt(u, pPos);
+          curve.getTangentAt(u, pTan).normalize();
+          pRight.crossVectors(pTan, up).normalize();
+          [1, -1].forEach((side, k) => {
+            const x = pPos.x + pRight.x * side * (roadHalfWidth + 3.4);
+            const z = pPos.z + pRight.z * side * (roadHalfWidth + 3.4);
+            dummy.rotation.set(0, rand() * Math.PI, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.position.set(x, pPos.y + 1.9, z);
+            dummy.updateMatrix();
+            trunks.setMatrixAt(i * 2 + k, dummy.matrix);
+            const s = 0.85 + rand() * 0.35;
+            dummy.scale.set(s, s * 0.9, s);
+            dummy.position.set(x, pPos.y + 5.4, z);
+            dummy.updateMatrix();
+            crowns.setMatrixAt(i * 2 + k, dummy.matrix);
+          });
+        }
+        trunks.instanceMatrix.needsUpdate = true;
+        crowns.instanceMatrix.needsUpdate = true;
+        scene.add(trunks, crowns);
+
+        // At the end of the first straight: seen down the street from the start.
+        curve.getPointAt(0, pPos);
+        curve.getTangentAt(0, pTan).normalize();
+        addEiffelTower(scene, pPos.x + pTan.x * 480, pPos.y - 2, pPos.z + pTan.z * 480, palette.isNight, track);
+      }
+
+      // Street lamps along both curbs.
+      const lampCount = Math.floor(totalLoopLength / 30);
+      const lampPoles = new THREE.InstancedMesh(
+        track(new THREE.BoxGeometry(0.2, 6.5, 0.2)),
+        track(new THREE.MeshLambertMaterial({ color: 0x1f2937 })),
+        lampCount * 2
+      );
+      const lampHeads = new THREE.InstancedMesh(
+        track(new THREE.BoxGeometry(1.4, 0.2, 0.5)),
+        track(new THREE.MeshBasicMaterial({ color: palette.isNight ? 0xfef3c7 : 0xcbd5e1 })),
+        lampCount * 2
       );
       for (let i = 0; i < lampCount; i++) {
-        const t = i / lampCount;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
+        const u = i / lampCount;
+        curve.getPointAt(u, pPos);
+        curve.getTangentAt(u, pTan).normalize();
         pRight.crossVectors(pTan, up).normalize();
-        const side = i % 2 === 0 ? 1 : -1;
         const yaw = Math.atan2(pTan.x, pTan.z);
-        const lx = pPos.x + pRight.x * side * (roadHalfWidth + 1.2);
-        const lz = pPos.z + pRight.z * side * (roadHalfWidth + 1.2);
-
-        dummy.position.set(lx, pPos.y + 3.1, lz);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        poles.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(lx - pRight.x * side * 0.4, pPos.y + 6.1, lz - pRight.z * side * 0.4);
-        dummy.updateMatrix();
-        bulbs.setMatrixAt(i, dummy.matrix);
+        [1, -1].forEach((side, k) => {
+          const off = roadHalfWidth + 0.9;
+          const x = pPos.x + pRight.x * side * off;
+          const z = pPos.z + pRight.z * side * off;
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.position.set(x, pPos.y + 3.25, z);
+          dummy.updateMatrix();
+          lampPoles.setMatrixAt(i * 2 + k, dummy.matrix);
+          dummy.position.set(x - pRight.x * side * 0.6, pPos.y + 6.5, z - pRight.z * side * 0.6);
+          dummy.updateMatrix();
+          lampHeads.setMatrixAt(i * 2 + k, dummy.matrix);
+        });
       }
-      poles.instanceMatrix.needsUpdate = true;
-      bulbs.instanceMatrix.needsUpdate = true;
-      scene.add(poles, bulbs);
-
-      addNewYorkLandmarks(scene, curve, roadHalfWidth, palette.isNight, track);
-    } else if (world === 'roma') {
-      const romaTex = createBuildingTextures('roma', palette.isNight);
-      track(romaTex.map);
-      if (romaTex.emissiveMap) track(romaTex.emissiveMap);
-      const palCount = 76;
-      const palazzi = new THREE.InstancedMesh(
-        track(new THREE.BoxGeometry(1, 1, 1)),
-        track(
-          new THREE.MeshLambertMaterial({
-            map: romaTex.map,
-            emissive: palette.isNight ? new THREE.Color(0xffd670) : new THREE.Color(0x000000),
-            emissiveMap: romaTex.emissiveMap,
-            emissiveIntensity: palette.isNight ? 1.15 : 0,
-            color: palette.isNight ? 0xb48a6b : 0xf5e6d3,
-            flatShading: true,
-          })
-        ),
-        palCount
-      );
-      const roofs = new THREE.InstancedMesh(
-        track(new THREE.ConeGeometry(0.75, 0.35, 4)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x4a2018 : 0xa3432c,
-            flatShading: true,
-          })
-        ),
-        palCount
-      );
-
-      for (let i = 0; i < palCount; i++) {
-        const t = (i / palCount + (rand() - 0.5) * 0.004 + 1) % 1;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
-        pRight.crossVectors(pTan, up).normalize();
-
-        const side = i % 2 === 0 ? 1 : -1;
-        const w = 10 + rand() * 8;
-        const d = 10 + rand() * 8;
-        const h = 11 + rand() * 11;
-        const dist = roadHalfWidth + 10 + w * 0.5 + rand() * 14;
-        const yaw = Math.atan2(pTan.x, pTan.z);
-
-        const x = pPos.x + pRight.x * side * dist;
-        const z = pPos.z + pRight.z * side * dist;
-
-        dummy.position.set(x, pPos.y + h * 0.5, z);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(w, h, d);
-        dummy.updateMatrix();
-        palazzi.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(x, pPos.y + h + h * 0.14, z);
-        dummy.rotation.set(0, yaw + Math.PI / 4, 0);
-        dummy.scale.set(w * 1.05, h * 0.85, d * 1.05);
-        dummy.updateMatrix();
-        roofs.setMatrixAt(i, dummy.matrix);
-      }
-      palazzi.instanceMatrix.needsUpdate = true;
-      roofs.instanceMatrix.needsUpdate = true;
-      scene.add(palazzi, roofs);
-
-      // Roman Umbrella Pines
-      const pineCount = 86;
-      const pineTrunks = new THREE.InstancedMesh(
-        track(new THREE.CylinderGeometry(0.28, 0.42, 8.5, 5)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x3b2a1e : 0x7c5438,
-            flatShading: true,
-          })
-        ),
-        pineCount
-      );
-      const pineCanopies = new THREE.InstancedMesh(
-        track(new THREE.CylinderGeometry(3.8, 2.2, 2.2, 7)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x173b29 : 0x2f6b3c,
-            flatShading: true,
-          })
-        ),
-        pineCount
-      );
-      for (let i = 0; i < pineCount; i++) {
-        const t = (i / pineCount + rand() * 0.005) % 1;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
-        pRight.crossVectors(pTan, up).normalize();
-        const side = i % 2 === 0 ? 1 : -1;
-        const dist = roadHalfWidth + 3.2 + rand() * 6;
-        const s = 0.8 + rand() * 0.55;
-        const x = pPos.x + pRight.x * side * dist;
-        const z = pPos.z + pRight.z * side * dist;
-
-        dummy.position.set(x, pPos.y + 4.2 * s, z);
-        dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-        dummy.scale.set(s, s, s);
-        dummy.updateMatrix();
-        pineTrunks.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(x, pPos.y + 8.8 * s, z);
-        dummy.updateMatrix();
-        pineCanopies.setMatrixAt(i, dummy.matrix);
-      }
-      pineTrunks.instanceMatrix.needsUpdate = true;
-      pineCanopies.instanceMatrix.needsUpdate = true;
-      scene.add(pineTrunks, pineCanopies);
-
-      addRomeLandmarks(scene, curve, roadHalfWidth, palette.isNight, track);
-    } else if (world === 'paris') {
-      // Haussmann limestone buildings with Mansard slate-blue roofs & glowing night windows
-      const parisTex = createBuildingTextures('paris', palette.isNight);
-      track(parisTex.map);
-      if (parisTex.emissiveMap) track(parisTex.emissiveMap);
-
-      const hCount = 92;
-      const haussmann = new THREE.InstancedMesh(
-        track(new THREE.BoxGeometry(1, 1, 1)),
-        track(
-          new THREE.MeshLambertMaterial({
-            map: parisTex.map,
-            emissive: palette.isNight ? new THREE.Color(0xffe08a) : new THREE.Color(0x000000),
-            emissiveMap: parisTex.emissiveMap,
-            emissiveIntensity: palette.isNight ? 1.2 : 0,
-            color: palette.isNight ? 0x9ca3af : 0xf5efe6,
-            flatShading: true,
-          })
-        ),
-        hCount
-      );
-      const mansards = new THREE.InstancedMesh(
-        track(new THREE.CylinderGeometry(0.62, 0.78, 0.35, 4)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x1e293b : 0x475569,
-            flatShading: true,
-          })
-        ),
-        hCount
-      );
-
-      for (let i = 0; i < hCount; i++) {
-        const t = (i / hCount + (rand() - 0.5) * 0.003 + 1) % 1;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
-        pRight.crossVectors(pTan, up).normalize();
-
-        const side = i % 2 === 0 ? 1 : -1;
-        const w = 11 + rand() * 7;
-        const d = 10 + rand() * 6;
-        const h = 15 + rand() * 7;
-        const dist = roadHalfWidth + 11 + w * 0.5 + rand() * 10;
-        const yaw = Math.atan2(pTan.x, pTan.z);
-
-        const x = pPos.x + pRight.x * side * dist;
-        const z = pPos.z + pRight.z * side * dist;
-
-        dummy.position.set(x, pPos.y + h * 0.5, z);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(w, h, d);
-        dummy.updateMatrix();
-        haussmann.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(x, pPos.y + h + 2.1, z);
-        dummy.rotation.set(0, yaw + Math.PI / 4, 0);
-        dummy.scale.set(w * 0.96, 12, d * 0.96);
-        dummy.updateMatrix();
-        mansards.setMatrixAt(i, dummy.matrix);
-      }
-      haussmann.instanceMatrix.needsUpdate = true;
-      mansards.instanceMatrix.needsUpdate = true;
-      scene.add(haussmann, mansards);
-
-      // Champs-Élysées boulevard trees + vintage Parisian lampposts
-      const treeCount = 80;
-      const pTrunks = new THREE.InstancedMesh(
-        track(new THREE.CylinderGeometry(0.22, 0.28, 3.6, 5)),
-        track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x292019 : 0x5c4632 })),
-        treeCount
-      );
-      const pCanopies = new THREE.InstancedMesh(
-        track(new THREE.DodecahedronGeometry(2.2, 0)),
-        track(
-          new THREE.MeshLambertMaterial({
-            color: palette.isNight ? 0x163827 : 0x3b7a44,
-            flatShading: true,
-          })
-        ),
-        treeCount
-      );
-      const lampPoles = new THREE.InstancedMesh(
-        track(new THREE.CylinderGeometry(0.1, 0.14, 5.2, 5)),
-        track(new THREE.MeshLambertMaterial({ color: 0x1f2937 })),
-        treeCount
-      );
-      const lampGlobes = new THREE.InstancedMesh(
-        track(new THREE.SphereGeometry(0.32, 6, 6)),
-        track(new THREE.MeshBasicMaterial({ color: palette.isNight ? 0xffe484 : 0xf1f5f9 })),
-        treeCount
-      );
-
-      for (let i = 0; i < treeCount; i++) {
-        const t = i / treeCount;
-        curve.getPointAt(t, pPos);
-        curve.getTangentAt(t, pTan).normalize();
-        pRight.crossVectors(pTan, up).normalize();
-        const side = i % 2 === 0 ? 1 : -1;
-
-        const tx = pPos.x + pRight.x * side * (roadHalfWidth + 4.4);
-        const tz = pPos.z + pRight.z * side * (roadHalfWidth + 4.4);
-        dummy.position.set(tx, pPos.y + 1.8, tz);
-        dummy.rotation.set(0, rand() * Math.PI, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        pTrunks.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(tx, pPos.y + 4.4, tz);
-        dummy.updateMatrix();
-        pCanopies.setMatrixAt(i, dummy.matrix);
-
-        const lx = pPos.x + pRight.x * side * (roadHalfWidth + 1.4);
-        const lz = pPos.z + pRight.z * side * (roadHalfWidth + 1.4);
-        dummy.position.set(lx, pPos.y + 2.6, lz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        lampPoles.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(lx, pPos.y + 5.35, lz);
-        dummy.updateMatrix();
-        lampGlobes.setMatrixAt(i, dummy.matrix);
-      }
-      pTrunks.instanceMatrix.needsUpdate = true;
-      pCanopies.instanceMatrix.needsUpdate = true;
       lampPoles.instanceMatrix.needsUpdate = true;
-      lampGlobes.instanceMatrix.needsUpdate = true;
-      scene.add(pTrunks, pCanopies, lampPoles, lampGlobes);
+      lampHeads.instanceMatrix.needsUpdate = true;
+      scene.add(lampPoles, lampHeads);
 
-      addParisLandmarks(scene, curve, roadHalfWidth, palette.isNight, track);
+      // Cars: parked along the right curb, traffic coming the other way.
+      // Bodies, cabins and lights are one draw call each.
+      const parked: number[] = [];
+      for (let along = 8; along < totalLoopLength - 8; ) {
+        if (rand() > 0.25) parked.push(along);
+        along += 6.5 + rand() * 3;
+      }
+      const movingCount = isEco ? 18 : 30;
+      const carTotal = parked.length + movingCount;
+      const bodies = new THREE.InstancedMesh(
+        track(new THREE.BoxGeometry(1.85, 0.8, 4.5)),
+        track(new THREE.MeshLambertMaterial({ flatShading: true })),
+        carTotal
+      );
+      const cabins = new THREE.InstancedMesh(
+        track(new THREE.BoxGeometry(1.6, 0.6, 2.3)),
+        track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x0f172a : 0x334155, flatShading: true })),
+        carTotal
+      );
+      const fronts = new THREE.InstancedMesh(
+        track(new THREE.BoxGeometry(1.6, 0.16, 0.06)),
+        track(new THREE.MeshBasicMaterial({ color: palette.isNight ? 0xfffbeb : 0xe2e8f0 })),
+        carTotal
+      );
+      const rears = new THREE.InstancedMesh(
+        track(new THREE.BoxGeometry(1.6, 0.14, 0.06)),
+        track(new THREE.MeshBasicMaterial({ color: 0xdc2626 })),
+        carTotal
+      );
+      const wheels = new THREE.InstancedMesh(
+        track(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10)),
+        track(new THREE.MeshLambertMaterial({ color: 0x111111 })),
+        carTotal * 4
+      );
+      // Yellow cabs are about a quarter of the cars.
+      const carColors = paris
+        ? [0xf8fafc, 0x1e293b, 0x64748b, 0x94a3b8, 0x991b1b, 0x1d4ed8, 0x0f172a, 0x7c2d12]
+        : [0xfacc15, 0xfacc15, 0xf8fafc, 0x1e293b, 0x64748b, 0x991b1b, 0x1d4ed8, 0x0f172a];
+      for (let i = 0; i < carTotal; i++) {
+        bodies.setColorAt(i, tint.setHex(carColors[Math.floor(rand() * carColors.length)]));
+      }
+      if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+
+      const carPos = new THREE.Vector3();
+      const carTan = new THREE.Vector3();
+      const carRight = new THREE.Vector3();
+      const placeCar = (i: number, distance: number, lane: number, reverse: boolean) => {
+        const u = (((distance % totalLoopLength) + totalLoopLength) % totalLoopLength) / totalLoopLength;
+        curve.getPointAt(u, carPos);
+        curve.getTangentAt(u, carTan).normalize();
+        carRight.crossVectors(carTan, up).normalize();
+        const x = carPos.x + carRight.x * lane * roadHalfWidth;
+        const z = carPos.z + carRight.z * lane * roadHalfWidth;
+        const dir = reverse ? -1 : 1;
+        dummy.rotation.set(0, Math.atan2(carTan.x, carTan.z), 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(x, carPos.y + 0.62, z);
+        dummy.updateMatrix();
+        bodies.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x - carTan.x * 0.3 * dir, carPos.y + 1.3, z - carTan.z * 0.3 * dir);
+        dummy.updateMatrix();
+        cabins.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x + carTan.x * 2.26 * dir, carPos.y + 0.75, z + carTan.z * 2.26 * dir);
+        dummy.updateMatrix();
+        fronts.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(x - carTan.x * 2.26 * dir, carPos.y + 0.75, z - carTan.z * 2.26 * dir);
+        dummy.updateMatrix();
+        rears.setMatrixAt(i, dummy.matrix);
+        // Wheels: axle across the car, 1.45 m from its middle.
+        dummy.rotation.set(0, Math.atan2(carTan.x, carTan.z), Math.PI / 2);
+        for (let w = 0; w < 4; w++) {
+          const along = w < 2 ? 1.45 : -1.45;
+          const across = w % 2 === 0 ? 0.86 : -0.86;
+          dummy.position.set(
+            x + carTan.x * along + carRight.x * across,
+            carPos.y + 0.34,
+            z + carTan.z * along + carRight.z * across
+          );
+          dummy.updateMatrix();
+          wheels.setMatrixAt(i * 4 + w, dummy.matrix);
+        }
+      };
+      parked.forEach((along, i) => placeCar(i, along, 0.86, false));
+
+      const moving = Array.from({ length: movingCount }, (_, k) => ({
+        distance: (k / movingCount) * totalLoopLength + rand() * 20,
+        speedMps: (28 + rand() * 22) / 3.6,
+        lane: k % 2 === 0 ? -0.3 : -0.74,
+      }));
+      updateTraffic = (dtSec: number) => {
+        for (let k = 0; k < moving.length; k++) {
+          const car = moving[k];
+          car.distance -= car.speedMps * dtSec;
+          placeCar(parked.length + k, car.distance, car.lane, true);
+        }
+        bodies.instanceMatrix.needsUpdate = true;
+        cabins.instanceMatrix.needsUpdate = true;
+        fronts.instanceMatrix.needsUpdate = true;
+        rears.instanceMatrix.needsUpdate = true;
+        wheels.instanceMatrix.needsUpdate = true;
+      };
+      updateTraffic(0);
+      scene.add(bodies, cabins, fronts, rears, wheels);
     }
 
     // 8. Blocky Clouds
@@ -1856,6 +1630,8 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
 
     // Animation Loop (steady chase camera, strict speed sync, animated cyclists)
     let rafId = 0;
+    // In the city the left lanes carry oncoming cars: riders pass inside their own lane.
+    const overtakeLane = world === 'city' || world === 'paris' ? 0.04 : -0.26;
     let distanceTraveled = 0;
     let smoothSpeedMps = 0;
     let lastFrameTime = performance.now();
@@ -1928,7 +1704,9 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         return;
       }
 
-      const minInterval = qualityRef.current === 'eco' ? 32 : 0;
+      // Eco: about 30 fps, every other frame of a 60 Hz screen. The margin keeps
+      // small timing jitter from skipping a frame too many.
+      const minInterval = qualityRef.current === 'eco' ? 1000 / 30 - 6 : 0;
       if (minInterval > 0 && now - lastRenderTime < minInterval) {
         return;
       }
@@ -1948,6 +1726,20 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       }
 
       distanceTraveled = (distanceTraveled + smoothSpeedMps * dt) % totalLoopLength;
+
+      // Stay where the ride is, so the slope on screen is the one on the
+      // trainer. The last known position is moved on by the time since it
+      // arrived; what is left over closes slowly, below what the eye notices.
+      // A big gap (new ride) closes at once.
+      const { value: progress, at: progressAt } = routeProgressRef.current;
+      if (progress !== undefined) {
+        const sinceUpdate = Math.min(1.5, Math.max(0, (now - progressAt) / 1000));
+        let gap = progress * totalLoopLength + smoothSpeedMps * sinceUpdate - distanceTraveled;
+        gap = ((gap % totalLoopLength) + totalLoopLength * 1.5) % totalLoopLength - totalLoopLength / 2;
+        if (Math.abs(gap) > 60) distanceTraveled += gap;
+        else if (Math.abs(gap) > 0.5) distanceTraveled += gap * Math.min(1, dt * 0.25);
+        distanceTraveled = ((distanceTraveled % totalLoopLength) + totalLoopLength) % totalLoopLength;
+      }
 
       // 1. Place player avatar on right lane
       const playerLane = 0.34;
@@ -1975,7 +1767,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         npc.rig.group.visible = isVisible;
         if (!isVisible) continue;
 
-        const targetLane = Math.abs(delta) < 24 ? -0.26 : npc.baseLane;
+        const targetLane = Math.abs(delta) < 24 ? overtakeLane : npc.baseLane;
         npc.currentLane += (targetLane - npc.currentLane) * Math.min(1, dt * 3.0);
 
         placeRigOnRoad(
@@ -1989,6 +1781,8 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
           npcRight
         );
       }
+
+      updateTraffic?.(dt);
 
       // 3. Steady 3rd-person chase camera behind player avatar (NO pedaling bob/sway)
       const camDist = (distanceTraveled - 3.6 + totalLoopLength) % totalLoopLength;

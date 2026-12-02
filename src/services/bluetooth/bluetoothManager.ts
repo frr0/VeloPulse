@@ -192,6 +192,19 @@ export class BluetoothManager {
     return false;
   }
 
+  // --- ROAD GRADE (SIMULATION MODE) ---
+  public async setSimulationGrade(gradePercent: number, crr: number, cw: number): Promise<boolean> {
+    if (this.devicesState.isSimulated) {
+      this.mockService.setGrade(gradePercent);
+      return true;
+    }
+
+    if (this.trainerService.isConnected()) {
+      return await this.trainerService.setSimulationGrade(gradePercent, crr, cw);
+    }
+    return false;
+  }
+
   // --- SIMULATION / DEMO MODE ---
   public toggleSimulation(): void {
     if (this.devicesState.isSimulated) {
