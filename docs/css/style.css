@@ -640,6 +640,59 @@ h2 {
   margin-top: 36px;
 }
 
+.install-guide {
+  margin-top: 56px;
+  scroll-margin-top: 90px;
+}
+
+.install-guide h3 {
+  margin: 6px 0 10px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.install-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.install-card {
+  padding: 22px 22px 18px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--bg-tint);
+}
+
+.install-card h4 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.install-card ol {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.install-card li + li {
+  margin-top: 8px;
+}
+
+.install-card b {
+  color: var(--text);
+}
+
+.install-card a {
+  color: var(--primary);
+}
+
 #mobile .mobile-split {
   align-items: start;
 }
@@ -788,6 +841,10 @@ h2 {
   .download-rows li {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  .install-steps {
+    grid-template-columns: 1fr;
   }
 
   .phone-frame {

@@ -13,7 +13,7 @@ records, every activity with its map and charts, the stretches you ride again an
 plans, from **Intervals.icu**, **Strava** and **Garmin `.fit`** files. When it is time to ride indoors,
 the studio runs structured workouts on your smart trainer with automatic ERG control.
 
-**[Open the web app](https://app.veloberg.cc/)** · [Try the demo](https://app.veloberg.cc/demo) · [Website](https://veloberg.cc/) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
+**[Open the web app](https://app.veloberg.cc/)** · [Try the demo](https://app.veloberg.cc/demo) · [Website](https://veloberg.cc/) · [Install the app from your browser](#install-the-app-from-your-browser-recommended) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
 
 <p align="center">
   <img src="docs/screenshots/web-today.jpg" alt="Veloberg web app - Today: recovery ring, fitness, fatigue and form, 7-day load, daily wellness, 30-day volume and power bests" width="100%" />
@@ -24,6 +24,7 @@ the studio runs structured workouts on your smart trainer with automatic ERG con
 - [Apps](#apps)
 - [Getting started](#getting-started)
 - [Features](#features)
+- [Install the app from your browser (recommended)](#install-the-app-from-your-browser-recommended)
 - [Install the phone app](#install-the-phone-app)
 - [Development](#development)
 - [Repository structure](#repository-structure)
@@ -35,7 +36,7 @@ the studio runs structured workouts on your smart trainer with automatic ERG con
 
 | App | Runs on | What it does |
 | :--- | :--- | :--- |
-| **Web app** | Any computer, in Chrome, Edge or Chromium | Everything: Today, Fitness, records, activities, saved stretches, training plan and the 3D studio |
+| **Web app** | Any computer or phone, in Chrome, Edge or Chromium; installable as an app | Everything: Today, Fitness, records, activities, saved stretches, training plan and the 3D studio. On a phone held upright it has the same layout as the phone app |
 | **Phone app** | Android (`.apk`) and iPhone (`.ipa`) | Today, all the Fitness charts, records and saved stretches, your activities with map and charts, the training plan, and a data-only cockpit to pair the trainer over Bluetooth and ride |
 
 Both use the same account, so activities and settings are the same everywhere. Strava and Google
@@ -225,7 +226,40 @@ ERG control. Sessions can be removed one by one or with the rest of their plan.
 
 ---
 
+## Install the app from your browser (recommended)
+
+The best way to get Veloberg is to install the web app from the browser. It takes a few seconds,
+opens full screen with its own icon like any other app, updates itself with every release, and has no
+7-day limit on iPhone. It works in Chrome and in the browsers built on Chromium, such as Edge, Brave
+and Samsung Internet.
+
+**Android (Chrome)**
+
+1. Open [app.veloberg.cc](https://app.veloberg.cc/) in Chrome.
+2. Tap **Install app** at the top of the page, or open the three-dot menu and choose **Install app**.
+3. Confirm: Veloberg appears among your apps and opens full screen.
+
+**iPhone and iPad (Safari or Chrome)**
+
+1. Open [app.veloberg.cc](https://app.veloberg.cc/) in Safari or Chrome.
+2. Tap **Share**, then **Add to Home Screen** (scroll down the list if you do not see it).
+3. Tap **Add**: Veloberg appears on the Home Screen and opens full screen.
+
+**Computer (Chrome or Edge)**
+
+1. Open [app.veloberg.cc](https://app.veloberg.cc/) in Chrome or Edge.
+2. Click **Install app** at the top of the page, or the install icon at the right end of the address bar.
+3. Confirm: Veloberg opens in its own window and appears in the Start menu, the Launchpad or the app list.
+
+Bluetooth sensors (trainer, heart rate) work from the browser in Chrome and Edge on Android and on
+computers. On iPhone the browser cannot reach them: to ride on the trainer from an iPhone, use the
+[iPhone app](#install-the-phone-app).
+
+---
+
 ## Install the phone app
+
+The native apps are still available, for example to ride on the trainer from an iPhone.
 
 Both files are attached to every [release](https://github.com/frr0/Veloberg/releases/latest).
 

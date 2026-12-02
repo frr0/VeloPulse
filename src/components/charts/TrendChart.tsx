@@ -135,7 +135,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           )}
           <Tooltip
             content={NO_TOOLTIP}
-            cursor={kind === 'bar' ? { fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' } : READOUT_CURSOR}
+            cursor={READOUT_CURSOR}
             isAnimationActive={false}
           />
           {kind === 'bar' ? (
