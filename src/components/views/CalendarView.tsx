@@ -8,6 +8,7 @@ import {
   Clock,
   Hourglass,
   Trash2,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
@@ -22,6 +23,10 @@ import { POWER_ZONES_CONFIG } from '../../utils/zones';
 
 import { t } from '../../i18n';
 import { LibraryTab, WorkoutLibraryModal } from '../WorkoutLibraryModal';
+import { MonthCalendar } from '../MonthCalendar';
+import type { Activity } from '../../types/intervals';
+import { useActivityHistory } from '../../hooks/useActivityHistory';
+import { doneEventIds, isoDay, isSession } from '../../utils/calendarMonth';
 
 const getZoneColor = (powerRatio: number): string => {
   if (powerRatio <= 0.55) return POWER_ZONES_CONFIG[0].color;
@@ -43,7 +48,23 @@ function resolveCalendarWorkout(ev: CalendarEvent, ftp: number): ParsedWorkout {
 
 const WorkoutDetailPanel: React.FC<{ workout: ParsedWorkout; ftp: number }> = ({ workout, ftp }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  // Pointer over the chart, as a fraction of its width: a thin line, as in the activity charts.
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [showSteps, setShowSteps] = useState(true);
   const total = Math.max(1, workout.totalDurationSeconds);
+  const pointAt = (el: HTMLElement, clientX: number) => {
+    const box = el.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - box.left) / Math.max(1, box.width)));
+    const sec = frac * total;
+    const idx = workout.intervals.findIndex((inv) => sec >= inv.startSecond && sec < inv.endSecond);
+    setCursor(frac);
+    // The very end belongs to the last step; a gap between steps to none.
+    setHoveredIdx(idx >= 0 ? idx : frac === 1 ? workout.intervals.length - 1 : null);
+  };
+  const leaveChart = () => {
+    setCursor(null);
+    setHoveredIdx(null);
+  };
   const maxP = Math.max(
     1.2,
     ...workout.intervals.map((i) => Math.max(i.powerLow, i.powerHigh, i.power))
@@ -78,6 +99,9 @@ const WorkoutDetailPanel: React.FC<{ workout: ParsedWorkout; ftp: number }> = ({
           </span>
           {hovered ? (
             <span className="font-mono text-white font-semibold">
+              {cursor !== null && (
+                <span className="text-slate-400 font-normal">{formatDuration(Math.round(cursor * total))} · </span>
+              )}
               {t(hovered.type)} · {formatDuration(hovered.durationSeconds)} ·{' '}
               <span className="text-[#00E5A3]">{formatPowerRange(hovered).watts}</span>{' '}
               <span className="text-slate-400">({formatPowerRange(hovered).pct})</span>
@@ -89,85 +113,118 @@ const WorkoutDetailPanel: React.FC<{ workout: ParsedWorkout; ftp: number }> = ({
           )}
         </div>
 
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-28 block" preserveAspectRatio="none">
-          {/* 100% FTP reference line */}
-          <line
-            x1="0"
-            y1={ftpY}
-            x2={w}
-            y2={ftpY}
-            stroke="#facc15"
-            strokeDasharray="4 4"
-            strokeWidth="1"
-            opacity="0.5"
-          />
-          {workout.intervals.map((inv: WorkoutInterval, idx: number) => {
-            const x1 = (inv.startSecond / total) * w;
-            const x2 = (inv.endSecond / total) * w;
-            const y1 = h - Math.min(1, inv.powerLow / maxP) * (h - padTop);
-            const y2 = h - Math.min(1, inv.powerHigh / maxP) * (h - padTop);
-            const col = getZoneColor((inv.powerLow + inv.powerHigh) / 2);
-            const active = hoveredIdx === idx;
-            return (
-              <polygon
-                key={inv.id}
-                points={`${x1},${h} ${x1},${y1} ${x2},${y2} ${x2},${h}`}
-                fill={col}
-                fillOpacity={active ? 1 : hoveredIdx !== null ? 0.45 : 0.85}
-                stroke={active ? '#ffffff' : 'rgba(9,10,14,0.45)'}
-                strokeWidth={active ? 1.5 : 0.6}
-                className="cursor-pointer transition-opacity"
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                onClick={() => setHoveredIdx(active ? null : idx)}
-              />
-            );
-          })}
-        </svg>
+        <div
+          className="relative cursor-crosshair select-none"
+          onMouseMove={(e) => pointAt(e.currentTarget, e.clientX)}
+          onMouseLeave={leaveChart}
+          onTouchStart={(e) => pointAt(e.currentTarget, e.touches[0].clientX)}
+          onTouchMove={(e) => pointAt(e.currentTarget, e.touches[0].clientX)}
+          onTouchEnd={leaveChart}
+          onTouchCancel={leaveChart}
+        >
+          <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-28 block" preserveAspectRatio="none">
+            {/* 100% FTP reference line */}
+            <line
+              x1="0"
+              y1={ftpY}
+              x2={w}
+              y2={ftpY}
+              stroke="#facc15"
+              strokeDasharray="4 4"
+              strokeWidth="1"
+              opacity="0.5"
+            />
+            {workout.intervals.map((inv: WorkoutInterval) => {
+              const x1 = (inv.startSecond / total) * w;
+              const x2 = (inv.endSecond / total) * w;
+              const y1 = h - Math.min(1, inv.powerLow / maxP) * (h - padTop);
+              const y2 = h - Math.min(1, inv.powerHigh / maxP) * (h - padTop);
+              const col = getZoneColor((inv.powerLow + inv.powerHigh) / 2);
+              return (
+                <polygon
+                  key={inv.id}
+                  points={`${x1},${h} ${x1},${y1} ${x2},${y2} ${x2},${h}`}
+                  fill={col}
+                  fillOpacity={0.85}
+                  stroke="rgba(9,10,14,0.45)"
+                  strokeWidth={0.6}
+                />
+              );
+            })}
+          </svg>
+          {cursor !== null && (
+            <div
+              className="pointer-events-none absolute top-0 bottom-0 w-px bg-white/35"
+              style={{ left: `${cursor * 100}%` }}
+            />
+          )}
+        </div>
       </div>
 
-      {/* Step-by-step Intervals List */}
-      <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+      {/* Step-by-step Intervals List: full height, folds away. */}
+      <div className="space-y-1.5">
+        <button
+          type="button"
+          onClick={() => setShowSteps((v) => !v)}
+          className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-slate-300 mb-1"
+        >
           {t('Intervals')} ({workout.intervals.length})
-        </div>
-        {workout.intervals.map((inv, idx) => {
-          const col = getZoneColor((inv.powerLow + inv.powerHigh) / 2);
-          const { pct, watts } = formatPowerRange(inv);
-          const active = hoveredIdx === idx;
-          return (
-            <div
-              key={inv.id}
-              onMouseEnter={() => setHoveredIdx(idx)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              className={`flex items-center justify-between gap-3 px-3 py-1.5 rounded-lg text-xs transition-colors ${
-                active ? 'bg-white/10' : 'bg-white/[0.03] hover:bg-white/[0.06]'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-2 h-5 rounded-full shrink-0" style={{ backgroundColor: col }} />
-                <span className="font-bold text-slate-200 truncate">{t(inv.type)}</span>
-                <span className="text-slate-400 font-mono shrink-0">{formatDuration(inv.durationSeconds)}</span>
+          {showSteps ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
+        {showSteps &&
+          workout.intervals.map((inv, idx) => {
+            const col = getZoneColor((inv.powerLow + inv.powerHigh) / 2);
+            const { pct, watts } = formatPowerRange(inv);
+            const active = hoveredIdx === idx;
+            return (
+              <div
+                key={inv.id}
+                onMouseEnter={() => {
+                  setHoveredIdx(idx);
+                  setCursor((inv.startSecond + inv.endSecond) / 2 / total);
+                }}
+                onMouseLeave={leaveChart}
+                className={`flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+                  active ? 'bg-white/10' : 'bg-white/[0.03]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-2 h-5 rounded-full shrink-0" style={{ backgroundColor: col }} />
+                  <span className="font-bold text-slate-200 truncate">{t(inv.type)}</span>
+                  <span className="text-slate-400 font-mono shrink-0">{formatDuration(inv.durationSeconds)}</span>
+                </div>
+                <div className="flex items-center gap-3 font-mono shrink-0">
+                  {inv.cadence ? <span className="hidden sm:inline text-slate-400">{inv.cadence} rpm</span> : null}
+                  <span className="text-slate-400 text-xs">{pct}</span>
+                  <span className="font-bold text-white text-right">{watts}</span>
+                </div>
               </div>
-              <div className="flex items-center gap-3 font-mono shrink-0">
-                {inv.cadence ? <span className="text-slate-400">{inv.cadence} rpm</span> : null}
-                <span className="text-slate-400">{pct}</span>
-                <span className="font-bold text-white w-20 text-right">{watts}</span>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
       </div>
     </div>
   );
 };
 
+/** Month or list, kept while an activity opened from here is shown. */
+let rememberedMode: 'month' | 'list' = 'month';
+
 interface CalendarViewProps {
   onRideWorkout?: (event: CalendarEvent) => void;
+  onSelectActivity?: (activity: Activity) => void;
 }
 
-export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => {
+export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSelectActivity }) => {
   const { events, athlete, removePlannedWorkouts } = useApp();
+  const { activities } = useActivityHistory();
+  const localToday = isoDay(new Date());
+  // Planned sessions an activity carried out (same day, same sport).
+  const doneIds = useMemo(() => doneEventIds(activities, events, localToday), [activities, events, localToday]);
+  const [mode, setModeState] = useState<'month' | 'list'>(() => rememberedMode);
+  const setMode = (next: 'month' | 'list') => {
+    rememberedMode = next;
+    setModeState(next);
+  };
   const ftp = athlete?.ftp && athlete.ftp > 0 ? Math.round(athlete.ftp) : 250;
   const [filterUpcoming, setFilterUpcoming] = useState(true);
   const [library, setLibrary] = useState<LibraryTab | null>(null);
@@ -183,14 +240,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
       console.warn('Could not remove the workout:', err);
     }
   };
-  const todayDay = new Date().toISOString().split('T')[0];
   /** Sessions of the plan still to come (past ones stay as a record). */
   const upcomingOfPlan = (planId: string) =>
     events
-      .filter((ev) => ev.plan_id === planId && (ev.start_date_local || '').split('T')[0] >= todayDay)
+      .filter((ev) => ev.plan_id === planId && (ev.start_date_local || '').split('T')[0] >= localToday)
       .map((ev) => String(ev.id));
 
-  const todayStr = new Date().toISOString().split('T')[0];
 
   const sortedEvents = useMemo(() => {
     return [...events].sort(
@@ -202,11 +257,161 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
     if (filterUpcoming) {
       return sortedEvents.filter((ev) => {
         const evDate = (ev.start_date_local || '').split('T')[0];
-        return evDate >= todayStr;
+        return evDate >= localToday;
       });
     }
     return sortedEvents;
-  }, [sortedEvents, filterUpcoming, todayStr]);
+  }, [sortedEvents, filterUpcoming, localToday]);
+
+  /** One calendar session, as in the list: tap to open its steps. */
+  const renderEvent = (ev: CalendarEvent) => {
+    const sport = getSportDetails(ev.type || 'Workout');
+    const isToday = (ev.start_date_local || '').startsWith(localToday);
+    const isBikeWorkout =
+      !ev.type ||
+      ev.type.toLowerCase().includes('ride') ||
+      ev.type.toLowerCase().includes('cycle') ||
+      ev.type.toLowerCase().includes('virtual') ||
+      ev.category === 'WORKOUT';
+
+    const isExpanded = expandedId === String(ev.id);
+    const parsedWorkout = isExpanded && isBikeWorkout ? resolveCalendarWorkout(ev, ftp) : null;
+
+    return (
+      <div
+        key={ev.id}
+        onClick={isBikeWorkout ? () => setExpandedId(isExpanded ? null : String(ev.id)) : undefined}
+        className={`py-6 ${isBikeWorkout ? 'cursor-pointer' : ''}`}
+      >
+        <div className="flex items-start justify-between gap-3 mb-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span
+              className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider"
+              style={{ backgroundColor: `${sport.color}18`, color: sport.color }}
+            >
+              {sport.label}
+            </span>
+            <span className="text-xs text-slate-400 font-semibold">
+              {/* Day-only sessions (library, most calendars) carry midnight: no time to show. */}
+              {(ev.start_date_local || '').endsWith('T00:00:00')
+                ? formatDateRelative(ev.start_date_local).replace(/,?\s*\d{1,2}[:.]\d{2}(\s?[AP]M)?$/i, '')
+                : formatDateRelative(ev.start_date_local)}
+            </span>
+            {ev.plan_name && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-slate-300">
+                {ev.plan_name}
+              </span>
+            )}
+            {ev.moving_time ? (
+              <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                <Clock className="w-3 h-3" />
+                {formatDuration(ev.moving_time)}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {ev.load ? (
+              <div className="flex items-center gap-1 text-xs font-black text-[#FC5200]">
+                <Zap className="w-3.5 h-3.5" />
+                <span>~{ev.load} {t('Load')}</span>
+              </div>
+            ) : null}
+            {isBikeWorkout && (
+              <span className="text-slate-400">
+                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <h4 className="text-lg font-bold text-white mb-2">{ev.name}</h4>
+
+        {ev.description && (
+          <p className="text-xs text-slate-400 leading-relaxed max-w-3xl mb-4 whitespace-pre-line">
+            {ev.description}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <div>
+            {ev.completed || doneIds.has(String(ev.id)) ? (
+              <span className="inline-flex items-center gap-1.5 text-[#00E5A3] font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {t('Done as planned')}
+              </span>
+            ) : isSession(ev) && (ev.start_date_local || '').split('T')[0] < localToday ? (
+              <span className="inline-flex items-center gap-1.5 text-slate-400 font-bold">
+                <XCircle className="w-3.5 h-3.5" />
+                {t('Planned, not done')}
+              </span>
+            ) : isToday ? (
+              <span className="inline-flex items-center gap-1.5 text-amber-400 font-bold">
+                <Zap className="w-3.5 h-3.5" />
+                {t('Scheduled Today')}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
+                <Hourglass className="w-3.5 h-3.5" />
+                {t('Upcoming Target')}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          {ev.workout_id &&
+            (confirmId === String(ev.id) ? (
+              <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                <button
+                  type="button"
+                  onClick={() => void remove([String(ev.id)])}
+                  className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 text-[11px] font-bold"
+                >
+                  {t('Remove this one')}
+                </button>
+                {ev.plan_id && (
+                  <button
+                    type="button"
+                    onClick={() => void remove(upcomingOfPlan(ev.plan_id!))}
+                    className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 text-[11px] font-bold"
+                  >
+                    {t('Remove the whole plan')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setConfirmId(null)}
+                  className="px-2 py-1 text-[11px] font-semibold text-slate-400"
+                >
+                  {t('Cancel')}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmId(String(ev.id))}
+                title={t('Remove')}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-red-400"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            ))}
+          {confirmId !== String(ev.id) && onRideWorkout && isBikeWorkout && (
+            <button
+              onClick={() => onRideWorkout(ev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 text-xs font-bold text-[#00E5A3] transition-all"
+            >
+              <Zap className="w-3.5 h-3.5 fill-current" />
+              <span>{t('Ride in Studio')}</span>
+            </button>
+          )}
+          </div>
+        </div>
+
+        {parsedWorkout && <WorkoutDetailPanel workout={parsedWorkout} ftp={ftp} />}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -238,7 +443,23 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center rounded-full bg-white/5 p-0.5">
+            {(['month', 'list'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all ${
+                  mode === m ? 'bg-[#00E5A3]/15 text-[#00E5A3]' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {m === 'month' ? t('Month') : t('List')}
+              </button>
+            ))}
+          </div>
+          {mode === 'list' && (
+          <>
           <button
             onClick={() => setFilterUpcoming(true)}
             className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all ${
@@ -259,10 +480,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
           >
             {t('All (')}{events.length})
           </button>
+          </>
+          )}
         </div>
       </div>
 
-      {/* Events Hairline List */}
+      {mode === 'month' ? (
+        <MonthCalendar onSelectActivity={onSelectActivity} renderPlanned={renderEvent} />
+      ) : (
+      /* Events Hairline List */
       <div className="divide-y divide-white/10">
         {displayedEvents.length === 0 ? (
           <div className="py-16 text-center">
@@ -271,157 +497,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout }) => 
             <p className="text-xs text-slate-400 mt-1">{t('Add a workout or a plan from the library, or plan sessions in your Intervals.icu calendar.')}</p>
           </div>
         ) : (
-          displayedEvents.map((ev: CalendarEvent) => {
-            const sport = getSportDetails(ev.type || 'Workout');
-            const isToday = (ev.start_date_local || '').startsWith(todayStr);
-            const isBikeWorkout =
-              !ev.type ||
-              ev.type.toLowerCase().includes('ride') ||
-              ev.type.toLowerCase().includes('cycle') ||
-              ev.type.toLowerCase().includes('virtual') ||
-              ev.category === 'WORKOUT';
-
-            const isExpanded = expandedId === String(ev.id);
-            const parsedWorkout = isExpanded && isBikeWorkout ? resolveCalendarWorkout(ev, ftp) : null;
-
-            return (
-              <div
-                key={ev.id}
-                onClick={isBikeWorkout ? () => setExpandedId(isExpanded ? null : String(ev.id)) : undefined}
-                className={`py-6 pl-4 border-l-2 transition-colors ${
-                  isBikeWorkout ? 'cursor-pointer' : ''
-                } ${
-                  isToday || isExpanded
-                    ? 'border-l-[#00E5A3]'
-                    : 'border-l-white/15 hover:border-l-[#00E5A3]/60'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span
-                      className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider"
-                      style={{ backgroundColor: `${sport.color}18`, color: sport.color }}
-                    >
-                      {sport.label}
-                    </span>
-                    <span className="text-xs text-slate-400 font-semibold">
-                      {/* Day-only sessions (library, most calendars) carry midnight: no time to show. */}
-                      {(ev.start_date_local || '').endsWith('T00:00:00')
-                        ? formatDateRelative(ev.start_date_local).replace(/,?\s*\d{1,2}[:.]\d{2}(\s?[AP]M)?$/i, '')
-                        : formatDateRelative(ev.start_date_local)}
-                    </span>
-                    {ev.plan_name && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-slate-300">
-                        {ev.plan_name}
-                      </span>
-                    )}
-                    {ev.moving_time ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                        <Clock className="w-3 h-3" />
-                        {formatDuration(ev.moving_time)}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {ev.load ? (
-                      <div className="flex items-center gap-1 text-xs font-black text-[#FC5200]">
-                        <Zap className="w-3.5 h-3.5" />
-                        <span>~{ev.load} {t('Load')}</span>
-                      </div>
-                    ) : null}
-                    {isBikeWorkout && (
-                      <span className="text-slate-400">
-                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <h4 className="text-lg font-bold text-white mb-2">{ev.name}</h4>
-
-                {ev.description && (
-                  <p className="text-xs text-slate-400 leading-relaxed max-w-3xl mb-4 whitespace-pre-line">
-                    {ev.description}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-between gap-3 text-xs">
-                  <div>
-                    {ev.completed ? (
-                      <span className="inline-flex items-center gap-1.5 text-[#00E5A3] font-bold">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {t('Completed')}
-                      </span>
-                    ) : isToday ? (
-                      <span className="inline-flex items-center gap-1.5 text-amber-400 font-bold">
-                        <Zap className="w-3.5 h-3.5" />
-                        {t('Scheduled Today')}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
-                        <Hourglass className="w-3.5 h-3.5" />
-                        {t('Upcoming Target')}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                  {ev.workout_id &&
-                    (confirmId === String(ev.id) ? (
-                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        <button
-                          type="button"
-                          onClick={() => void remove([String(ev.id)])}
-                          className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 text-[11px] font-bold"
-                        >
-                          {t('Remove this one')}
-                        </button>
-                        {ev.plan_id && (
-                          <button
-                            type="button"
-                            onClick={() => void remove(upcomingOfPlan(ev.plan_id!))}
-                            className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 text-[11px] font-bold"
-                          >
-                            {t('Remove the whole plan')}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setConfirmId(null)}
-                          className="px-2 py-1 text-[11px] font-semibold text-slate-400"
-                        >
-                          {t('Cancel')}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmId(String(ev.id))}
-                        title={t('Remove')}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-red-400"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    ))}
-                  {confirmId !== String(ev.id) && onRideWorkout && isBikeWorkout && (
-                    <button
-                      onClick={() => onRideWorkout(ev)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 text-xs font-bold text-[#00E5A3] transition-all"
-                    >
-                      <Zap className="w-3.5 h-3.5 fill-current" />
-                      <span>{t('Ride in Studio')}</span>
-                    </button>
-                  )}
-                  </div>
-                </div>
-
-                {parsedWorkout && <WorkoutDetailPanel workout={parsedWorkout} ftp={ftp} />}
-              </div>
-            );
-          })
+          displayedEvents.map(renderEvent)
         )}
       </div>
+      )}
 
       {library && <WorkoutLibraryModal initialTab={library} onClose={() => setLibrary(null)} />}
     </div>

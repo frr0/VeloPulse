@@ -285,7 +285,13 @@ function MainApp() {
             activity={selectedActivity}
             onBack={handleBackFromActivity}
             returnTabName={
-              returnTab === 'dashboard' ? t('Dashboard') : returnTab === 'fitness' ? t('Fitness') : t('Activities')
+              returnTab === 'dashboard'
+                ? t('Dashboard')
+                : returnTab === 'fitness'
+                  ? t('Fitness')
+                  : returnTab === 'plan'
+                    ? t('Training Plan')
+                    : t('Activities')
             }
             useImperial={useImperial}
             settings={settings}
@@ -334,7 +340,7 @@ function MainApp() {
             )}
 
             {currentTab === 'plan' && (
-              <CalendarView onRideWorkout={handleRideCalendarWorkout} />
+              <CalendarView onRideWorkout={handleRideCalendarWorkout} onSelectActivity={handleSelectActivity} />
             )}
 
             {currentTab === 'profile' && !credentials?.isDemo && (
