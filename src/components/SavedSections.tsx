@@ -19,7 +19,7 @@ import { getActivities } from '../services/intervals/api';
 import { loadAllActivities } from '../services/supabase/database';
 import { dedupeActivities } from '../services/localWorkouts';
 import type { Activity } from '../types/intervals';
-import { formatDateShort } from '../utils/formatters';
+import { formatDateShort, formatDateShortYear } from '../utils/formatters';
 import { LatLng, sectionShape } from '../utils/sectionMatching';
 import { useChartZoom, ZoomFrame } from './charts/ChartZoom';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './charts/ChartReadout';
@@ -445,6 +445,12 @@ const SectionHistory: React.FC<{
   const point = readout.point;
 
   const dateLabel = (ts: number) => formatDateShort(new Date(ts).toISOString());
+  const dateYearLabel = (ts: number) => formatDateShortYear(new Date(ts).toISOString());
+  // Fastest pass first; equal times keep the most recent on top.
+  const byTime = useMemo(
+    () => [...rows].sort((a, b) => a.durationSecs - b.durationSecs || b.ts - a.ts),
+    [rows]
+  );
 
   return (
     <div className="pb-5 pl-3 animate-fadeIn">
@@ -467,7 +473,7 @@ const SectionHistory: React.FC<{
         <>
           <ChartReadout
             className="mb-2"
-            label={point ? dateLabel(point.ts) : undefined}
+            label={point ? dateYearLabel(point.ts) : undefined}
             items={
               point
                 ? [
@@ -523,7 +529,7 @@ const SectionHistory: React.FC<{
           </div>
 
           <div className="mt-3 flex flex-col">
-            {[...rows].reverse().map((row) => (
+            {byTime.map((row) => (
               <button
                 type="button"
                 key={`${row.effort.activity.id}-${row.effort.startSec}`}
@@ -539,7 +545,7 @@ const SectionHistory: React.FC<{
                 className="group w-full text-left flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-0 text-xs enabled:hover:bg-white/[0.03] enabled:cursor-pointer -mx-2 px-2 rounded-md transition-colors"
               >
                 <div className="min-w-0 flex items-center gap-3">
-                  <span className="font-mono text-[#989dab] shrink-0 w-14">{dateLabel(row.ts)}</span>
+                  <span className="font-mono text-[#989dab] shrink-0 w-[4.5rem]">{dateYearLabel(row.ts)}</span>
                   <span className="text-slate-300 truncate group-enabled:group-hover:text-[#FC5200] transition-colors">
                     {row.effort.activity.name}
                   </span>

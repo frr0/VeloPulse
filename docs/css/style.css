@@ -599,6 +599,25 @@ h2 {
   margin-top: 44px;
 }
 
+.world-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
+}
+
+.world-pair figcaption {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: #989dab;
+  text-align: center;
+}
+
+@media (max-width: 680px) {
+  .world-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
 .tile-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

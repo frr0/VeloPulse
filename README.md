@@ -115,7 +115,8 @@ Pick the charts you want, and drag across any of them to zoom on a period.
 ### Indoor studio and smart trainer control
 
 <p align="center">
-  <img src="docs/screenshots/web-ride.jpg" alt="Studio - 3D road view with frameless HUD during a structured workout" width="100%" />
+  <img src="docs/screenshots/web-ride.jpg" alt="Studio - Alpine Pass: race day in a breakaway of six, fans and flags along the climb, frameless HUD during a structured workout" width="49%" />
+  <img src="docs/screenshots/web-ride-new-york.jpg" alt="Studio - New York: towers, taxis and parked cars along the avenue, frameless HUD during a structured workout" width="49%" />
 </p>
 
 Automatic FTMS ERG control, built-in workouts plus any Zwift `.zwo` file, pedal-to-start, and a `.fit`
@@ -126,7 +127,7 @@ on the phone, on a data-only cockpit.
 <summary>All studio features</summary>
 
 * **Lightweight Procedural 3D Graphics (Three.js)**:
-  * **4 Stylized Low-Poly Worlds**: ride through **Valley** (scenic mountain loop), **New York** (Manhattan avenues, Empire State Building, Statue of Liberty, One WTC), **Rome** (sampietrini roads, umbrella pines, Colosseum, Arch of Constantine, St. Peter's Dome), and **Paris** (Haussmann boulevards, Eiffel Tower, Arc de Triomphe, Louvre Pyramid).
+  * **5 Stylized Low-Poly Worlds**: ride through **Valley** (farms and fences), **Alpine Pass** (rock and snow slopes, guard rail, and race day: a breakaway of six, fans along the climb, the mountain prize arch at the summit), **Coast** (islands in the sea), **New York** (towers at the sidewalk, parked cars and oncoming traffic), and **Paris** (stone buildings with slate roofs, plane trees, the Eiffel Tower).
   * **4 Instant Lighting Themes**: switch between **Day**, **Golden Hour**, **Mist**, and **Night** (complete with glowing illuminated building windows, streetlamps, and bike headlight).
   * **Articulated 3D Cyclist & Live Peloton**: ride in a steady third-person chase view behind a road cyclist with realistic 2-segment inverse-kinematics pedaling and spinning spoked wheels, synchronized 1:1 with your real speed (stopping cleanly at 0 km/h), while overtaking and being overtaken by NPC riders.
   * **Ultra-Light Eco Mode**: zero heavy external texture downloads—all geometry is instanced (< 15 draw calls) with **Eco (30fps, DPR 1×)** and **60fps** toggles so it runs smoothly even on integrated laptop GPUs.
@@ -141,7 +142,7 @@ on the phone, on a data-only cockpit.
   * Redesigned **Workout Library** with category filters (*Recovery*, *Endurance*, *Sweet Spot*, *Threshold*, *VO2 Max*, *Sprint*, *Test*), live SVG power-profile sparklines, duration/TSS/IF badges, and drag-and-drop `.zwo` upload.
   * Automatic FTMS ERG wattage control (`0x2AD9`), live ERG Bias (±5%), and interval skip.
 * **Virtual GPS `.FIT` Export, Permanent Storage & Direct Upload**:
-  * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in (Dolomites, Central Park, Rome, or Paris) and identifies the device as a Garmin Edge 1050 so Strava, Garmin Connect, and Intervals.icu display a full route map and metrics.
+  * Every `.fit` file embeds a real-world scenic **virtual GPS route** matching the world you rode in, and identifies the device as a Garmin Edge 1050 so Strava, Garmin Connect, and Intervals.icu display a full route map and metrics.
   * Real trainer sessions are saved **permanently inside Veloberg** (local storage + Supabase DB) with full telemetry streams and cross-provider duplicate detection—and can be uploaded directly or automatically to **Intervals.icu** and **Strava**.
 
 </details>
