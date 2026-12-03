@@ -81,16 +81,19 @@ async function stravaGet(token: string, path: string): Promise<Response> {
   return res;
 }
 
+/** Activities started after and/or before the given times (epoch seconds), newest first. */
 export async function listActivities(
   token: string,
-  afterEpoch: number,
+  range: { after?: number; before?: number },
   page: number,
   perPage: number
 ): Promise<Array<Record<string, any>>> {
-  const res = await stravaGet(
-    token,
-    `/athlete/activities?after=${afterEpoch}&per_page=${perPage}&page=${page}`
-  );
+  const params = new URLSearchParams();
+  if (range.after !== undefined) params.set('after', String(range.after));
+  if (range.before !== undefined) params.set('before', String(range.before));
+  params.set('per_page', String(perPage));
+  params.set('page', String(page));
+  const res = await stravaGet(token, `/athlete/activities?${params.toString()}`);
   if (!res.ok) throw new Error(`Strava API error (${res.status})`);
   return (await res.json()) as Array<Record<string, any>>;
 }
