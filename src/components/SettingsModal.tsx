@@ -32,6 +32,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isImporting, setIsImporting] = useState(false);
   const [importStatus, setImportStatus] = useState<{ message: string; isError?: boolean } | null>(null);
 
+  // The form starts from the saved settings when the window opens. It is not
+  // reloaded while open: a data refresh in the background would otherwise wipe
+  // what the user is typing (the bike weight went back to its old value).
   useEffect(() => {
     if (isOpen) {
       const initialZones =
@@ -41,7 +44,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setFormData({ ...settings, hrZones: initialZones });
       setImportStatus(null);
     }
-  }, [isOpen, settings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

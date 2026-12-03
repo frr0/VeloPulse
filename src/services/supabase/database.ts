@@ -74,7 +74,7 @@ function mapProfileToAthlete(
 }
 
 const PROFILE_COLUMNS =
-  'id,email,full_name,avatar_url,city,country,use_imperial,ftp,weight_kg,max_hr,resting_hr,vo2max,sport_settings';
+  'id,email,full_name,avatar_url,city,country,use_imperial,ftp,weight_kg,max_hr,resting_hr,vo2max,sport_settings,rider_settings';
 
 function isMissingSchemaObjectError(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
@@ -393,6 +393,17 @@ export async function loadUserBundle(
     events,
     powerCurve,
   };
+}
+
+/**
+ * Saves the rider settings kept in the account (`profiles.rider_settings`),
+ * e.g. the bike weight. The whole object is written: pass the current one with
+ * the change merged in.
+ */
+export async function saveRiderSettings(userId: string, riderSettings: Record<string, unknown>): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from('profiles').upsert({ id: userId, rider_settings: riderSettings });
+  if (error) throw new Error(error.message);
 }
 
 export async function saveUserUnits(userId: string, useImperial: boolean): Promise<void> {

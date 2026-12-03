@@ -18,7 +18,7 @@ import {
 import { convertCalendarEventToWorkout } from './utils/workoutConverter';
 import { findLibraryWorkout, workoutToZwo } from './services/workout/library';
 import { getDefaultHrZones } from './utils/zones';
-import { loadSettingsFor, readStoredSettings, saveSettings } from './utils/userSettings';
+import { DEFAULT_SETTINGS, loadSettingsFor, readStoredSettings, saveSettings } from './utils/userSettings';
 import { sportSettingsToHrZones } from './services/intervals/api';
 import { useIsMobile } from './hooks/useIsMobile';
 
@@ -67,7 +67,7 @@ function MainApp() {
   // Re-render the whole tree when the language changes.
   useLang();
   const phoneLayout = useIsMobile();
-  const { authUser, credentials, athlete, isLoading, useImperial } = useApp();
+  const { authUser, credentials, athlete, isLoading, useImperial, accountBikeWeightKg, saveBikeWeight } = useApp();
   const hasSession = Boolean(authUser || credentials);
 
   // Password reset link: the user arrives signed in and chooses a new password.
@@ -175,8 +175,12 @@ function MainApp() {
         if (!prev.hrZones || prev.hrZones.length === 0 || athlete.sportSettings) {
           const matchSport = athlete.sportSettings?.find((s) => s.types?.includes('Ride') || s.id === 'Ride') || athlete.sportSettings?.[0];
           if (matchSport?.hr_zones && matchSport.hr_zones.length > 0) {
-            updated.hrZones = sportSettingsToHrZones(matchSport, updated.maxHeartRate, updated.restingHeartRate);
-            changed = true;
+            const zones = sportSettingsToHrZones(matchSport, updated.maxHeartRate, updated.restingHeartRate);
+            // Same zones again: keep the settings object, so nothing re-renders or resets.
+            if (JSON.stringify(zones) !== JSON.stringify(prev.hrZones)) {
+              updated.hrZones = zones;
+              changed = true;
+            }
           } else if (!prev.hrZones || prev.hrZones.length === 0) {
             updated.hrZones = getDefaultHrZones(updated.maxHeartRate, updated.restingHeartRate);
             changed = true;
@@ -192,8 +196,30 @@ function MainApp() {
     // Runs again once the settings of the signed-in account are loaded.
   }, [athlete, loadedOwner]);
 
+  // The bike weight lives in the account, so it is the same on every device
+  // and survives signing out. Once the settings of the signed-in account are
+  // loaded: the account value wins; an account without one takes the value
+  // set on this device, when it is not the default.
+  const accountSettingsReady = Boolean(authUser) && !isLoading && loadedOwner === settingsOwner;
+  useEffect(() => {
+    if (!accountSettingsReady || accountBikeWeightKg === undefined) return;
+    if (accountBikeWeightKg === null) {
+      if (settings.bikeWeightKg !== DEFAULT_SETTINGS.bikeWeightKg) saveBikeWeight(settings.bikeWeightKg);
+      return;
+    }
+    if (accountBikeWeightKg === settings.bikeWeightKg) return;
+    setSettings((prev) => {
+      const updated = { ...prev, bikeWeightKg: accountBikeWeightKg };
+      saveSettings(updated);
+      return updated;
+    });
+    // Only when the account value or the loaded account changes, not on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountSettingsReady, accountBikeWeightKg]);
+
   // Persist settings changes
   const handleUpdateSettings = (newSettings: UserSettings) => {
+    if (authUser && newSettings.bikeWeightKg !== settings.bikeWeightKg) saveBikeWeight(newSettings.bikeWeightKg);
     setSettings(newSettings);
     saveSettings(newSettings);
   };

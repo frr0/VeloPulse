@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
+  readAccountBikeWeight,
   LEGACY_SETTINGS_KEY,
   SETTINGS_KEY,
   SETTINGS_OWNER_KEY,
@@ -93,5 +94,21 @@ describe('numeric drafts', () => {
     expect(settleNumberDraft('7', 75, weight)).toBe(30);
     expect(settleNumberDraft('500', 75, weight)).toBe(200);
     expect(settleNumberDraft('70', 75, weight)).toBe(70);
+  });
+});
+
+describe('readAccountBikeWeight', () => {
+  it('reads the bike weight saved in the account', () => {
+    expect(readAccountBikeWeight({ bike_weight_kg: 7.4 })).toBe(7.4);
+    expect(readAccountBikeWeight({ bike_weight_kg: 9, other: true })).toBe(9);
+  });
+
+  it('is null without a valid weight in range', () => {
+    expect(readAccountBikeWeight(null)).toBeNull();
+    expect(readAccountBikeWeight({})).toBeNull();
+    expect(readAccountBikeWeight({ bike_weight_kg: '8' })).toBeNull();
+    expect(readAccountBikeWeight({ bike_weight_kg: Number.NaN })).toBeNull();
+    expect(readAccountBikeWeight({ bike_weight_kg: 2 })).toBeNull();
+    expect(readAccountBikeWeight({ bike_weight_kg: 40 })).toBeNull();
   });
 });

@@ -77,6 +77,21 @@ export function loadSettingsFor(ownerId: string | null, storage: Storage = local
   return cleaned;
 }
 
+/** Range of the bike + gear weight, in kg (the settings field uses the same). */
+export const BIKE_WEIGHT_LIMITS = { min: 3, max: 35 } as const;
+
+/**
+ * Bike + gear weight saved in the account (`profiles.rider_settings.bike_weight_kg`),
+ * or null when the account has none or the value is not a weight in range.
+ */
+export function readAccountBikeWeight(riderSettings: unknown): number | null {
+  if (!riderSettings || typeof riderSettings !== 'object') return null;
+  const value = (riderSettings as Record<string, unknown>).bike_weight_kg;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (value < BIKE_WEIGHT_LIMITS.min || value > BIKE_WEIGHT_LIMITS.max) return null;
+  return value;
+}
+
 /** Drops the athlete values from the device (sign out). */
 export function clearPersonalSettings(storage: Storage = localStorage): void {
   saveSettings(withoutPersonalSettings(readStoredSettings(storage)), storage);
