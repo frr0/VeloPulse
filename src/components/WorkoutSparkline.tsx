@@ -13,7 +13,10 @@ const getZoneColor = (powerRatio: number): string => {
 };
 
 /** A small power profile of a structured workout, coloured by zone. */
-export const MiniWorkoutSparkline: React.FC<{ workout: ParsedWorkout }> = ({ workout }) => {
+export const MiniWorkoutSparkline: React.FC<{ workout: ParsedWorkout; className?: string }> = ({
+  workout,
+  className = 'w-full h-10',
+}) => {
   const total = Math.max(1, workout.totalDurationSeconds);
   const maxP = Math.max(
     1.15,
@@ -24,7 +27,7 @@ export const MiniWorkoutSparkline: React.FC<{ workout: ParsedWorkout }> = ({ wor
   const ftpY = h - (1.0 / maxP) * (h - 4);
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-10 block" preserveAspectRatio="none">
+    <svg viewBox={`0 0 ${w} ${h}`} className={`${className} block`} preserveAspectRatio="none">
       <line
         x1="0"
         y1={ftpY}

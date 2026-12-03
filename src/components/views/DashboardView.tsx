@@ -1,9 +1,7 @@
 import {
   Activity as PulseIcon,
   Calendar,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Clock,
   Droplet,
   Flame,
@@ -21,8 +19,10 @@ import {
   Zap,
 } from 'lucide-react';
 import { profileValues } from '../../utils/athleteProfile';
-import React, { useMemo, useState } from 'react';
-import { resolveCalendarWorkout, WorkoutDetailPanel } from '../WorkoutDetailPanel';
+import React, { useMemo } from 'react';
+import { resolveCalendarWorkout } from '../WorkoutDetailPanel';
+import { MiniWorkoutSparkline } from '../WorkoutSparkline';
+import { focusCalendarWorkout } from '../../utils/calendarFocus';
 import { isoDay, isSession } from '../../utils/calendarMonth';
 import { activityToOpen } from '../../utils/activityLookup';
 import { useApp } from '../../context/AppContext';
@@ -92,14 +92,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const todayEvent = events.find(
     (e) => isSession(e) && e.start_date_local && e.start_date_local.startsWith(todayStr)
   );
-  // Today's workout opens in place, as in the calendar.
-  const [workoutOpen, setWorkoutOpen] = useState(false);
   const ftp = athlete?.ftp && athlete.ftp > 0 ? Math.round(athlete.ftp) : 250;
+  // A tiny profile of today's workout; the whole workout is in the calendar.
   const todayWorkout = useMemo(
-    () => (workoutOpen && todayEvent ? resolveCalendarWorkout(todayEvent, ftp) : null),
-    [workoutOpen, todayEvent, ftp]
+    () => (todayEvent ? resolveCalendarWorkout(todayEvent, ftp) : null),
+    [todayEvent, ftp]
   );
-
+  const openTodayInCalendar = () => {
+    if (!todayEvent) return;
+    focusCalendarWorkout(todayStr, String(todayEvent.id));
+    onNavigateTab('plan');
+  };
   // Last 30 days volume & training summary
   const summary30d = useMemo(() => {
     const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
@@ -528,67 +531,64 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </>
       )}
 
-      {/* Today's Planned Workout Strip (editorial hairline style): tap to open its steps. */}
+      {/* Today's Planned Workout Strip (editorial hairline style): tap to see it in the calendar. */}
       {todayEvent && (
-        <div className="pl-4 border-l-2 border-[#00E5A3] py-2 pb-8 border-b border-white/10">
-          <div
-            role="button"
-            tabIndex={0}
-            aria-expanded={workoutOpen}
-            onClick={() => setWorkoutOpen((v) => !v)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setWorkoutOpen((v) => !v);
-              }
-            }}
-            className="cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-          >
-            <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#00E5A3]" />
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
-                  {t('Today\'s Planned Workout')}
-                </span>
-                {todayEvent.load && (
-                  <span className="text-xs font-mono font-bold text-[#FC5200] ml-2">
-                    ~{todayEvent.load} {t('TSS')}
-                  </span>
-                )}
-              </div>
-              <h3 className="text-lg font-extrabold text-white flex items-center gap-2">
-                {todayEvent.name}
-                {workoutOpen ? (
-                  <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                )}
-              </h3>
-              {todayEvent.description && (
-                <p className="text-xs text-[#989dab] mt-1 leading-relaxed max-w-xl">
-                  {todayEvent.description}
-                </p>
-              )}
-              {todayEvent.moving_time && (
-                <span className="text-xs text-[#989dab] font-mono block mt-1.5">
-                  {t('Target duration:')} {formatDuration(todayEvent.moving_time)}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={openTodayInCalendar}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openTodayInCalendar();
+            }
+          }}
+          className="group cursor-pointer pl-4 border-l-2 border-[#00E5A3] py-2 pb-8 border-b border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Calendar className="w-3.5 h-3.5 text-[#00E5A3]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+                {t('Today\'s Planned Workout')}
+              </span>
+              {todayEvent.load && (
+                <span className="text-xs font-mono font-bold text-[#FC5200] ml-2">
+                  ~{todayEvent.load} {t('TSS')}
                 </span>
               )}
             </div>
-
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onRideWorkout) onRideWorkout(todayEvent);
-                else onNavigateTab('ride');
-              }}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#00E5A3]/10 hover:bg-[#00E5A3]/20 text-xs font-bold text-[#00E5A3] shrink-0 transition-all"
-            >
-              <Zap className="w-3.5 h-3.5 fill-current" />
-              <span>{t('Ride in 3D Studio')}</span>
-            </button>
+            <h3 className="text-lg font-extrabold text-white flex items-center gap-1.5 group-hover:text-[#00E5A3] transition-colors">
+              {todayEvent.name}
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </h3>
+            {todayEvent.description && (
+              <p className="text-xs text-[#989dab] mt-1 leading-relaxed max-w-xl">
+                {todayEvent.description}
+              </p>
+            )}
+            {todayEvent.moving_time && (
+              <span className="text-xs text-[#989dab] font-mono block mt-1.5">
+                {t('Target duration:')} {formatDuration(todayEvent.moving_time)}
+              </span>
+            )}
+            {todayWorkout && todayWorkout.intervals.length > 0 && (
+              <div className="mt-2 w-40 opacity-90">
+                <MiniWorkoutSparkline workout={todayWorkout} className="w-full h-5" />
+              </div>
+            )}
           </div>
-          {todayWorkout && <WorkoutDetailPanel workout={todayWorkout} ftp={ftp} />}
+
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onRideWorkout) onRideWorkout(todayEvent);
+              else onNavigateTab('ride');
+            }}
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#00E5A3]/10 hover:bg-[#00E5A3]/20 text-xs font-bold text-[#00E5A3] shrink-0 transition-all"
+          >
+            <Zap className="w-3.5 h-3.5 fill-current" />
+            <span>{t('Ride in 3D Studio')}</span>
+          </button>
         </div>
       )}
 

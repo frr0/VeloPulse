@@ -33,7 +33,7 @@ export const WorkoutDetailPanel: React.FC<{ workout: ParsedWorkout; ftp: number 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   // Pointer over the chart, as a fraction of its width: a thin line, as in the activity charts.
   const [cursor, setCursor] = useState<number | null>(null);
-  const [showSteps, setShowSteps] = useState(true);
+  const [showSteps, setShowSteps] = useState(false);
   const total = Math.max(1, workout.totalDurationSeconds);
   const pointAt = (el: HTMLElement, clientX: number) => {
     const box = el.getBoundingClientRect();

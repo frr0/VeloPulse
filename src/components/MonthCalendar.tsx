@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useActivityHistory } from '../hooks/useActivityHistory';
@@ -16,12 +16,16 @@ import {
   monthWeeks,
   PLANNED_COLOR,
 } from '../utils/calendarMonth';
+import { calendarState } from '../utils/calendarFocus';
 import { formatDuration } from '../utils/formatters';
 
 interface MonthCalendarProps {
   onSelectActivity?: (activity: Activity) => void;
   /** A planned session of the selected day, drawn as in the list (tap to open its steps). */
   renderPlanned: (event: CalendarEvent) => React.ReactNode;
+  /** The planned workout open in the day list, and how to open or close one. */
+  openEventId: string | null;
+  onToggleEvent: (id: string) => void;
 }
 
 /**
@@ -59,14 +63,9 @@ const STATE_LEGEND: Array<{ entry: DayEntry; label: string }> = [
 const entryName = (entry: DayEntry) =>
   entry.kind === 'activity' ? entry.activity.name || entry.activity.type : entry.event.name;
 
-/** Month and day shown, for this page load. */
-const remembered: { cursor: { year: number; month: number } | null; selected: string | null } = {
-  cursor: null,
-  selected: null,
-};
 
 /** One month: past activities as dots coloured by load, planned workouts in a neutral colour. */
-export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, renderPlanned }) => {
+export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, renderPlanned, openEventId, onToggleEvent }) => {
   const { events, athlete } = useApp();
   const th = useMemo<LoadThresholds>(() => {
     const ride = athlete?.sportSettings?.find((ss) => ss.types?.some((ty) => /ride/i.test(ty)));
@@ -80,20 +79,20 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
   const now = new Date();
   const today = isoDay(now);
   // Kept while an activity opened from here is shown, so Back returns to the same day.
-  const [cursor, setCursorState] = useState(() => remembered.cursor ?? { year: now.getFullYear(), month: now.getMonth() });
+  const [cursor, setCursorState] = useState(() => calendarState.cursor ?? { year: now.getFullYear(), month: now.getMonth() });
   const [selected, setSelectedState] = useState<string | null>(() =>
-    remembered.cursor ? remembered.selected : today
+    calendarState.cursor ? calendarState.selected : today
   );
   const setCursor: typeof setCursorState = (next) =>
     setCursorState((prev) => {
       const value = typeof next === 'function' ? next(prev) : next;
-      remembered.cursor = value;
+      calendarState.cursor = value;
       return value;
     });
   const setSelected: typeof setSelectedState = (next) =>
     setSelectedState((prev) => {
       const value = typeof next === 'function' ? next(prev) : next;
-      remembered.selected = value;
+      calendarState.selected = value;
       return value;
     });
   // Plans are loaded from this day on: before it, a ride without one may still have had one.
@@ -294,47 +293,59 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
               const load = entryLoad(e, th);
               if (e.kind === 'activity') {
                 const a = e.activity;
+                const planned = e.planned;
+                const plannedOpen = planned !== undefined && openEventId === String(planned.id);
                 return (
-                  <div key={i} className="flex items-center justify-between gap-3 text-xs">
-                    <button
-                      type="button"
-                      disabled={!onSelectActivity}
-                      onClick={() => onSelectActivity?.(a)}
-                      className="flex items-center gap-2 min-w-0 text-left group disabled:cursor-default"
-                    >
-                      <Dot entry={e} th={th} />
-                      <span className="min-w-0">
-                        <span className="block font-bold text-[#38BDF8] group-hover:underline group-disabled:no-underline group-disabled:text-slate-200 truncate">
-                          {a.name || a.type}
-                        </span>
-                        {e.planned ? (
-                          <span className="flex items-center gap-1 text-[#00E5A3]">
-                            <CheckCircle2 className="w-3 h-3" />
-                            {t('Done as planned: {name}', { name: e.planned.name })}
+                  <div key={i}>
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <button
+                        type="button"
+                        disabled={!onSelectActivity}
+                        onClick={() => onSelectActivity?.(a)}
+                        className="flex items-center gap-2 min-w-0 text-left group disabled:cursor-default"
+                      >
+                        <Dot entry={e} th={th} />
+                        <span className="min-w-0">
+                          <span className="block font-bold text-[#38BDF8] group-hover:underline group-disabled:no-underline group-disabled:text-slate-200 truncate">
+                            {a.name || a.type}
                           </span>
-                        ) : plansFrom !== null && selected >= plansFrom ? (
-                          <span className="text-slate-500">{t('Done, not planned')}</span>
+                          {e.planned ? null : plansFrom !== null && selected >= plansFrom ? (
+                            <span className="text-slate-500">{t('Done, not planned')}</span>
+                          ) : null}
+                        </span>
+                      </button>
+                      <span className="flex items-center gap-3 shrink-0 font-mono text-slate-400">
+                        {a.moving_time ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {formatDuration(a.moving_time)}
+                          </span>
                         ) : null}
+                        {load > 0 && (
+                          <span
+                            className="font-bold"
+                            style={{ color: loadColor(load) }}
+                            title={activityLoad(a, th).source === 'hr' ? t('Estimated from heart rate') : undefined}
+                          >
+                            {activityLoad(a, th).source === 'given' ? '' : '~'}
+                            {load} {activityLoad(a, th).source === 'hr' ? 'hrTSS' : 'TSS'}
+                          </span>
+                        )}
                       </span>
-                    </button>
-                    <span className="flex items-center gap-3 shrink-0 font-mono text-slate-400">
-                      {a.moving_time ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {formatDuration(a.moving_time)}
-                        </span>
-                      ) : null}
-                      {load > 0 && (
-                        <span
-                          className="font-bold"
-                          style={{ color: loadColor(load) }}
-                          title={activityLoad(a, th).source === 'hr' ? t('Estimated from heart rate') : undefined}
-                        >
-                          {activityLoad(a, th).source === 'given' ? '' : '~'}
-                          {load} {activityLoad(a, th).source === 'hr' ? 'hrTSS' : 'TSS'}
-                        </span>
-                      )}
-                    </span>
+                    </div>
+                    {planned && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleEvent(String(planned.id))}
+                        aria-expanded={plannedOpen}
+                        className="ml-5 mt-0.5 flex items-center gap-1 text-xs text-[#00E5A3] hover:underline text-left"
+                      >
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                        {t('Done as planned: {name}', { name: planned.name })}
+                        {plannedOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                    {plannedOpen && planned && <div className="ml-5">{renderPlanned(planned)}</div>}
                   </div>
                 );
               }
