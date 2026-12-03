@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { clearPowerCurveCache } from '../hooks/usePowerCurveFor';
-import { clearPersonalSettings } from '../utils/userSettings';
+import { clearPersonalSettings, readAccountBikeWeight } from '../utils/userSettings';
 import { addPlanned, loadDevicePlanned, PlannedDraft, PlannedStore, removePlanned } from '../services/plannedWorkouts';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -40,6 +40,7 @@ import {
   loadUserBundle,
   ACTIVITY_PAGE_SIZE,
   saveUserUnits,
+  saveRiderSettings,
   saveVelobergActivityToDatabase,
   syncStravaViaBackend,
   disconnectStravaViaBackend,
@@ -108,6 +109,13 @@ interface AppContextType {
   isRefreshing: boolean;
   error: string | null;
   useImperial: boolean;
+  /**
+   * Bike + gear weight saved in the account: undefined until the profile is
+   * loaded (or without an account), null when the account has none yet.
+   */
+  accountBikeWeightKg: number | null | undefined;
+  /** Saves the bike + gear weight in the account (signed-in users only). */
+  saveBikeWeight: (kg: number) => void;
   // Legacy / non-Supabase auth
   login: (apiKey: string, athleteId?: string) => Promise<void>;
   loginDemo: () => Promise<void>;
@@ -230,6 +238,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [useImperial, setUseImperial] = useState<boolean>(false);
+  const [accountBikeWeightKg, setAccountBikeWeightKg] = useState<number | null | undefined>(undefined);
+  /** The account's rider settings as last loaded or saved: a save merges into it. */
+  const riderSettingsRef = useRef<Record<string, unknown>>({});
   // The user whose data is loaded (or loading). Supabase reports the same session
   // several times (initial session, token refresh every hour, app back in front):
   // only a different user needs the data read again.
@@ -248,6 +259,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPowerCurve(bundle.powerCurve);
     if (bundle.profile && typeof bundle.profile.use_imperial === 'boolean') {
       setUseImperial(bundle.profile.use_imperial);
+    }
+    if (bundle.profile) {
+      const riderSettings = bundle.profile.rider_settings;
+      riderSettingsRef.current =
+        riderSettings && typeof riderSettings === 'object' && !Array.isArray(riderSettings) ? { ...riderSettings } : {};
+      setAccountBikeWeightKg(readAccountBikeWeight(riderSettingsRef.current));
     }
 
     const intervalsConn = bundle.connections.find((c) => c.provider === 'intervals' && c.status === 'connected');
@@ -357,6 +374,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           void clearCachedBundles();
           void clearCachedStreams();
           clearPersonalSettings();
+          riderSettingsRef.current = {};
+          setAccountBikeWeightKg(undefined);
           setLocalDataOwner(null);
           setAuthUser(null);
           setProviderConnections([]);
@@ -764,6 +783,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearPowerCurveCache();
     // FTP, weight and heart rate of this athlete do not stay on the device.
     clearPersonalSettings();
+    riderSettingsRef.current = {};
+    setAccountBikeWeightKg(undefined);
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);
@@ -833,6 +854,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isSupabaseMode && authUser) {
       saveUserUnits(authUser.id, updated).catch(() => {});
     }
+  };
+
+  const saveBikeWeight = (kg: number) => {
+    if (!isSupabaseMode || !authUser) return;
+    const next = { ...riderSettingsRef.current, bike_weight_kg: kg };
+    riderSettingsRef.current = next;
+    setAccountBikeWeightKg(kg);
+    saveRiderSettings(authUser.id, next).catch((err) => console.warn('Failed saving the bike weight:', err?.message));
   };
 
   const clearError = () => setError(null);
@@ -976,6 +1005,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteAccount,
     refreshData,
     toggleUnits,
+    saveBikeWeight,
     clearError,
   });
   actionsRef.current = {
@@ -997,6 +1027,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteAccount,
     refreshData,
     toggleUnits,
+    saveBikeWeight,
     clearError,
   };
 
@@ -1023,6 +1054,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteAccount: () => actionsRef.current.deleteAccount(),
       refreshData: () => actionsRef.current.refreshData(),
       toggleUnits: () => actionsRef.current.toggleUnits(),
+      saveBikeWeight: (kg: number) => actionsRef.current.saveBikeWeight(kg),
       clearError: () => actionsRef.current.clearError(),
     }),
     []
@@ -1051,6 +1083,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isRefreshing,
       error,
       useImperial,
+      accountBikeWeightKg,
       ...stableActions,
     }),
     [
@@ -1074,6 +1107,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isRefreshing,
       error,
       useImperial,
+      accountBikeWeightKg,
       stableActions,
     ]
   );
