@@ -62,6 +62,38 @@ describe('calendarEntries', () => {
     ]);
   });
 
+  it('does not count a road ride as a Veloberg library workout done', () => {
+    const map = calendarEntries(
+      [act('road', '2026-12-03T18:51:59')],
+      [ev('lib-1', '2026-12-03', { name: 'Ramp Test', type: 'Ride' })],
+      ['2026-12-03'],
+      '2026-12-04'
+    );
+    const entries = map.get('2026-12-03')!;
+    expect(entries).toHaveLength(2);
+    expect(entries.find((e) => e.kind === 'activity')).toMatchObject({ planned: undefined });
+    expect(entries.find((e) => e.kind === 'planned')).toMatchObject({ missed: true });
+  });
+
+  it('counts a library workout done when ridden in Veloberg', () => {
+    const session = { ...act('vp-local-1', '2026-12-03T18:00:00', 'VirtualRide'), name: 'Ramp Test • Valle' };
+    const other = { ...act('vp-local-2', '2026-12-03T07:00:00', 'VirtualRide'), name: 'Sweet Spot • City' };
+    const map = calendarEntries(
+      [other, session],
+      [ev('lib-1', '2026-12-03', { name: 'Ramp Test', type: 'Ride' })],
+      ['2026-12-03'],
+      '2026-12-04'
+    );
+    const entries = map.get('2026-12-03')!;
+    expect(entries).toHaveLength(2);
+    expect(entries.find((e) => e.kind === 'activity' && e.activity.id === 'vp-local-1')).toMatchObject({
+      planned: { id: 'lib-1' },
+    });
+    expect(entries.find((e) => e.kind === 'activity' && e.activity.id === 'vp-local-2')).toMatchObject({
+      planned: undefined,
+    });
+  });
+
   it('does not merge a ride plan into a run', () => {
     const map = calendarEntries([act('run', '2026-12-01T07:00:00', 'Run')], [ev('plan', '2026-12-01')], days, today);
     const entries = map.get('2026-12-01')!;

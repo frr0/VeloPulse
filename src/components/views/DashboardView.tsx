@@ -543,7 +543,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               openTodayInCalendar();
             }
           }}
-          className="group cursor-pointer pl-4 border-l-2 border-v-mint py-2 pb-8 border-b border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+          className="group cursor-pointer pl-4 border-l-2 border-v-mint py-2 pb-6 border-b border-white/10 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-10"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1.5">
@@ -571,24 +571,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {t('Target duration:')} {formatDuration(todayEvent.moving_time)}
               </span>
             )}
-            {todayWorkout && todayWorkout.intervals.length > 0 && (
-              <div className="mt-2 w-40 opacity-90">
-                <MiniWorkoutSparkline workout={todayWorkout} className="w-full h-5" />
-              </div>
-            )}
           </div>
 
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              if (onRideWorkout) onRideWorkout(todayEvent);
-              else onNavigateTab('ride');
-            }}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-v-mint/10 hover:bg-v-mint/20 text-xs font-bold text-v-mint shrink-0 transition-all"
-          >
-            <Zap className="w-3.5 h-3.5 fill-current" />
-            <span>{t('Ride in 3D Studio')}</span>
-          </button>
+          {/* Phone: the workout profile and the button side by side. Wider screens:
+              the profile on the right, with the button under it. */}
+          <div className="w-full md:w-72 shrink-0 flex items-center gap-3 md:flex-col md:items-stretch md:gap-4">
+            {todayWorkout && todayWorkout.intervals.length > 0 && (
+              <div className="flex-1 min-w-0 opacity-90">
+                <MiniWorkoutSparkline workout={todayWorkout} className="w-full h-9 md:h-12" />
+              </div>
+            )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onRideWorkout) onRideWorkout(todayEvent);
+                else onNavigateTab('ride');
+              }}
+              className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-v-mint/10 hover:bg-v-mint/20 text-xs font-bold text-v-mint shrink-0 md:self-end transition-all"
+            >
+              <Zap className="w-3.5 h-3.5 fill-current" />
+              <span>{t('Ride in 3D Studio')}</span>
+            </button>
+          </div>
         </div>
       )}
 
