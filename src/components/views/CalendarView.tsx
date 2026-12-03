@@ -11,7 +11,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CalendarEvent } from '../../types/intervals';
 import { formatDateRelative, formatDuration, getSportDetails } from '../../utils/formatters';
@@ -23,10 +23,8 @@ import { MonthCalendar } from '../MonthCalendar';
 import type { Activity } from '../../types/intervals';
 import { useActivityHistory } from '../../hooks/useActivityHistory';
 import { doneEventIds, isoDay, isSession } from '../../utils/calendarMonth';
+import { calendarState } from '../../utils/calendarFocus';
 
-
-/** Month or list, kept while an activity opened from here is shown. */
-let rememberedMode: 'month' | 'list' = 'month';
 
 interface CalendarViewProps {
   onRideWorkout?: (event: CalendarEvent) => void;
@@ -39,9 +37,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
   const localToday = isoDay(new Date());
   // Planned sessions an activity carried out (same day, same sport).
   const doneIds = useMemo(() => doneEventIds(activities, events, localToday), [activities, events, localToday]);
-  const [mode, setModeState] = useState<'month' | 'list'>(() => rememberedMode);
+  const [mode, setModeState] = useState<'month' | 'list'>(() => calendarState.mode);
   const setMode = (next: 'month' | 'list') => {
-    rememberedMode = next;
+    calendarState.mode = next;
     setModeState(next);
   };
   const ftp = athlete?.ftp && athlete.ftp > 0 ? Math.round(athlete.ftp) : 250;
@@ -49,7 +47,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
   const [library, setLibrary] = useState<LibraryTab | null>(null);
   // Library workout whose delete choice is open.
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Opened from the Today page: bring that workout into view.
+  useEffect(() => {
+    const id = calendarState.scrollToId;
+    if (!id) return;
+    const timer = window.setTimeout(() => {
+      calendarState.scrollToId = null;
+      document.getElementById(`calendar-event-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const [expandedId, setExpandedIdState] = useState<string | null>(() => calendarState.expandedId);
+  const setExpandedId = (id: string | null) => {
+    calendarState.expandedId = id;
+    setExpandedIdState(id);
+  };
 
   const remove = async (ids: string[]) => {
     setConfirmId(null);
@@ -99,6 +111,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
     return (
       <div
         key={ev.id}
+        id={`calendar-event-${ev.id}`}
         onClick={isBikeWorkout ? () => setExpandedId(isExpanded ? null : String(ev.id)) : undefined}
         className={`py-6 ${isBikeWorkout ? 'cursor-pointer' : ''}`}
       >
@@ -305,7 +318,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
       </div>
 
       {mode === 'month' ? (
-        <MonthCalendar onSelectActivity={onSelectActivity} renderPlanned={renderEvent} />
+        <MonthCalendar
+          onSelectActivity={onSelectActivity}
+          renderPlanned={renderEvent}
+          openEventId={expandedId}
+          onToggleEvent={(id) => setExpandedId(expandedId === id ? null : id)}
+        />
       ) : (
       /* Events Hairline List */
       <div className="divide-y divide-white/10">
