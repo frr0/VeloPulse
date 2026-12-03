@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-[#090a0e]/85 backdrop-blur-md border-b border-white/10">
+      <header className="sticky top-0 z-30 bg-v-page/85 backdrop-blur-md border-b border-white/10">
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-3">
           {/* Brand Logo & Name (matches landing page lockup) */}
@@ -63,13 +63,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 bg-[#11131b]/90 p-1.5 rounded-full border border-white/10">
+          <nav className="hidden lg:flex items-center gap-1 bg-v-panel/90 p-1.5 rounded-full border border-white/10">
             <button
               onClick={() => onSelectTab('dashboard')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 currentTab === 'dashboard'
-                  ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
-                  : 'text-[#989dab] hover:text-white hover:bg-white/5'
+                  ? 'bg-v-mint/15 text-v-mint'
+                  : 'text-v-muted hover:text-white hover:bg-white/5'
               }`}
             >
               <Compass className="w-4 h-4" />
@@ -80,8 +80,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectTab('ride')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 currentTab === 'ride'
-                  ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
-                  : 'text-[#989dab] hover:text-white hover:bg-white/5'
+                  ? 'bg-v-mint/15 text-v-mint'
+                  : 'text-v-muted hover:text-white hover:bg-white/5'
               }`}
             >
               <Zap className={`w-4 h-4 ${currentTab === 'ride' ? 'fill-current' : ''}`} />
@@ -92,8 +92,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectTab('fitness')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 currentTab === 'fitness'
-                  ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
-                  : 'text-[#989dab] hover:text-white hover:bg-white/5'
+                  ? 'bg-v-mint/15 text-v-mint'
+                  : 'text-v-muted hover:text-white hover:bg-white/5'
               }`}
             >
               <TrendingUp className="w-4 h-4" />
@@ -104,8 +104,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectTab('activities')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 currentTab === 'activities'
-                  ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
-                  : 'text-[#989dab] hover:text-white hover:bg-white/5'
+                  ? 'bg-v-mint/15 text-v-mint'
+                  : 'text-v-muted hover:text-white hover:bg-white/5'
               }`}
             >
               <Activity className="w-4 h-4" />
@@ -116,8 +116,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectTab('plan')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 currentTab === 'plan'
-                  ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
-                  : 'text-[#989dab] hover:text-white hover:bg-white/5'
+                  ? 'bg-v-mint/15 text-v-mint'
+                  : 'text-v-muted hover:text-white hover:bg-white/5'
               }`}
             >
               <Calendar className="w-4 h-4" />
@@ -135,11 +135,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
                 isDemo
                   ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                  : 'bg-[#00E5A3]/10 text-[#00E5A3] border border-[#00E5A3]/20'
+                  : 'bg-v-mint/10 text-v-mint border border-v-mint/20'
               }`}
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-amber-400' : 'bg-[#00E5A3] animate-pulse'}`}
+                className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-amber-400' : 'bg-v-mint animate-pulse'}`}
               />
               {isDemo ? t('Demo Mode') : t('Live API')}
             </span>
@@ -150,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => void installApp()}
                 title={t('Install app')}
-                className="h-9 px-2.5 rounded-xl bg-[#00E5A3]/10 hover:bg-[#00E5A3]/20 border border-[#00E5A3]/25 flex items-center gap-1.5 text-[#00E5A3] text-xs font-bold transition-colors"
+                className="h-9 px-2.5 rounded-xl bg-v-mint/10 hover:bg-v-mint/20 border border-v-mint/25 flex items-center gap-1.5 text-v-mint text-xs font-bold transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span className="hidden sm:inline">{t('Install app')}</span>
@@ -162,9 +162,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={refreshData}
               disabled={isRefreshing}
               title={t('Sync Data from Intervals.icu')}
-              className="w-9 h-9 rounded-xl bg-[#11131b] hover:bg-[#1a1f2e] border border-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+              className="w-9 h-9 rounded-xl bg-v-panel hover:bg-v-raised border border-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#00E5A3]' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-v-mint' : ''}`} />
             </button>
 
             {/* Athlete Avatar (clickable for Profile; hidden in Demo mode) */}
@@ -176,7 +176,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   title={t('Athlete Profile')}
                   className={`rounded-full transition-all cursor-pointer ${
                     currentTab === 'profile'
-                      ? 'ring-2 ring-[#00E5A3] ring-offset-2 ring-offset-[#090a0e]'
+                      ? 'ring-2 ring-v-mint ring-offset-2 ring-offset-v-page'
                       : 'hover:opacity-85'
                   }`}
                 >
@@ -186,10 +186,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       alt={displayName}
                       referrerPolicy="no-referrer"
                       decoding="async"
-                      className="w-8 h-8 rounded-full border border-[#00E5A3] object-cover"
+                      className="w-8 h-8 rounded-full border border-v-mint object-cover"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-[#2F3037] border border-[#383941] flex items-center justify-center text-[#00E5A3] font-bold text-xs">
+                    <div className="w-8 h-8 rounded-full bg-v-raised-2 border border-v-line flex items-center justify-center text-v-mint font-bold text-xs">
                       {displayName.charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -205,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => onSelectTab('dashboard')}
               className={`px-3 py-1.5 font-bold rounded-full shrink-0 transition-all ${
-                currentTab === 'dashboard' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
+                currentTab === 'dashboard' ? 'text-v-mint bg-v-mint/15' : 'text-v-muted'
               }`}
             >
               {t('Today')}
@@ -213,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => onSelectTab('ride')}
               className={`px-3 py-1.5 font-bold rounded-full shrink-0 flex items-center gap-1 transition-all ${
-                currentTab === 'ride' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
+                currentTab === 'ride' ? 'text-v-mint bg-v-mint/15' : 'text-v-muted'
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
@@ -222,7 +222,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => onSelectTab('fitness')}
               className={`px-3 py-1.5 font-bold rounded-full shrink-0 transition-all ${
-                currentTab === 'fitness' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
+                currentTab === 'fitness' ? 'text-v-mint bg-v-mint/15' : 'text-v-muted'
               }`}
             >
               {t('Fitness')}
@@ -230,7 +230,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => onSelectTab('activities')}
               className={`px-3 py-1.5 font-bold rounded-full shrink-0 transition-all ${
-                currentTab === 'activities' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
+                currentTab === 'activities' ? 'text-v-mint bg-v-mint/15' : 'text-v-muted'
               }`}
             >
               {t('Activities')}
@@ -238,7 +238,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => onSelectTab('plan')}
               className={`px-3 py-1.5 font-bold rounded-full shrink-0 transition-all ${
-                currentTab === 'plan' ? 'text-[#00E5A3] bg-[#00E5A3]/15' : 'text-[#989dab]'
+                currentTab === 'plan' ? 'text-v-mint bg-v-mint/15' : 'text-v-muted'
               }`}
             >
               {t('Plan')}
@@ -250,14 +250,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     {/* Mobile Bottom Navigation Bar (Android & iOS) */}
     {isAndroidApp && (
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#090a0e]/95 backdrop-blur-lg border-t border-white/10 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-2xl">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-v-page/95 backdrop-blur-lg border-t border-white/10 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-2xl">
         <div className="grid grid-cols-5 w-full gap-1">
           <button
             onClick={() => onSelectTab('dashboard')}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
               currentTab === 'dashboard'
-                ? 'text-[#00E5A3] bg-[#00E5A3]/15'
-                : 'text-[#989dab] hover:text-white'
+                ? 'text-v-mint bg-v-mint/15'
+                : 'text-v-muted hover:text-white'
             }`}
           >
             <Compass className="w-4 h-4 mb-0.5" />
@@ -267,8 +267,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectTab('ride')}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
               currentTab === 'ride'
-                ? 'text-[#00E5A3] bg-[#00E5A3]/15'
-                : 'text-[#989dab] hover:text-white'
+                ? 'text-v-mint bg-v-mint/15'
+                : 'text-v-muted hover:text-white'
             }`}
           >
             <Zap className="w-4 h-4 mb-0.5" />
@@ -278,8 +278,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectTab('fitness')}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
               currentTab === 'fitness'
-                ? 'text-[#00E5A3] bg-[#00E5A3]/15'
-                : 'text-[#989dab] hover:text-white'
+                ? 'text-v-mint bg-v-mint/15'
+                : 'text-v-muted hover:text-white'
             }`}
           >
             <TrendingUp className="w-4 h-4 mb-0.5" />
@@ -289,8 +289,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectTab('activities')}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
               currentTab === 'activities'
-                ? 'text-[#00E5A3] bg-[#00E5A3]/15'
-                : 'text-[#989dab] hover:text-white'
+                ? 'text-v-mint bg-v-mint/15'
+                : 'text-v-muted hover:text-white'
             }`}
           >
             <Activity className="w-4 h-4 mb-0.5" />
@@ -300,8 +300,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectTab('plan')}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition-all ${
               currentTab === 'plan'
-                ? 'text-[#00E5A3] bg-[#00E5A3]/15'
-                : 'text-[#989dab] hover:text-white'
+                ? 'text-v-mint bg-v-mint/15'
+                : 'text-v-muted hover:text-white'
             }`}
           >
             <Calendar className="w-4 h-4 mb-0.5" />

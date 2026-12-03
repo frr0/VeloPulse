@@ -142,7 +142,7 @@ export const EfficiencyChart: React.FC<{ onSelectActivity?: (activity: Activity)
                         <button
                           type="button"
                           onClick={() => onSelectActivity(point.activity)}
-                          className="font-sans font-semibold text-[#38BDF8] hover:underline truncate max-w-[16rem]"
+                          className="font-sans font-semibold text-v-sky hover:underline truncate max-w-[16rem]"
                         >
                           {point.activity.name}
                         </button>
@@ -164,13 +164,13 @@ export const EfficiencyChart: React.FC<{ onSelectActivity?: (activity: Activity)
                     stroke="#64748B"
                     fontSize={10}
                     tickLine={false}
-                    axisLine={{ stroke: '#2a2c33' }}
+                    axisLine={{ stroke: 'rgb(var(--c-grid))' }}
                     minTickGap={24}
                   />
                   <YAxis
                     domain={['auto', 'auto']}
                     stroke="#64748B"
-                    tick={{ fill: '#7d8291', fontSize: 10 }}
+                    tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }}
                     width={40}
                     tickLine={false}
                     axisLine={false}
@@ -191,7 +191,7 @@ export const EfficiencyChart: React.FC<{ onSelectActivity?: (activity: Activity)
                   <Line
                     type="monotone"
                     dataKey="trend"
-                    stroke="#E2E8F0"
+                    stroke="rgb(var(--c-slate-200))"
                     strokeWidth={1.5}
                     strokeDasharray="5 3"
                     dot={false}

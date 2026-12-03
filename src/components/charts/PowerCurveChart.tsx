@@ -215,7 +215,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
               {t('MMP & Best Efforts')}
             </span>
             {data.simulated && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F59E0B]/15 text-[#F59E0B]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-v-amber/15 text-v-amber">
                 {t('Simulated demo data')}
               </span>
             )}
@@ -317,7 +317,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
               {t('Critical Power Model')}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#A855F7]/15 text-[#A855F7]">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-v-purple/15 text-v-purple">
               {t('Estimates')}
             </span>
           </div>
@@ -397,7 +397,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
                 </linearGradient>
               </defs>
 
-              <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
 
               <XAxis
                 dataKey="secs"
@@ -410,7 +410,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
                 stroke="#64748B"
                 fontSize={10}
                 tickLine={false}
-                axisLine={{ stroke: '#383941' }}
+                axisLine={{ stroke: 'rgb(var(--c-line))' }}
               />
               <YAxis
                 stroke="#64748B"
@@ -418,7 +418,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
                 width={36}
                 fontSize={10}
                 tickLine={false}
-                axisLine={{ stroke: '#383941' }}
+                axisLine={{ stroke: 'rgb(var(--c-line))' }}
                 unit={activeMetric === 'watts' ? 'W' : ''}
               />
 
@@ -469,8 +469,8 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
           </ResponsiveContainer>
           </ZoomFrame>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-center gap-2 bg-[#26272D] rounded-xl border border-[#383941] px-6">
-            <AlertTriangle className="w-5 h-5 text-[#F59E0B]" />
+          <div className="w-full h-full flex flex-col items-center justify-center text-center gap-2 bg-v-raised rounded-xl border border-v-line px-6">
+            <AlertTriangle className="w-5 h-5 text-v-amber" />
             <span className="text-sm font-bold text-white">{t('Power curve not available')}</span>
             <span className="text-xs text-slate-400 max-w-md">{emptyMessage}</span>
           </div>
@@ -482,12 +482,12 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
         <div className="mt-3 pt-3 border-t border-white/5 space-y-2.5">
           {/* Controls: Metric Switcher & Mode Selector */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
+            <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
               <button
                 onClick={() => setMetric('watts')}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   activeMetric === 'watts'
-                    ? 'bg-[#FC5200] text-white shadow'
+                    ? 'bg-[#FC5200] text-on-accent shadow'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -498,7 +498,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
                 disabled={!hasWkg}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   activeMetric === 'wkg'
-                    ? 'bg-[#FC5200] text-white shadow'
+                    ? 'bg-[#FC5200] text-on-accent shadow'
                     : 'text-slate-400 hover:text-white'
                 } ${hasWkg ? '' : 'opacity-40 cursor-not-allowed'}`}
               >
@@ -506,13 +506,13 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
+            <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
               <button
                 onClick={() => setMode('recent')}
                 disabled={!hasRecent}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   activeMode === 'recent'
-                    ? 'bg-[#3E4049] text-white shadow'
+                    ? 'bg-v-raised-3 text-white shadow'
                     : 'text-slate-400 hover:text-white'
                 } ${hasRecent ? '' : 'opacity-40 cursor-not-allowed'}`}
               >
@@ -523,7 +523,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
                 disabled={!hasSeason}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   activeMode === 'season'
-                    ? 'bg-[#3E4049] text-white shadow'
+                    ? 'bg-v-raised-3 text-white shadow'
                     : 'text-slate-400 hover:text-white'
                 } ${hasSeason ? '' : 'opacity-40 cursor-not-allowed'}`}
               >

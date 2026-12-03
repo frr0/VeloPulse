@@ -48,20 +48,20 @@ const ZoneHistogramChartView: React.FC<ZoneHistogramChartProps> = ({
       <div className="w-full h-[180px] sm:h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 6, right: 8, left: -22, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
             <XAxis
               dataKey="short"
               stroke="#64748B"
               fontSize={11}
               tickLine={false}
-              axisLine={{ stroke: '#383941' }}
+              axisLine={{ stroke: 'rgb(var(--c-line))' }}
             />
             <YAxis
               stroke="#64748B"
               fontSize={10}
               width={52}
               tickLine={false}
-              axisLine={{ stroke: '#383941' }}
+              axisLine={{ stroke: 'rgb(var(--c-line))' }}
               tickFormatter={(value: number) => formatElapsed(value)}
             />
             {/* Zone values are listed below the chart, so no floating card. */}

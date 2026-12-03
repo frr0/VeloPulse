@@ -860,8 +860,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         /* ==================== 3D ROAD VIEW (FULL SCREEN + HIGH-CONTRAST FRAMELESS HUD) ==================== */
         <div
           ref={roadContainerRef}
-          className={`relative flex-1 min-h-[520px] w-full overflow-hidden bg-[#0b1224] ${
-            isNative ? 'rounded-2xl border border-[#383941]' : ''
+          className={`theme-dark relative flex-1 min-h-[520px] w-full overflow-hidden bg-v-panel ${
+            isNative ? 'rounded-2xl border border-v-line' : ''
           }`}
         >
           {/* 3D Procedural Low-Poly Road Canvas */}
@@ -908,7 +908,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                     </div>
                   </div>
                   <div
-                    className="pl-3 border-l border-white/25 text-2xl sm:text-3xl font-black font-mono text-[#00E5A3] leading-none shrink-0"
+                    className="pl-3 border-l border-white/25 text-2xl sm:text-3xl font-black font-mono text-v-mint leading-none shrink-0"
                     style={hudTextShadow}
                   >
                     {formatTime(engineState.intervalRemainingSeconds)}
@@ -916,7 +916,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 </div>
               ) : !hudHidden ? (
                 <div className="flex items-center gap-2 text-sm font-black text-white" style={hudTextShadow}>
-                  <Mountain className="w-4 h-4 text-[#00E5A3]" />
+                  <Mountain className="w-4 h-4 text-v-mint" />
                   <span>{t('Free Ride')}</span>
                   {roadSimActive && (
                     <span
@@ -933,7 +933,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
               {!hudHidden && devicesState.isSimulated && (
                 <button
                   onClick={() => bluetoothManager.stopSimulation()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/85 hover:bg-purple-500 text-white text-[11px] font-bold shadow-md transition-all"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/85 hover:bg-purple-500 text-on-accent text-[11px] font-bold shadow-md transition-all"
                   title={t('Stop the virtual simulator')}
                 >
                   <span className="w-2 h-2 rounded-full bg-purple-200 animate-ping" />
@@ -944,7 +944,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
               {canSimulate && !hudHidden && !devicesState.trainer.connected && !devicesState.isSimulated && sessionStatus === 'idle' && (
                 <button
                   onClick={() => bluetoothManager.startSimulation()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] font-bold shadow-md transition-all"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-on-accent text-[11px] font-bold shadow-md transition-all"
                   title={t('Start the virtual simulator to try it without a trainer')}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -963,7 +963,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                       value={roadWorld}
                       onChange={(e) => setRoadWorld(e.target.value as RoadWorld)}
                       aria-label={t('World')}
-                      className="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#00E5A3] text-slate-950 cursor-pointer focus:outline-none"
+                      className="px-2 py-1 rounded-lg text-[11px] font-bold bg-v-mint text-v-on-mint cursor-pointer focus:outline-none"
                     >
                       {ROAD_WORLDS.map((w) => (
                         <option key={w.id} value={w.id} className="bg-slate-900 text-white">
@@ -982,7 +982,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                         title={`${t.label} theme`}
                         className={`p-1.5 rounded-lg transition-all ${
                           roadTheme === t.id
-                            ? 'bg-white/20 text-[#00E5A3]'
+                            ? 'bg-white/20 text-v-mint'
                             : 'text-slate-300 hover:text-white hover:bg-white/10'
                         }`}
                       >
@@ -1028,8 +1028,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 title={hudHidden ? t('Show HUD (H key)') : t('Hide HUD (H key)')}
                 className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 transition-all"
               >
-                {hudHidden ? <Eye className="w-3.5 h-3.5 text-[#00E5A3]" /> : <EyeOff className="w-3.5 h-3.5" />}
-                {hudHidden && <span className="text-[#00E5A3]">{t('HUD')}</span>}
+                {hudHidden ? <Eye className="w-3.5 h-3.5 text-v-mint" /> : <EyeOff className="w-3.5 h-3.5" />}
+                {hudHidden && <span className="text-v-mint">{t('HUD')}</span>}
               </button>
 
               {/* Back to Classic View */}
@@ -1092,14 +1092,14 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
               </div>
 
               {/* CADENCE */}
-              <div className="pl-3 border-l-[3px] border-[#00E5A3]">
+              <div className="pl-3 border-l-[3px] border-v-mint">
                 <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-white/85">
                   <span className="flex items-center gap-1">
-                    <Activity className="w-3.5 h-3.5 text-[#00E5A3]" />
+                    <Activity className="w-3.5 h-3.5 text-v-mint" />
                     {t('Cadence')}
                   </span>
                   {telemetry.targetCadence && (
-                    <span className="font-mono text-[#00E5A3]">{telemetry.targetCadence}</span>
+                    <span className="font-mono text-v-mint">{telemetry.targetCadence}</span>
                   )}
                 </div>
                 <div className="flex items-baseline gap-1 mt-0.5">
@@ -1219,7 +1219,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
               {/* Bottom-Right: Frameless Minimal Controls Dock matching Side HUD */}
               <div
-                className="flex flex-col items-end gap-2.5 pr-3.5 border-r-[3px] border-[#00E5A3] pointer-events-auto shrink-0"
+                className="flex flex-col items-end gap-2.5 pr-3.5 border-r-[3px] border-v-mint pointer-events-auto shrink-0"
                 style={hudTextShadow}
               >
                 {/* Row 1: Primary Session Controls + Interval Skip / ERG Bias */}
@@ -1227,7 +1227,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                   {sessionStatus === 'idle' && (
                     <button
                       onClick={handleStartSession}
-                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-sm shadow-lg active:scale-95 transition-all"
+                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-v-mint hover:bg-v-mint-hi text-v-on-mint font-black text-sm shadow-lg active:scale-95 transition-all"
                       style={{ textShadow: 'none' }}
                     >
                       <Play className="w-4 h-4 fill-current" />
@@ -1239,7 +1239,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                     <>
                       <button
                         onClick={handlePauseSession}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition-all"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-ink font-black text-sm shadow-lg active:scale-95 transition-all"
                         style={{ textShadow: 'none' }}
                       >
                         <Pause className="w-4 h-4 fill-current" />
@@ -1259,7 +1259,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                     <>
                       <button
                         onClick={handleResumeSession}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 font-black text-sm shadow-lg active:scale-95 transition-all"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-v-mint hover:bg-v-mint-hi text-v-on-mint font-black text-sm shadow-lg active:scale-95 transition-all"
                         style={{ textShadow: 'none' }}
                       >
                         <Play className="w-4 h-4 fill-current" />
@@ -1282,14 +1282,14 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                         <button
                           onClick={() => handleSkipInterval(false)}
                           title={t('Previous interval')}
-                          className="p-1.5 text-white/90 hover:text-[#00E5A3] transition-colors"
+                          className="p-1.5 text-white/90 hover:text-v-mint transition-colors"
                         >
                           <SkipBack className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleSkipInterval(true)}
                           title={t('Next interval')}
-                          className="p-1.5 text-white/90 hover:text-[#00E5A3] transition-colors"
+                          className="p-1.5 text-white/90 hover:text-v-mint transition-colors"
                         >
                           <SkipForward className="w-4 h-4" />
                         </button>
@@ -1299,14 +1299,14 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                       <div className="flex items-center gap-2 rounded-xl bg-black/55 backdrop-blur-sm border border-white/15 px-3 py-2 font-mono text-sm">
                         <button
                           onClick={() => handleAdjustErgBias(-5)}
-                          className="px-1.5 font-extrabold text-white/85 hover:text-[#00E5A3]"
+                          className="px-1.5 font-extrabold text-white/85 hover:text-v-mint"
                         >
                           -5%
                         </button>
-                        <span className="font-black text-[#00E5A3]">{engineState.ergBiasPercent}%</span>
+                        <span className="font-black text-v-mint">{engineState.ergBiasPercent}%</span>
                         <button
                           onClick={() => handleAdjustErgBias(5)}
-                          className="px-1.5 font-extrabold text-white/85 hover:text-[#00E5A3]"
+                          className="px-1.5 font-extrabold text-white/85 hover:text-v-mint"
                         >
                           +5%
                         </button>
@@ -1329,18 +1329,18 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
                 <div className="flex items-center gap-2.5 text-sm font-extrabold text-white/95">
                   <button
                     onClick={() => setIsWorkoutModalOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-sm hover:text-[#00E5A3] transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-sm hover:text-v-mint transition-colors"
                     title={t('Select workout (.zwo)')}
                   >
-                    <Dumbbell className="w-4 h-4 text-[#00E5A3]" />
+                    <Dumbbell className="w-4 h-4 text-v-mint" />
                     <span>{t('Workout')}</span>
                   </button>
                   <button
                     onClick={() => setIsBluetoothModalOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-sm hover:text-[#00E5A3] transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-sm hover:text-v-mint transition-colors"
                     title={t('Bluetooth sensors')}
                   >
-                    <Bluetooth className="w-4 h-4 text-[#00E5A3]" />
+                    <Bluetooth className="w-4 h-4 text-v-mint" />
                     <span>{t('Sensors')}</span>
                   </button>
                 </div>
@@ -1355,7 +1355,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           {(roadAvailable || (currentWorkout && engineState.currentInterval)) && (
           <div className="flex items-center justify-between gap-2 shrink-0">
             {currentWorkout && engineState.currentInterval ? (
-              <div className="flex-1 rounded-xl sm:rounded-2xl bg-[#1F2025]/95 border border-[#383941] px-3.5 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm min-w-0">
+              <div className="flex-1 rounded-xl sm:rounded-2xl bg-v-card/95 border border-v-line px-3.5 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm min-w-0">
                 <div className="flex items-center gap-2.5 truncate">
                   <div
                     className="w-3 h-7 rounded-full shrink-0"
@@ -1376,7 +1376,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
                 <div className="text-right shrink-0">
                   <span className="text-xs text-slate-400 font-bold uppercase mr-1.5 hidden sm:inline">{t('Interval:')}</span>
-                  <span className="text-xl sm:text-3xl font-black font-mono text-[#00E5A3] leading-none">
+                  <span className="text-xl sm:text-3xl font-black font-mono text-v-mint leading-none">
                     {formatTime(engineState.intervalRemainingSeconds)}
                   </span>
                 </div>
@@ -1388,7 +1388,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
             {roadAvailable && (
             <button
               onClick={() => setViewMode('road')}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1F2025] hover:bg-[#2F3037] border border-[#00E5A3]/40 text-[#00E5A3] text-xs font-bold shrink-0 transition-all"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-v-card hover:bg-v-raised-2 border border-v-mint/40 text-v-mint text-xs font-bold shrink-0 transition-all"
               title={t('Switch to the light 3D road view')}
             >
               <Mountain className="w-4 h-4" />
@@ -1447,7 +1447,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           subValue={
             telemetry.targetCadence ? (
               <span className="text-xs sm:text-sm text-slate-400 font-mono">
-                {t('Target:')} <strong className="text-[#00E5A3]">{telemetry.targetCadence}</strong>
+                {t('Target:')} <strong className="text-v-mint">{telemetry.targetCadence}</strong>
               </span>
             ) : (
               <span className="text-xs sm:text-sm text-slate-400">
@@ -1536,16 +1536,16 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         Elapsed, Distance, Work (kJ), Calories, Remaining, W'bal
       */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 w-full shrink-0">
-        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-v-card border border-v-line text-center">
           <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
-            <Clock className="w-3 h-3 text-[#00E5A3] hidden sm:inline" /> {t('Elapsed')}
+            <Clock className="w-3 h-3 text-v-mint hidden sm:inline" /> {t('Elapsed')}
           </div>
           <div className="text-sm sm:text-base lg:text-lg font-black font-mono text-white mt-0.5">
             {formatTime(telemetry.elapsedSeconds)}
           </div>
         </div>
 
-        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-v-card border border-v-line text-center">
           <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <Compass className="w-3 h-3 text-cyan-400 hidden sm:inline" /> {t('Distance')}
           </div>
@@ -1554,7 +1554,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-v-card border border-v-line text-center">
           <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <Zap className="w-3 h-3 text-amber-400 hidden sm:inline" /> {t('Work')}
           </div>
@@ -1563,7 +1563,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-v-card border border-v-line text-center">
           <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <Flame className="w-3 h-3 text-orange-400 hidden sm:inline" /> {t('Calories')}
           </div>
@@ -1572,7 +1572,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-v-card border border-v-line text-center">
           <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400">
             {t('Rem.')}
           </div>
@@ -1582,7 +1582,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         </div>
 
         {/* W'bal reserve replacing FTP card */}
-        <div className="p-1.5 sm:p-2 rounded-xl bg-[#1F2025] border border-[#383941] text-center">
+        <div className="p-1.5 sm:p-2 rounded-xl bg-v-card border border-v-line text-center">
           <div className="text-[10px] sm:text-xs font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
             <BatteryMedium className={`w-3 h-3 ${wbalDisplay?.isLow ? 'text-amber-400' : 'text-sky-400'} hidden sm:inline`} /> {t('W′bal')}
           </div>

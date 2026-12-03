@@ -127,7 +127,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
       {/* Header + Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-white/10">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint block mb-1">
             {t('Training Log')}
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{t('Activities')}</h2>
@@ -142,7 +142,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('Search activities by name...')}
-              className="w-full bg-transparent border-b border-white/15 focus:border-[#00E5A3] focus:outline-none pl-7 pr-7 py-2 text-xs text-white placeholder-slate-500 transition-colors"
+              className="w-full bg-transparent border-b border-white/15 focus:border-v-mint focus:outline-none pl-7 pr-7 py-2 text-xs text-white placeholder-slate-500 transition-colors"
             />
             {search && (
               <button
@@ -161,17 +161,17 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
               onClick={() => setIsFilterDropdownOpen((prev) => !prev)}
               className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-bold text-white transition-all active:scale-95 cursor-pointer"
             >
-              <CurrentIcon className="w-3.5 h-3.5 text-[#00E5A3]" />
+              <CurrentIcon className="w-3.5 h-3.5 text-v-mint" />
               <span>{currentOption.label}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                  isFilterDropdownOpen ? 'rotate-180 text-[#00E5A3]' : ''
+                  isFilterDropdownOpen ? 'rotate-180 text-v-mint' : ''
                 }`}
               />
             </button>
 
             {isFilterDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-44 bg-[#0f121a]/95 backdrop-blur-md border border-white/15 rounded-2xl shadow-2xl z-30 p-1.5 space-y-1 animate-fadeIn">
+              <div className="absolute right-0 mt-2 w-44 bg-v-panel/95 backdrop-blur-md border border-white/15 rounded-2xl shadow-2xl z-30 p-1.5 space-y-1 animate-fadeIn">
                 {filterOptions.map((item) => {
                   const active = filter === item.id;
                   const Icon = item.icon;
@@ -184,13 +184,13 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
                       }}
                       className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left ${
                         active
-                          ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
+                          ? 'bg-v-mint/15 text-v-mint'
                           : 'text-slate-300 hover:bg-white/5 hover:text-white'
                       }`}
                     >
-                      <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#00E5A3]' : 'text-slate-400'}`} />
+                      <Icon className={`w-3.5 h-3.5 ${active ? 'text-v-mint' : 'text-slate-400'}`} />
                       <span>{item.label}</span>
-                      {active && <span className="w-1.5 h-1.5 rounded-full bg-[#00E5A3] ml-auto" />}
+                      {active && <span className="w-1.5 h-1.5 rounded-full bg-v-mint ml-auto" />}
                     </button>
                   );
                 })}
@@ -202,11 +202,11 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
 
       {/* Totals Summary Strip (Card-Free Left-Accent Columns) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-        <div className="pl-4 border-l-2 border-[#00E5A3]/70">
+        <div className="pl-4 border-l-2 border-v-mint/70">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('Activities')}</span>
           <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">{totalCount}</span>
         </div>
-        <div className="pl-4 border-l-2 border-[#38BDF8]/70">
+        <div className="pl-4 border-l-2 border-v-sky/70">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('Total Distance')}</span>
           <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">{formatDistance(totalDistance, useImperial)}</span>
         </div>

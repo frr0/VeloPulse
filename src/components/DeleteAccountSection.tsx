@@ -67,7 +67,7 @@ export const DeleteAccountSection: React.FC = () => {
             <button
               type="submit"
               disabled={!matches || busy}
-              className="px-3.5 py-1.5 rounded-full bg-red-500 text-xs font-bold text-white disabled:opacity-40"
+              className="px-3.5 py-1.5 rounded-full bg-red-500 text-xs font-bold text-on-accent disabled:opacity-40"
             >
               {busy ? t('Deleting...') : t('Delete permanently')}
             </button>

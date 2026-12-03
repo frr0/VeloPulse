@@ -98,7 +98,7 @@ export const ChartReadout: React.FC<{
     aria-live="off"
   >
     {label !== undefined && label !== null && label !== '' && (
-      <span className="font-mono text-[#7d8291]">{label}</span>
+      <span className="font-mono text-v-muted-2">{label}</span>
     )}
     {items.map((item) => (
       <span
@@ -109,7 +109,7 @@ export const ChartReadout: React.FC<{
         {item.color && (
           <span className="w-2 h-2 rounded-full self-center" style={{ backgroundColor: item.color }} />
         )}
-        <span className="text-[#989dab]">{item.label}</span>
+        <span className="text-v-muted">{item.label}</span>
         <span className="font-bold text-white">{item.value}</span>
       </span>
     ))}

@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <!-- Before the bundles: repairs bundles held in a wrong form by the browser cache (see the file). -->
     <script src="/recover.js"></script>
+    <!-- Before the first paint: applies the saved light / dark theme (see the file). -->
+    <script src="/theme.js"></script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -16,7 +18,7 @@
     <meta name="apple-mobile-web-app-title" content="Veloberg" />
     <title>Veloberg | 3D Indoor Cycling Studio &amp; Analytics</title>
   </head>
-  <body class="bg-[#090a0e] text-slate-100 antialiased min-h-screen selection:bg-[#00E5A3]/20 selection:text-[#00E5A3]">
+  <body class="bg-v-page text-slate-100 antialiased min-h-screen selection:bg-v-mint/20 selection:text-v-mint">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

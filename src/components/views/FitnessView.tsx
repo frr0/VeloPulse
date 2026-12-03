@@ -263,10 +263,10 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Filter: every block is on the page; the menu narrows it down. */}
-      <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 bg-[#090a0e]/90 backdrop-blur-md border-b border-white/10">
+      <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 bg-v-page/90 backdrop-blur-md border-b border-white/10">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center shrink-0 p-0.5 rounded-full border border-white/10 bg-[#11131b]" role="tablist">
+          <div className="flex items-center shrink-0 p-0.5 rounded-full border border-white/10 bg-v-panel" role="tablist">
             {parts.map((part) => {
               const Icon = part.icon;
               const active = view === part.id;
@@ -297,7 +297,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
               onClick={() => setMenuOpen((o) => !o)}
               aria-haspopup="true"
               aria-expanded={menuOpen}
-              className="flex items-center gap-2 max-w-full pl-3 pr-2.5 py-1.5 rounded-full border border-white/10 bg-[#11131b] hover:border-white/25 text-xs font-bold text-white transition-colors"
+              className="flex items-center gap-2 max-w-full pl-3 pr-2.5 py-1.5 rounded-full border border-white/10 bg-v-panel hover:border-white/25 text-xs font-bold text-white transition-colors"
             >
               <FilterIcon className="w-3.5 h-3.5 shrink-0" style={{ color: filterColor }} />
               <span className="truncate">{filterLabel}</span>
@@ -307,7 +307,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#11131b] shadow-2xl shadow-black/60 p-1.5 animate-fadeIn">
+              <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-v-panel shadow-2xl shadow-black/60 p-1.5 animate-fadeIn">
                 <button
                   type="button"
                   role="menuitemcheckbox"
@@ -317,10 +317,10 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                 >
                   <span
                     className={`w-4 h-4 rounded flex items-center justify-center border ${
-                      isAll ? 'bg-[#00E5A3] border-[#00E5A3]' : 'border-white/25'
+                      isAll ? 'bg-v-mint border-v-mint' : 'border-white/25'
                     }`}
                   >
-                    {isAll && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
+                    {isAll && <Check className="w-3 h-3 text-v-on-mint" strokeWidth={3} />}
                   </span>
                   <Layers className="w-3.5 h-3.5 text-white" />
                   <span className="text-white">{t('All charts')}</span>
@@ -344,7 +344,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                           }`}
                           style={on ? { backgroundColor: section.color } : undefined}
                         >
-                          {on && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
+                          {on && <Check className="w-3 h-3 text-ink" strokeWidth={3} />}
                         </span>
                         <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: section.color }} />
                         <span className={`truncate ${on ? 'text-white' : 'text-slate-400'}`}>{section.label}</span>
@@ -355,7 +355,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                           setFilter([section.id]);
                           setMenuOpen(false);
                         }}
-                        className="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-500 hover:text-[#00E5A3]"
+                        className="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-500 hover:text-v-mint"
                       >
                         {t('Only')}
                       </button>
@@ -427,8 +427,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-              <span className="inline-block text-[10px] font-black text-[#00E5A3] uppercase tracking-wider mb-1">
+            <div className="pl-3.5 border-l-2 border-v-mint/70">
+              <span className="inline-block text-[10px] font-black text-v-mint uppercase tracking-wider mb-1">
                 {t('+5 to +25 TSB')}
               </span>
               <strong className="text-white block font-bold">{t('Fresh & Race Ready')}</strong>
@@ -437,8 +437,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-              <span className="inline-block text-[10px] font-black text-[#38BDF8] uppercase tracking-wider mb-1">
+            <div className="pl-3.5 border-l-2 border-v-sky/70">
+              <span className="inline-block text-[10px] font-black text-v-sky uppercase tracking-wider mb-1">
                 {t('-10 to -30 TSB')}
               </span>
               <strong className="text-white block font-bold">{t('Optimal Training')}</strong>
@@ -447,8 +447,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#F59E0B]/70">
-              <span className="inline-block text-[10px] font-black text-[#F59E0B] uppercase tracking-wider mb-1">
+            <div className="pl-3.5 border-l-2 border-v-amber/70">
+              <span className="inline-block text-[10px] font-black text-v-amber uppercase tracking-wider mb-1">
                 {t('-30 to -40 TSB')}
               </span>
               <strong className="text-white block font-bold">{t('High Fatigue')}</strong>
@@ -501,22 +501,22 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-              <strong className="text-[#38BDF8] block font-bold">{t('30s - 2m Anaerobic Capacity')}</strong>
+            <div className="pl-3.5 border-l-2 border-v-sky/70">
+              <strong className="text-v-sky block font-bold">{t('30s - 2m Anaerobic Capacity')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Glycolytic capacity for punching up short steep bergs and closing race gaps.')}
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
-              <strong className="text-[#A855F7] block font-bold">{t('3m - 8m Maximal Aerobic (VO2)')}</strong>
+            <div className="pl-3.5 border-l-2 border-v-purple/70">
+              <strong className="text-v-purple block font-bold">{t('3m - 8m Maximal Aerobic (VO2)')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Cardiac stroke volume and oxygen uptake limit. Prime benchmark of pure aerobic engine.')}
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-              <strong className="text-[#00E5A3] block font-bold">{t('20m - 60m Functional Threshold')}</strong>
+            <div className="pl-3.5 border-l-2 border-v-mint/70">
+              <strong className="text-v-mint block font-bold">{t('20m - 60m Functional Threshold')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Maximal lactate steady state (MLSS). The critical benchmark for TT and long climbs.')}
               </span>
@@ -539,22 +539,22 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-              <strong className="text-[#00E5A3] block font-bold">{t('Balanced Inside Baseline')}</strong>
+            <div className="pl-3.5 border-l-2 border-v-mint/70">
+              <strong className="text-v-mint block font-bold">{t('Balanced Inside Baseline')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Nervous system is responsive and recovered. Full capacity for hard intervals or heavy volume.')}
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#F59E0B]/70">
-              <strong className="text-[#F59E0B] block font-bold">{t('Suppressed Below Baseline')}</strong>
+            <div className="pl-3.5 border-l-2 border-v-amber/70">
+              <strong className="text-v-amber block font-bold">{t('Suppressed Below Baseline')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Accumulated fatigue, poor sleep, travel, or immune defense. Scale back intensity to Zone 1/2.')}
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-              <strong className="text-[#38BDF8] block font-bold">{t('Atypically Elevated')}</strong>
+            <div className="pl-3.5 border-l-2 border-v-sky/70">
+              <strong className="text-v-sky block font-bold">{t('Atypically Elevated')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Hyper-recovery response often following extreme strain or taper. Pair with subjective feel.')}
               </span>
@@ -570,7 +570,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
         <section className="space-y-8">
           <RestingHrChart data={wellness} defaultRHR={athlete?.restingHR ?? null} />
           <Guide title={t('Resting Pulse as a Biomarker')} color="#00B4D8">
-          <p className="text-xs text-slate-400 leading-relaxed pl-3.5 border-l-2 border-[#00B4D8]/60 max-w-3xl">
+          <p className="text-xs text-slate-400 leading-relaxed pl-3.5 border-l-2 border-v-cyan/60 max-w-3xl">
             {t('Your resting heart rate reflects cardiac chamber volume and stroke efficiency. A steady or downward trend confirms positive cardiovascular adaptations from training volume, whereas an acute spike of +4 bpm or more is the earliest indicator of systemic fatigue or impending illness.')}
           </p>
           </Guide>
@@ -588,21 +588,21 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-[#818CF8]/70">
+            <div className="pl-3.5 border-l-2 border-v-indigo/70">
               <strong className="text-white block font-bold">7h 30m - 9h 00m</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Target duration for endurance athletes maintaining high training loads.')}
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
+            <div className="pl-3.5 border-l-2 border-v-mint/70">
               <strong className="text-white block font-bold">{t('Consistent Bedtimes')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Regular circadian rhythm improves sleep efficiency by up to 18%.')}
               </span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
+            <div className="pl-3.5 border-l-2 border-v-sky/70">
               <strong className="text-white block font-bold">{t('Sleep Debt Elimination')}</strong>
               <span className="text-slate-400 text-[11px] block mt-1">
                 {t('Keep weekly deficit under 60 minutes to maintain peak cognitive and physical reaction time.')}
@@ -623,26 +623,26 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-[#A855F7]/70">
-              <span className="text-[#A855F7] font-black block">{t('56+ ml/kg/min')}</span>
+            <div className="pl-3.5 border-l-2 border-v-purple/70">
+              <span className="text-v-purple font-black block">{t('56+ ml/kg/min')}</span>
               <strong className="text-white block font-bold mt-1">{t('Superior')}</strong>
               <span className="text-slate-400 text-[10px] block mt-0.5">{t('Top 5% competitive tier')}</span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
-              <span className="text-[#00E5A3] font-black block">{t('50 - 55 ml/kg/min')}</span>
+            <div className="pl-3.5 border-l-2 border-v-mint/70">
+              <span className="text-v-mint font-black block">{t('50 - 55 ml/kg/min')}</span>
               <strong className="text-white block font-bold mt-1">{t('Excellent')}</strong>
               <span className="text-slate-400 text-[10px] block mt-0.5">{t('High amateur endurance')}</span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#38BDF8]/70">
-              <span className="text-[#38BDF8] font-black block">{t('44 - 49 ml/kg/min')}</span>
+            <div className="pl-3.5 border-l-2 border-v-sky/70">
+              <span className="text-v-sky font-black block">{t('44 - 49 ml/kg/min')}</span>
               <strong className="text-white block font-bold mt-1">{t('Good')}</strong>
               <span className="text-slate-400 text-[10px] block mt-0.5">{t('Above average athlete')}</span>
             </div>
 
-            <div className="pl-3.5 border-l-2 border-[#F59E0B]/70">
-              <span className="text-[#F59E0B] font-black block">{t('< 44 ml/kg/min')}</span>
+            <div className="pl-3.5 border-l-2 border-v-amber/70">
+              <span className="text-v-amber font-black block">{t('< 44 ml/kg/min')}</span>
               <strong className="text-white block font-bold mt-1">{t('Fair')}</strong>
               <span className="text-slate-400 text-[10px] block mt-0.5">{t('Baseline aerobic fitness')}</span>
             </div>

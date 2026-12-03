@@ -116,10 +116,10 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-[0.14em] text-[#00B4D8] uppercase">
+            <span className="text-[11px] font-bold tracking-[0.14em] text-v-cyan uppercase">
               {t('Cardiovascular Efficiency')}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#00B4D8]/15 text-[#00B4D8]">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-v-cyan/15 text-v-cyan">
               {t('Resting Heart Rate')}
             </span>
           </div>
@@ -137,7 +137,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 onClick={() => setRange(r)}
                 className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                   range === r
-                    ? 'bg-[#00B4D8]/15 text-[#00B4D8]'
+                    ? 'bg-v-cyan/15 text-v-cyan'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -212,7 +212,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 </linearGradient>
               </defs>
 
-              <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
 
               {/* Optimal Range Reference Band (lowest to lowest+6) */}
               {lowestRhr !== null && (
@@ -230,7 +230,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 stroke="#64748B"
                 fontSize={10}
                 tickLine={false}
-                axisLine={{ stroke: '#383941' }}
+                axisLine={{ stroke: 'rgb(var(--c-line))' }}
               />
               <YAxis
                 domain={['dataMin - 5', 'dataMax + 5']}
@@ -239,7 +239,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 fontSize={10}
                 width={32}
                 tickLine={false}
-                axisLine={{ stroke: '#383941' }}
+                axisLine={{ stroke: 'rgb(var(--c-line))' }}
               />
 
               <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
@@ -266,7 +266,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
           </ResponsiveContainer>
           </ZoomFrame>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
+          <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-v-raised rounded-xl border border-v-line px-6">
             <Activity className="w-5 h-5 text-slate-500" />
             <span className="text-sm font-bold text-white">{t('No Resting HR data available')}</span>
             <span className="text-xs text-slate-400 max-w-md">
@@ -283,14 +283,14 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {t('Range:')}
             </span>
-            <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
+            <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
               {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r)}
                   className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                     range === r
-                      ? 'bg-[#3E4049] text-white shadow'
+                      ? 'bg-v-raised-3 text-white shadow'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -304,7 +304,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       ) : (
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <Activity className="w-3.5 h-3.5 text-[#00B4D8]" />
+            <Activity className="w-3.5 h-3.5 text-v-cyan" />
             <span>
               {rhrAlert ? (
                 <strong style={{ color: rhrAlert.color }}>

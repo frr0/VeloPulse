@@ -309,12 +309,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const wellnessSection = (
     <div>
       <div className={`flex items-center justify-between gap-x-4 gap-y-1 flex-wrap ${isAndroidApp ? 'mb-6' : 'mb-5'}`}>
-        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
           {t('Daily Wellness & Biometrics')}
         </h4>
         <button
           onClick={() => goAnalytics('all')}
-          className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
+          className="text-xs font-semibold text-v-muted hover:text-v-mint transition-colors flex items-center gap-1"
         >
           <span>{t('All Biometrics & Graphs')}</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -343,22 +343,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className={`${isAndroidApp ? 'space-y-8' : 'space-y-10'} animate-fadeIn`}>
       {/* The demo has its own data and no Profile to connect sources from. */}
       {isSupabaseMode && !credentials?.isDemo && providerConnections.length === 0 && (
-        <div className="pl-4 border-l-2 border-[#00E5A3] py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+        <div className="pl-4 border-l-2 border-v-mint py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint block mb-1">
               {t('Welcome to Veloberg')}
             </span>
             <p className="text-base font-bold text-white">
               {t('Connect a data source to start syncing your activities')}
             </p>
-            <p className="text-xs text-[#989dab] mt-0.5">
+            <p className="text-xs text-v-muted mt-0.5">
               {t('Choose Intervals.icu, Strava, or import Garmin .FIT files directly into your database.')}
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigateTab('profile')}
-            className="shrink-0 text-xs font-bold text-[#00E5A3] hover:underline flex items-center gap-1"
+            className="shrink-0 text-xs font-bold text-v-mint hover:underline flex items-center gap-1"
           >
             <span>{t('Connect Data Sources')}</span>
             <ChevronRight className="w-4 h-4" />
@@ -370,12 +370,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {isAndroidApp ? (
         <div className="pb-8 border-b border-white/10 space-y-6">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
               {t('Daily Recovery & Readiness')}
             </span>
             <button
               onClick={() => onNavigateTab('fitness')}
-              className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
+              className="text-xs font-semibold text-v-muted hover:text-v-mint transition-colors flex items-center gap-1"
             >
               <span>{t('Trends')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -399,7 +399,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   className="pl-3 border-l-2 flex items-center gap-3"
                   style={{ borderLeftColor: item.border }}
                 >
-                  <span className="w-[3.75rem] text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em]">
+                  <span className="w-[3.75rem] text-[10px] font-bold text-v-muted uppercase tracking-[0.12em]">
                     {item.label}
                   </span>
                   <span
@@ -415,7 +415,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
 
-          <p className="text-xs text-[#989dab] leading-relaxed">
+          <p className="text-xs text-v-muted leading-relaxed">
             {recoveryScore === null
               ? t('No biometric recovery data (HRV, sleep, resting HR, or readiness) available yet.')
               : recoveryScore >= 67
@@ -430,12 +430,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* Recovery Hero (5 cols on lg, frameless) */}
           <div className="lg:col-span-5 flex flex-col items-center justify-between lg:pr-8 lg:border-r lg:border-white/10">
             <div className="w-full flex items-center justify-between mb-5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
                 {t('Daily Recovery & Readiness')}
               </span>
               <button
                 onClick={() => onNavigateTab('fitness')}
-                className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
+                className="text-xs font-semibold text-v-muted hover:text-v-mint transition-colors flex items-center gap-1"
               >
                 <span>{t('Trends')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -450,7 +450,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               hrv={latestWellness?.hrv}
             />
 
-            <p className="text-xs text-[#989dab] text-center mt-5 max-w-xs leading-relaxed">
+            <p className="text-xs text-v-muted text-center mt-5 max-w-xs leading-relaxed">
               {recoveryScore === null
                 ? t('No biometric recovery data (HRV, sleep, resting HR, or readiness) available yet.')
                 : recoveryScore >= 67
@@ -477,30 +477,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="grid grid-cols-3 gap-6 sm:gap-8 cursor-pointer rounded-lg hover:bg-white/[0.02] transition-colors"
             >
               <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.ctl}99` }}>
-                <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
+                <span className="text-[11px] font-bold text-v-muted uppercase tracking-[0.12em] block mb-1">
                   {t('Fitness')}
                 </span>
                 <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.ctl }}>
                   {ctl !== null ? Math.round(ctl) : '--'}
                 </span>
-                <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('CTL (42d)')}</span>
+                <span className="text-xs font-mono text-v-muted mt-1.5 block">{t('CTL (42d)')}</span>
               </div>
 
               <div className="pl-4 border-l-2" style={{ borderLeftColor: `${LOAD_COLORS.atl}99` }}>
-                <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
+                <span className="text-[11px] font-bold text-v-muted uppercase tracking-[0.12em] block mb-1">
                   {t('Fatigue')}
                 </span>
                 <span className="text-4xl sm:text-5xl font-black font-mono block tracking-tight leading-none" style={{ color: LOAD_COLORS.atl }}>
                   {atl !== null ? Math.round(atl) : '--'}
                 </span>
-                <span className="text-xs font-mono text-[#989dab] mt-1.5 block">{t('ATL (7d)')}</span>
+                <span className="text-xs font-mono text-v-muted mt-1.5 block">{t('ATL (7d)')}</span>
               </div>
 
               <div
                 className="pl-4 border-l-2"
                 style={{ borderLeftColor: `${formStatus?.color ?? '#64748B'}85` }}
               >
-                <span className="text-[11px] font-bold text-[#989dab] uppercase tracking-[0.12em] block mb-1">
+                <span className="text-[11px] font-bold text-v-muted uppercase tracking-[0.12em] block mb-1">
                   {t('Form')}
                 </span>
                 <span
@@ -543,12 +543,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               openTodayInCalendar();
             }
           }}
-          className="group cursor-pointer pl-4 border-l-2 border-[#00E5A3] py-2 pb-8 border-b border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+          className="group cursor-pointer pl-4 border-l-2 border-v-mint py-2 pb-8 border-b border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#00E5A3]" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+              <Calendar className="w-3.5 h-3.5 text-v-mint" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
                 {t('Today\'s Planned Workout')}
               </span>
               {todayEvent.load && (
@@ -557,17 +557,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
               )}
             </div>
-            <h3 className="text-lg font-extrabold text-white flex items-center gap-1.5 group-hover:text-[#00E5A3] transition-colors">
+            <h3 className="text-lg font-extrabold text-white flex items-center gap-1.5 group-hover:text-v-mint transition-colors">
               {todayEvent.name}
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
             </h3>
             {todayEvent.description && (
-              <p className="text-xs text-[#989dab] mt-1 leading-relaxed max-w-xl">
+              <p className="text-xs text-v-muted mt-1 leading-relaxed max-w-xl">
                 {todayEvent.description}
               </p>
             )}
             {todayEvent.moving_time && (
-              <span className="text-xs text-[#989dab] font-mono block mt-1.5">
+              <span className="text-xs text-v-muted font-mono block mt-1.5">
                 {t('Target duration:')} {formatDuration(todayEvent.moving_time)}
               </span>
             )}
@@ -584,7 +584,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               if (onRideWorkout) onRideWorkout(todayEvent);
               else onNavigateTab('ride');
             }}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#00E5A3]/10 hover:bg-[#00E5A3]/20 text-xs font-bold text-[#00E5A3] shrink-0 transition-all"
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-v-mint/10 hover:bg-v-mint/20 text-xs font-bold text-v-mint shrink-0 transition-all"
           >
             <Zap className="w-3.5 h-3.5 fill-current" />
             <span>{t('Ride in 3D Studio')}</span>
@@ -600,7 +600,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div>
           <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
             <div className="flex items-center gap-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
                 {t('Last 30 Days Volume')}
               </h4>
               {athlete?.ftp && (
@@ -609,7 +609,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
               )}
             </div>
-            <span className="text-xs text-[#989dab] font-mono">
+            <span className="text-xs text-v-muted font-mono">
               {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
             </span>
           </div>
@@ -655,11 +655,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200]">
                   {t('Power Bests')}
                 </h4>
-                <span className="text-[11px] text-[#989dab]">{t(powerBests.label)}</span>
+                <span className="text-[11px] text-v-muted">{t(powerBests.label)}</span>
               </div>
               <button
                 onClick={() => goAnalytics('power')}
-                className="text-xs font-semibold text-[#989dab] hover:text-[#FC5200] transition-colors flex items-center gap-1"
+                className="text-xs font-semibold text-v-muted hover:text-[#FC5200] transition-colors flex items-center gap-1"
               >
                 <span>{t('Power Curve')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -698,12 +698,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {recentActivities.length > 0 && (
         <section className="pt-8 border-t border-white/10">
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
               {t('Recent Activities')}
             </h4>
             <button
               onClick={() => onNavigateTab('activities')}
-              className="text-xs font-semibold text-[#989dab] hover:text-[#00E5A3] transition-colors flex items-center gap-1"
+              className="text-xs font-semibold text-v-muted hover:text-v-mint transition-colors flex items-center gap-1"
             >
               <span>{t('All Activities (')}{activities.length})</span>
               <ChevronRight className="w-3.5 h-3.5" />

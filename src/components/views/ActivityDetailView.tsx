@@ -792,19 +792,19 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
             onClick={onBack}
             className="group flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-300 hover:text-white transition-all text-xs font-bold"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#00E5A3] group-hover:-translate-x-0.5 transition-transform" />
+            <ArrowLeft className="w-3.5 h-3.5 text-v-mint group-hover:-translate-x-0.5 transition-transform" />
             <span>{returnTabName}</span>
           </button>
 
           <div className="h-6 w-[1px] bg-white/10 hidden sm:block" />
 
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-[#00E5A3]/10 flex items-center justify-center text-[#00E5A3]">
+            <span className="w-10 h-10 rounded-full bg-v-mint/10 flex items-center justify-center text-v-mint">
               {isRide ? <Bike className="w-5 h-5" /> : isRun ? <Footprints className="w-5 h-5" /> : <Waves className="w-5 h-5" />}
             </span>
             <div>
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
-                <span className="uppercase tracking-[0.12em] text-[#00E5A3] font-bold text-[11px]">
+                <span className="uppercase tracking-[0.12em] text-v-mint font-bold text-[11px]">
                   {currentAct.type || t('Workout')}
                 </span>
                 <span>•</span>
@@ -844,7 +844,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                 <section className="py-2">
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5">
                     {currentAct.distance ? (
-                      <div className="pl-3 border-l-2 border-[#00E5A3]/70">
+                      <div className="pl-3 border-l-2 border-v-mint/70">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
                           {t('Distance')}
                         </span>
@@ -866,11 +866,11 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     ) : null}
 
                     {currentAct.total_elevation_gain ? (
-                      <div className="pl-3 border-l-2 border-[#6DD58C]/70">
+                      <div className="pl-3 border-l-2 border-v-green/70">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
                           {t('Elevation')}
                         </span>
-                        <span className="text-base font-black text-[#6DD58C] font-mono tabular-nums">
+                        <span className="text-base font-black text-v-green font-mono tabular-nums">
                           {formatElevation(currentAct.total_elevation_gain, useImperial)}
                         </span>
                       </div>
@@ -904,7 +904,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     ) : null}
 
                     {isRun && currentAct.average_speed ? (
-                      <div className="pl-3 border-l-2 border-[#38BDF8]/70">
+                      <div className="pl-3 border-l-2 border-v-sky/70">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block truncate">
                           {t('Avg Pace')}
                         </span>
@@ -913,7 +913,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                         </span>
                       </div>
                     ) : currentAct.average_speed ? (
-                      <div className="pl-3 border-l-2 border-[#38BDF8]/70">
+                      <div className="pl-3 border-l-2 border-v-sky/70">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block truncate">
                           {t('Avg Speed')}
                         </span>
@@ -940,7 +940,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     ) : null}
 
                     {currentAct.icu_average_cadence ? (
-                      <div className="pl-3 border-l-2 border-[#A8C7FA]/60">
+                      <div className="pl-3 border-l-2 border-v-primary/60">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block truncate">
                           {t('Cadence')}
                         </span>
@@ -951,22 +951,22 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     ) : null}
 
                     {currentAct.icu_intensity ? (
-                      <div className="pl-3 border-l-2 border-[#FDD663]/70">
+                      <div className="pl-3 border-l-2 border-v-yellow/70">
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block truncate">
                           {t('IF')}
                         </span>
-                        <span className="text-base font-black text-[#FDD663] font-mono tabular-nums">
+                        <span className="text-base font-black text-v-yellow font-mono tabular-nums">
                           {(currentAct.icu_intensity > 2 ? currentAct.icu_intensity / 100 : currentAct.icu_intensity).toFixed(2)}
                         </span>
                       </div>
                     ) : null}
 
                     {efficiencyFactor !== null ? (
-                      <div className="pl-3 border-l-2 border-[#00E5A3]/70" title={t('Efficiency factor: normalized power / average heart rate')}>
+                      <div className="pl-3 border-l-2 border-v-mint/70" title={t('Efficiency factor: normalized power / average heart rate')}>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block truncate">
                           {t('EF')}
                         </span>
-                        <span className="text-base font-black text-[#00E5A3] font-mono tabular-nums">
+                        <span className="text-base font-black text-v-mint font-mono tabular-nums">
                           {efficiencyFactor.toFixed(2)}
                         </span>
                       </div>
@@ -1146,8 +1146,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
               <section ref={telemetryRef} className="space-y-2 scroll-mt-20">
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <ActivityIcon className="w-4 h-4 text-[#00E5A3]" />
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+                    <ActivityIcon className="w-4 h-4 text-v-mint" />
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
                       {t('Telemetry Over Time')}
                     </h3>
                   </div>
@@ -1180,7 +1180,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                         </span>
                       )}
                       {selectionStats.gainM !== null && (
-                        <span className="font-mono font-bold text-[#6DD58C]">
+                        <span className="font-mono font-bold text-v-green">
                           +{formatElevation(selectionStats.gainM, useImperial)}
                           {selectionStats.lossM !== null && selectionStats.lossM >= 1 && (
                             <span className="text-slate-400"> / -{formatElevation(selectionStats.lossM, useImperial)}</span>
@@ -1188,7 +1188,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                         </span>
                       )}
                       {selectionStats.gradePct !== null && (
-                        <span className="font-mono font-bold text-[#6DD58C]">
+                        <span className="font-mono font-bold text-v-green">
                           {selectionStats.gradePct >= 0 ? '' : '-'}
                           {Math.abs(selectionStats.gradePct).toFixed(1)}%
                         </span>
@@ -1199,12 +1199,12 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                         </span>
                       )}
                       {selectionStats.avgHr !== null && (
-                        <span className="font-mono font-bold text-[#F28B82]">
+                        <span className="font-mono font-bold text-v-coral">
                           {Math.round(selectionStats.avgHr)} {t('bpm')}
                         </span>
                       )}
                       {selectionStats.avgSpeed !== null && (
-                        <span className="font-mono font-bold text-[#38BDF8]">
+                        <span className="font-mono font-bold text-v-sky">
                           {(useImperial ? selectionStats.avgSpeed * 0.621371 : selectionStats.avgSpeed).toFixed(1)}{' '}
                           {useImperial ? 'mph' : 'km/h'}
                         </span>
@@ -1233,7 +1233,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       color="#6DD58C"
                       gradientId="streamAltitude"
                       rows={altitudeRows}
-                      icon={<Mountain className="w-4 h-4 text-[#6DD58C]" />}
+                      icon={<Mountain className="w-4 h-4 text-v-green" />}
                       onHoverPoint={hoverStore.set}
                       onSelectRange={applyTimeRange}
                       onResetRange={resetTimeRange}
@@ -1246,7 +1246,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       color="#F28B82"
                       gradientId="streamHeartrate"
                       rows={heartrateRows}
-                      icon={<Heart className="w-4 h-4 text-[#F28B82]" />}
+                      icon={<Heart className="w-4 h-4 text-v-coral" />}
                       onHoverPoint={hoverStore.set}
                       onSelectRange={applyTimeRange}
                       onResetRange={resetTimeRange}
@@ -1273,7 +1273,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       color="#A8C7FA"
                       gradientId="streamCadence"
                       rows={cadenceRows}
-                      icon={<RotateCw className="w-4 h-4 text-[#A8C7FA]" />}
+                      icon={<RotateCw className="w-4 h-4 text-v-primary" />}
                       footnote={t('Short dropout filter (≤ 10s): brief drops smoothed, extended stops remain at 0')}
                       onHoverPoint={hoverStore.set}
                       onSelectRange={applyTimeRange}
@@ -1288,7 +1288,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       gradientId="streamSpeed"
                       rows={speedRows}
                       decimals={1}
-                      icon={<Gauge className="w-4 h-4 text-[#38BDF8]" />}
+                      icon={<Gauge className="w-4 h-4 text-v-sky" />}
                       onHoverPoint={hoverStore.set}
                       onSelectRange={applyTimeRange}
                       onResetRange={resetTimeRange}
@@ -1302,7 +1302,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                       gradientId="streamWbal"
                       rows={wbalRows}
                       decimals={1}
-                      icon={<BatteryLow className="w-4 h-4 text-[#A855F7]" />}
+                      icon={<BatteryLow className="w-4 h-4 text-v-purple" />}
                       highlight={{ color: '#FC5200', label: t('Below 25% reserve') }}
                       reference={{
                         y: (criticalPower.estimate.wPrimeJoules * WBAL_LOW_FRACTION) / 1000,
@@ -1325,8 +1325,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
             {series && decoupling.status === 'ok' && (
               <section className="pt-6 border-t border-white/10 space-y-4">
                 <div className="flex items-center gap-2">
-                  <TrendingDown className="w-4 h-4 text-[#FDD663]" />
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FDD663]">
+                  <TrendingDown className="w-4 h-4 text-v-yellow" />
+                  <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-yellow">
                     {t('Aerobic Decoupling')}
                   </h3>
                 </div>
@@ -1363,11 +1363,11 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                           {Math.round(entry.half.watts)}{' '}
                           <span className="text-[11px] font-semibold text-slate-400">W</span>
                         </span>
-                        <span className="text-[#F28B82] font-black text-base tabular-nums">
+                        <span className="text-v-coral font-black text-base tabular-nums">
                           {Math.round(entry.half.bpm)}{' '}
                           <span className="text-[11px] font-semibold text-slate-400">{t('bpm')}</span>
                         </span>
-                        <span className="text-[#FDD663] font-bold font-mono">
+                        <span className="text-v-yellow font-bold font-mono">
                           {entry.half.ratio.toFixed(2)} {t('W/bpm')}
                         </span>
                       </div>
@@ -1427,14 +1427,14 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
             className="w-full flex items-center justify-between gap-2 text-left group"
           >
             <span className="flex items-center gap-2">
-              <Repeat className="w-4 h-4 text-[#00E5A3]" />
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">
+              <Repeat className="w-4 h-4 text-v-mint" />
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
                 {t('Structured Intervals (')}{currentAct.intervals.length})
               </h3>
             </span>
             <span className="flex items-center gap-1.5 text-xs font-bold text-slate-400 group-hover:text-white transition-colors">
               <span className="hidden sm:inline">{intervalsOpen ? t('Collapse') : t('Expand')}</span>
-              <ChevronDown className={`w-4 h-4 transition-transform ${intervalsOpen ? 'rotate-180 text-[#00E5A3]' : ''}`} />
+              <ChevronDown className={`w-4 h-4 transition-transform ${intervalsOpen ? 'rotate-180 text-v-mint' : ''}`} />
             </span>
           </button>
 
@@ -1460,7 +1460,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide ${
                       int.type === 'RECOVERY'
                         ? 'bg-white/5 text-slate-400'
-                        : 'bg-[#00E5A3]/15 text-[#00E5A3]'
+                        : 'bg-v-mint/15 text-v-mint'
                     }`}
                   >
                     {int.label || int.type || `Interval ${idx + 1}`}
@@ -1516,9 +1516,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
               </div>
             )}
             {currentAct.feel && (
-              <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
+              <div className="pl-3.5 border-l-2 border-v-mint/70">
                 <span className="text-slate-400 uppercase font-bold text-[10px] tracking-widest block mb-0.5">{t('Feel')}</span>
-                <span className="text-[#00E5A3] font-bold text-base">
+                <span className="text-v-mint font-bold text-base">
                   {currentAct.feel === 5 ? t('Great') : currentAct.feel === 4 ? t('Good') : t('Normal')}
                 </span>
               </div>

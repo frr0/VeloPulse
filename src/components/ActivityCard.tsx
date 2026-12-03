@@ -51,7 +51,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
   return (
     <div
       onClick={() => onSelect(activity)}
-      className="py-3.5 px-3 border-b border-white/10 border-l-2 border-l-transparent hover:border-l-[#00E5A3] hover:bg-white/[0.025] cursor-pointer transition-all duration-150 group flex flex-col gap-2"
+      className="py-3.5 px-3 border-b border-white/10 border-l-2 border-l-transparent hover:border-l-v-mint hover:bg-white/[0.025] cursor-pointer transition-all duration-150 group flex flex-col gap-2"
     >
       {/* Top Row: Sport Pill + Title */}
       <div className="flex items-center justify-between gap-3">
@@ -63,18 +63,18 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
             <SportIcon className="w-3 h-3" />
             {sportLabel}
           </span>
-          <h4 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-[#00E5A3] transition-colors">
+          <h4 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-v-mint transition-colors">
             {activity.name}
           </h4>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-[#00E5A3] group-hover:translate-x-0.5 transition-all" />
+          <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-v-mint group-hover:translate-x-0.5 transition-all" />
         </div>
       </div>
 
       {/* Bottom Row: date, distance, moving time and average speed only */}
-      <div className="flex items-center gap-x-3 gap-y-1 sm:gap-x-7 flex-wrap text-[11px] sm:text-xs font-mono text-[#989dab]">
+      <div className="flex items-center gap-x-3 gap-y-1 sm:gap-x-7 flex-wrap text-[11px] sm:text-xs font-mono text-v-muted">
         <span>{formatDateRelative(activity.start_date_local)}</span>
         {activity.distance ? (
           <span>

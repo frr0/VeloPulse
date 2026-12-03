@@ -5,16 +5,17 @@ import { t } from '../i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { getInitialAuthMode } from '../utils/authMode';
 import { EmailAlreadyRegisteredError, sendPasswordResetEmail } from '../services/auth';
+import { useDarkBrowserBar } from '../utils/theme';
 
 const INPUT =
-  'w-full bg-transparent border-0 border-b border-white/15 focus:border-[#00E5A3] focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-[#5d6270] transition-colors';
-const LABEL = 'block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7d8291]';
+  'w-full bg-transparent border-0 border-b border-white/15 focus:border-v-mint focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-v-faint transition-colors';
+const LABEL = 'block text-[11px] font-semibold uppercase tracking-[0.14em] text-v-muted-2';
 
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
   <label className="block">
     <span className="flex items-baseline justify-between gap-3">
       <span className={LABEL}>{label}</span>
-      {hint && <span className="text-[11px] text-[#5d6270]">{hint}</span>}
+      {hint && <span className="text-[11px] text-v-faint">{hint}</span>}
     </span>
     {children}
   </label>
@@ -30,6 +31,7 @@ export const LoginView: React.FC<{
   /** The password reset link did not sign the user in (expired, used, or another browser). */
   resetLinkFailed?: boolean;
 }> = ({ resetLinkFailed = false }) => {
+  useDarkBrowserBar();
   const {
     isSupabaseMode,
     login,
@@ -182,34 +184,34 @@ export const LoginView: React.FC<{
 
   const shownError = localError || error;
   const spinner = (
-    <span className="inline-block animate-spin w-4 h-4 border-2 border-[#090a0e] border-t-transparent rounded-full" />
+    <span className="inline-block animate-spin w-4 h-4 border-2 border-v-page border-t-transparent rounded-full" />
   );
   const primaryButton =
-    'group w-full flex items-center justify-between bg-[#00E5A3] hover:bg-[#2cf0b8] text-[#090a0e] font-bold text-sm py-3.5 px-5 rounded-full transition-colors disabled:opacity-50';
+    'group w-full flex items-center justify-between bg-v-mint hover:bg-v-mint-hi2 text-v-on-mint font-bold text-sm py-3.5 px-5 rounded-full transition-colors disabled:opacity-50';
 
   return (
-    <div className="min-h-screen bg-[#090a0e] text-[#f3f4f8] selection:bg-[#00E5A3]/20 lg:grid lg:grid-cols-[1.15fr_1fr]">
+    <div className="theme-dark theme-auth min-h-screen bg-v-page text-v-fg selection:bg-v-mint/20 lg:grid lg:grid-cols-[1.15fr_1fr]">
       {/* Left: editorial panel with the product (wide screens only) */}
       <section className="hidden lg:flex flex-col h-screen sticky top-0 border-r border-white/10 pl-14 pt-10 overflow-hidden">
         <Logo />
         <div className="max-w-xl pr-14 mt-[clamp(2rem,7vh,5rem)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00E5A3] mb-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-v-mint mb-5">
             {t('Indoor training & analytics')}
           </p>
           <h1 className="text-[clamp(2.25rem,3.8vw,3.25rem)] leading-[1.05] font-extrabold tracking-[-0.02em] text-white">
             {t('Ride indoors with your trainer, then study every ride.')}
           </h1>
-          <p className="mt-6 text-lg leading-relaxed text-[#989dab] max-w-md">
+          <p className="mt-6 text-lg leading-relaxed text-v-muted max-w-md">
             {t('A web app for the computer and an app for Android and iPhone.')}
           </p>
-          <ul className="mt-8 divide-y divide-white/10 border-y border-white/10 text-sm text-[#c9ccd4] max-w-md">
+          <ul className="mt-8 divide-y divide-white/10 border-y border-white/10 text-sm text-v-fg-2 max-w-md">
             {[
               t('Intervals.icu, Strava and Garmin .FIT in one place'),
               t('Structured workouts with automatic ERG control'),
               t('Fitness, recovery and power curve without spreadsheets'),
             ].map((line) => (
               <li key={line} className="py-3 flex items-center gap-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#00E5A3]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-v-mint" />
                 {line}
               </li>
             ))}
@@ -225,7 +227,7 @@ export const LoginView: React.FC<{
             decoding="async"
             className="absolute left-0 top-0 w-[115%] max-w-none rounded-tl-xl border-l border-t border-white/10"
           />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#090a0e] to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-v-page to-transparent" />
         </div>
       </section>
 
@@ -243,7 +245,7 @@ export const LoginView: React.FC<{
             {isSupabaseMode && forgot ? (
               <>
                 <h2 className="text-3xl font-extrabold tracking-tight text-white">{t('Forgot your password?')}</h2>
-                <p className="mt-2 text-sm text-[#989dab]">
+                <p className="mt-2 text-sm text-v-muted">
                   {t('Enter the email of your account: we will send you a link to choose a new password.')}
                 </p>
                 <form onSubmit={handleForgotSubmit} className="mt-8 space-y-6">
@@ -266,11 +268,11 @@ export const LoginView: React.FC<{
                     {loading ? spinner : <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />}
                   </button>
                 </form>
-                <p className="mt-8 text-sm text-[#989dab]">
+                <p className="mt-8 text-sm text-v-muted">
                   <button
                     type="button"
                     onClick={() => showForgot(false)}
-                    className="font-semibold text-white underline decoration-[#00E5A3] decoration-2 underline-offset-4 hover:text-[#00E5A3]"
+                    className="font-semibold text-white underline decoration-v-mint decoration-2 underline-offset-4 hover:text-v-mint"
                   >
                     {t('Back to sign in')}
                   </button>
@@ -281,7 +283,7 @@ export const LoginView: React.FC<{
                 <h2 className="text-3xl font-extrabold tracking-tight text-white">
                   {authTab === 'signin' ? t('Welcome back') : t('Create your account')}
                 </h2>
-                <p className="mt-2 text-sm text-[#989dab]">
+                <p className="mt-2 text-sm text-v-muted">
                   {authTab === 'signin' ? t('Sign in to continue.') : t('Free. Your data stays in your account.')}
                 </p>
 
@@ -300,7 +302,7 @@ export const LoginView: React.FC<{
                   {t('Continue with Google')}
                 </button>
 
-                <div className="my-7 flex items-center gap-4 text-[11px] uppercase tracking-[0.14em] text-[#5d6270]">
+                <div className="my-7 flex items-center gap-4 text-[11px] uppercase tracking-[0.14em] text-v-faint">
                   <span className="h-px flex-1 bg-white/10" />
                   {t('or with email')}
                   <span className="h-px flex-1 bg-white/10" />
@@ -347,7 +349,7 @@ export const LoginView: React.FC<{
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? t('Hide password') : t('Show password')}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 text-[#7d8291] hover:text-white"
+                        className="absolute right-0 top-1/2 -translate-y-1/2 text-v-muted-2 hover:text-white"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -364,19 +366,19 @@ export const LoginView: React.FC<{
                     <button
                       type="button"
                       onClick={() => showForgot(true)}
-                      className="block mx-auto text-sm text-[#989dab] underline underline-offset-4 hover:text-white"
+                      className="block mx-auto text-sm text-v-muted underline underline-offset-4 hover:text-white"
                     >
                       {t('Forgot your password?')}
                     </button>
                   )}
                 </form>
 
-                <p className="mt-8 text-sm text-[#989dab]">
+                <p className="mt-8 text-sm text-v-muted">
                   {authTab === 'signin' ? t('No account?') : t('Already have an account?')}{' '}
                   <button
                     type="button"
                     onClick={() => switchTab(authTab === 'signin' ? 'signup' : 'signin')}
-                    className="font-semibold text-white underline decoration-[#00E5A3] decoration-2 underline-offset-4 hover:text-[#00E5A3]"
+                    className="font-semibold text-white underline decoration-v-mint decoration-2 underline-offset-4 hover:text-v-mint"
                   >
                     {authTab === 'signin' ? t('Sign Up') : t('Sign In')}
                   </button>
@@ -387,7 +389,7 @@ export const LoginView: React.FC<{
                 <h2 className="text-3xl font-extrabold tracking-tight text-white">
                   {t('Connect Intervals.icu')}
                 </h2>
-                <p className="mt-2 text-sm text-[#989dab]">
+                <p className="mt-2 text-sm text-v-muted">
                   {t('Sign in to sync Intervals.icu, Strava, and Garmin .FIT files')}
                 </p>
 
@@ -408,7 +410,7 @@ export const LoginView: React.FC<{
                         type="button"
                         onClick={() => setShowKey(!showKey)}
                         aria-label={showKey ? t('Hide password') : t('Show password')}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 text-[#7d8291] hover:text-white"
+                        className="absolute right-0 top-1/2 -translate-y-1/2 text-v-muted-2 hover:text-white"
                       >
                         {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -424,18 +426,18 @@ export const LoginView: React.FC<{
                     />
                   </Field>
 
-                  <ol className="list-decimal list-inside space-y-1 text-xs text-[#7d8291] leading-relaxed">
+                  <ol className="list-decimal list-inside space-y-1 text-xs text-v-muted-2 leading-relaxed">
                     <li>
-                      {t('Log in to')} <span className="text-[#c9ccd4]">intervals.icu</span>
+                      {t('Log in to')} <span className="text-v-fg-2">intervals.icu</span>
                     </li>
                     <li>
-                      {t('Click')} <span className="text-[#c9ccd4]">{t('Settings')}</span> {t('(gear icon)')}
+                      {t('Click')} <span className="text-v-fg-2">{t('Settings')}</span> {t('(gear icon)')}
                     </li>
                     <li>
-                      {t('Scroll to')} <span className="text-[#c9ccd4]">{t('Developer Settings')}</span> {t('at bottom')}
+                      {t('Scroll to')} <span className="text-v-fg-2">{t('Developer Settings')}</span> {t('at bottom')}
                     </li>
                     <li>
-                      {t('Copy your personal')} <span className="text-[#c9ccd4]">{t('API Key')}</span>
+                      {t('Copy your personal')} <span className="text-v-fg-2">{t('API Key')}</span>
                     </li>
                   </ol>
 
@@ -456,9 +458,9 @@ export const LoginView: React.FC<{
                   >
                     <span className="flex items-center justify-between text-sm font-semibold text-white">
                       {t('Try the demo')}
-                      <ArrowRight className="w-4 h-4 text-[#7d8291] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
+                      <ArrowRight className="w-4 h-4 text-v-muted-2 transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
                     </span>
-                    <span className="mt-1 block text-xs text-[#7d8291]">
+                    <span className="mt-1 block text-xs text-v-muted-2">
                       {t('Explore with simulated data, no account needed.')}
                     </span>
                   </button>
@@ -468,11 +470,11 @@ export const LoginView: React.FC<{
           </div>
         </div>
 
-        <div className="w-full max-w-sm mx-auto flex items-center gap-5 text-[11px] text-[#5d6270]">
-          <a href="/privacy.html" target="_blank" rel="noopener" className="hover:text-[#c9ccd4]">
+        <div className="w-full max-w-sm mx-auto flex items-center gap-5 text-[11px] text-v-faint">
+          <a href="/privacy.html" target="_blank" rel="noopener" className="hover:text-v-fg-2">
             {t('Privacy Policy')}
           </a>
-          <a href="/termini.html" target="_blank" rel="noopener" className="hover:text-[#c9ccd4]">
+          <a href="/termini.html" target="_blank" rel="noopener" className="hover:text-v-fg-2">
             {t('Terms of Service')}
           </a>
         </div>
@@ -489,7 +491,7 @@ const Messages: React.FC<{ error: string | null | undefined; success: string | n
   <>
     {notice && <p className="text-xs text-amber-300 border-l-2 border-amber-300 pl-3">{notice}</p>}
     {success && (
-      <p className="flex items-start gap-2 text-xs text-[#00E5A3] border-l-2 border-[#00E5A3] pl-3">
+      <p className="flex items-start gap-2 text-xs text-v-mint border-l-2 border-v-mint pl-3">
         <CheckCircle2 className="w-4 h-4 shrink-0" />
         {success}
       </p>

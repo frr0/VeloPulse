@@ -42,10 +42,10 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       return (
         <div
           onClick={onClick}
-          className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#1F2025]/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/11] w-full ${
+          className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-v-card/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/11] w-full ${
             highlight
-              ? 'border-[#00E5A3]/60 shadow-[0_0_20px_-3px_rgba(0,229,163,0.35)]'
-              : 'border-[#383941] hover:border-slate-700 shadow-md'
+              ? 'border-v-mint/60 shadow-[0_0_20px_-3px_rgba(0,229,163,0.35)]'
+              : 'border-v-line hover:border-slate-700 shadow-md'
           } ${onClick ? 'cursor-pointer hover:border-white/20' : ''}`}
         >
           {/* Top Header */}
@@ -93,7 +93,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             )}
 
             {footer && (
-              <div className="pt-1 border-t border-[#383941]/80 text-[11px] sm:text-xs leading-tight text-slate-400">
+              <div className="pt-1 border-t border-v-line/80 text-[11px] sm:text-xs leading-tight text-slate-400">
                 {footer}
               </div>
             )}
@@ -106,10 +106,10 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     return (
       <div
         onClick={onClick}
-        className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#1F2025]/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/10] w-full ${
+        className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-v-card/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/10] w-full ${
           highlight
-            ? 'border-[#00E5A3]/60 shadow-[0_0_25px_-5px_rgba(0,229,163,0.3)]'
-            : 'border-[#383941] hover:border-slate-700 shadow-lg'
+            ? 'border-v-mint/60 shadow-[0_0_25px_-5px_rgba(0,229,163,0.3)]'
+            : 'border-v-line hover:border-slate-700 shadow-lg'
         } ${onClick ? 'cursor-pointer hover:border-white/20' : ''}`}
       >
         {/* Top Header */}
@@ -157,7 +157,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           )}
 
           {footer && (
-            <div className="pt-1 border-t border-[#383941] text-[11px] sm:text-xs font-medium leading-tight text-slate-400">
+            <div className="pt-1 border-t border-v-line text-[11px] sm:text-xs font-medium leading-tight text-slate-400">
               {footer}
             </div>
           )}
@@ -181,7 +181,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             {icon}
           </span>
         )}
-        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#989dab] group-hover:text-white transition-colors">
+        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-v-muted group-hover:text-white transition-colors">
           {label}
         </span>
       </div>
@@ -191,11 +191,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono leading-none">
             {value}
           </span>
-          {unit && <span className="text-xs font-bold text-[#989dab]">{unit}</span>}
+          {unit && <span className="text-xs font-bold text-v-muted">{unit}</span>}
         </div>
 
         {subValue && (
-          <div className="text-xs font-medium text-[#989dab] mt-1.5 flex items-center gap-1">
+          <div className="text-xs font-medium text-v-muted mt-1.5 flex items-center gap-1">
             {subValue}
           </div>
         )}

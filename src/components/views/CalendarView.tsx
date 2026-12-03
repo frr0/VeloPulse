@@ -168,7 +168,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
         <div className="flex items-center justify-between gap-3 text-xs">
           <div>
             {ev.completed || doneIds.has(String(ev.id)) ? (
-              <span className="inline-flex items-center gap-1.5 text-[#00E5A3] font-bold">
+              <span className="inline-flex items-center gap-1.5 text-v-mint font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {t('Done as planned')}
               </span>
@@ -231,7 +231,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
           {confirmId !== String(ev.id) && onRideWorkout && isBikeWorkout && (
             <button
               onClick={() => onRideWorkout(ev)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 text-xs font-bold text-[#00E5A3] transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-v-mint/15 hover:bg-v-mint/25 text-xs font-bold text-v-mint transition-all"
             >
               <Zap className="w-3.5 h-3.5 fill-current" />
               <span>{t('Ride in Studio')}</span>
@@ -250,7 +250,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
       {/* Header filter tabs */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-white/10">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-1">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint block mb-1">
             {t('Schedule')}
           </span>
           <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{t('Training Plan & Workouts')}</h3>
@@ -259,7 +259,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
             <button
               type="button"
               onClick={() => setLibrary('workouts')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00E5A3] hover:bg-[#2df0b9] text-slate-950 text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-v-mint hover:bg-v-mint-hi2 text-v-on-mint text-xs font-bold transition-colors"
             >
               <CalendarPlus className="w-3.5 h-3.5" />
               <span>{t('Add workout')}</span>
@@ -267,7 +267,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
             <button
               type="button"
               onClick={() => setLibrary('plans')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#00E5A3]/40 text-[#00E5A3] hover:bg-[#00E5A3]/10 text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-v-mint/40 text-v-mint hover:bg-v-mint/10 text-xs font-bold transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>{t('Add training plan')}</span>
@@ -283,7 +283,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
                 type="button"
                 onClick={() => setMode(m)}
                 className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all ${
-                  mode === m ? 'bg-[#00E5A3]/15 text-[#00E5A3]' : 'text-slate-400 hover:text-white'
+                  mode === m ? 'bg-v-mint/15 text-v-mint' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {m === 'month' ? t('Month') : t('List')}
@@ -296,7 +296,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
             onClick={() => setFilterUpcoming(true)}
             className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all ${
               filterUpcoming
-                ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
+                ? 'bg-v-mint/15 text-v-mint'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -306,7 +306,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSel
             onClick={() => setFilterUpcoming(false)}
             className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all ${
               !filterUpcoming
-                ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
+                ? 'bg-v-mint/15 text-v-mint'
                 : 'text-slate-400 hover:text-white'
             }`}
           >

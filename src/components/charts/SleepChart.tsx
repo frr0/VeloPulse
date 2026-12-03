@@ -249,10 +249,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-[0.14em] text-[#818CF8] uppercase">
+            <span className="text-[11px] font-bold tracking-[0.14em] text-v-indigo uppercase">
               {t('Sleep & Recovery')}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#818CF8]/15 text-[#818CF8]">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-v-indigo/15 text-v-indigo">
               {effectiveTab === 'duration'
                 ? t('Duration & Sleep Debt')
                 : effectiveTab === 'score'
@@ -277,7 +277,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 onClick={() => setActiveTab('duration')}
                 className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                   effectiveTab === 'duration'
-                    ? 'bg-[#818CF8]/20 text-[#818CF8]'
+                    ? 'bg-v-indigo/20 text-v-indigo'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -287,7 +287,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 onClick={() => setActiveTab('score')}
                 className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                   effectiveTab === 'score'
-                    ? 'bg-[#818CF8]/20 text-[#818CF8]'
+                    ? 'bg-v-indigo/20 text-v-indigo'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -298,7 +298,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   onClick={() => setActiveTab('stages')}
                   className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                     effectiveTab === 'stages'
-                      ? 'bg-[#818CF8]/20 text-[#818CF8]'
+                      ? 'bg-v-indigo/20 text-v-indigo'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -389,7 +389,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   {t('Select night:')}
                 </span>
-                <span className="text-[10px] text-[#818CF8] font-semibold">
+                <span className="text-[10px] text-v-indigo font-semibold">
                   {currentNight.id}
                 </span>
               </div>
@@ -404,8 +404,8 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                       onClick={() => setSelectedNightIndex(idx)}
                       className={`px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 transition-all border ${
                         isSelected
-                          ? 'bg-[#818CF8] text-white border-white/30 shadow'
-                          : 'bg-[#26272D] text-slate-400 border-white/5 hover:text-white'
+                          ? 'bg-v-indigo text-on-accent border-white/30 shadow'
+                          : 'bg-v-raised text-slate-400 border-white/5 hover:text-white'
                       }`}
                     >
                       {formatDateShort(item.id)}
@@ -416,7 +416,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </div>
 
             {/* Current Night Stages Breakdown Header & Stacked Progress Bar */}
-            <div className="bg-[#26272D] p-3.5 rounded-2xl border border-white/5 space-y-3">
+            <div className="bg-v-raised p-3.5 rounded-2xl border border-white/5 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -459,17 +459,17 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   />
                   <div
                     style={{ width: `${currentNight.stages.rem.percent}%` }}
-                    className="h-full bg-[#A855F7] transition-all"
+                    className="h-full bg-v-purple transition-all"
                     title={`REM: ${currentNight.stages.rem.formatted} (${currentNight.stages.rem.percent}%)`}
                   />
                   <div
                     style={{ width: `${currentNight.stages.light.percent}%` }}
-                    className="h-full bg-[#38BDF8] transition-all"
+                    className="h-full bg-v-sky transition-all"
                     title={`Light: ${currentNight.stages.light.formatted} (${currentNight.stages.light.percent}%)`}
                   />
                   <div
                     style={{ width: `${currentNight.stages.awake.percent}%` }}
-                    className="h-full bg-[#F59E0B] transition-all"
+                    className="h-full bg-v-amber transition-all"
                     title={`Awake: ${currentNight.stages.awake.formatted} (${currentNight.stages.awake.percent}%)`}
                   />
                 </div>
@@ -479,34 +479,34 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     <span className="w-2 h-2 rounded-full bg-[#3B82F6]" /> {t('Deep')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#A855F7]" /> {t('REM')}
+                    <span className="w-2 h-2 rounded-full bg-v-purple" /> {t('REM')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#38BDF8]" /> {t('Light')}
+                    <span className="w-2 h-2 rounded-full bg-v-sky" /> {t('Light')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#F59E0B]" /> {t('Awake')}
+                    <span className="w-2 h-2 rounded-full bg-v-amber" /> {t('Awake')}
                   </span>
                 </div>
               </div>
 
               {/* 4 Detail Stage Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#A855F7]/25">
-                  <span className="text-[9px] font-extrabold text-[#A855F7] uppercase tracking-wider block">
+                <div className="bg-v-card p-2.5 rounded-xl border border-v-purple/25">
+                  <span className="text-[9px] font-extrabold text-v-purple uppercase tracking-wider block">
                     {t('REM Sleep')}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-base font-black text-white">
                       {currentNight.stages.rem.formatted}
                     </span>
-                    <span className="text-[10px] text-[#A855F7] font-bold">
+                    <span className="text-[10px] text-v-purple font-bold">
                       {currentNight.stages.rem.percent}%
                     </span>
                   </div>
                 </div>
 
-                <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#3B82F6]/25">
+                <div className="bg-v-card p-2.5 rounded-xl border border-[#3B82F6]/25">
                   <span className="text-[9px] font-extrabold text-[#3B82F6] uppercase tracking-wider block">
                     {t('Deep Sleep')}
                   </span>
@@ -520,29 +520,29 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   </div>
                 </div>
 
-                <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#38BDF8]/25">
-                  <span className="text-[9px] font-extrabold text-[#38BDF8] uppercase tracking-wider block">
+                <div className="bg-v-card p-2.5 rounded-xl border border-v-sky/25">
+                  <span className="text-[9px] font-extrabold text-v-sky uppercase tracking-wider block">
                     {t('Light Sleep')}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-base font-black text-white">
                       {currentNight.stages.light.formatted}
                     </span>
-                    <span className="text-[10px] text-[#38BDF8] font-bold">
+                    <span className="text-[10px] text-v-sky font-bold">
                       {currentNight.stages.light.percent}%
                     </span>
                   </div>
                 </div>
 
-                <div className="bg-[#1F2025] p-2.5 rounded-xl border border-[#F59E0B]/25">
-                  <span className="text-[9px] font-extrabold text-[#F59E0B] uppercase tracking-wider block">
+                <div className="bg-v-card p-2.5 rounded-xl border border-v-amber/25">
+                  <span className="text-[9px] font-extrabold text-v-amber uppercase tracking-wider block">
                     {t('Awake Time')}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-base font-black text-white">
                       {currentNight.stages.awake.formatted}
                     </span>
-                    <span className="text-[10px] text-[#F59E0B] font-bold">
+                    <span className="text-[10px] text-v-amber font-bold">
                       {currentNight.stages.awake.percent}%
                     </span>
                   </div>
@@ -562,21 +562,21 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               />
             )}
             {/* Comparative Stacked Bar Chart for real stages */}
-            <div className="w-full h-[180px] bg-[#1F2025] p-2 rounded-xl border border-white/5">
+            <div className="w-full h-[180px] bg-v-card p-2 rounded-xl border border-white/5">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={stageRows}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                   {...stageReadout.chartProps}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
                   <XAxis
                     dataKey="id"
                     tickFormatter={(v) => formatDateShort(v)}
                     stroke="#64748B"
                     fontSize={10}
                     tickLine={false}
-                    axisLine={{ stroke: '#383941' }}
+                    axisLine={{ stroke: 'rgb(var(--c-line))' }}
                   />
                   <YAxis
                     stroke="#64748B"
@@ -584,7 +584,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     fontSize={10}
                     width={32}
                     tickLine={false}
-                    axisLine={{ stroke: '#383941' }}
+                    axisLine={{ stroke: 'rgb(var(--c-line))' }}
                     unit="h"
                   />
                   <Tooltip content={NO_TOOLTIP} cursor={{ fill: 'rgba(255, 255, 255, 0.05)', stroke: 'none' }} isAnimationActive={false} />
@@ -597,7 +597,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </div>
           </div>
         ) : (
-          <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'} flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6`}>
+          <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'} flex flex-col items-center justify-center text-center gap-1.5 bg-v-raised rounded-xl border border-v-line px-6`}>
             <Moon className="w-5 h-5 text-slate-500" />
             <span className="text-sm font-bold text-white">{t('Sleep stages not available')}</span>
             <span className="text-xs text-slate-400 max-w-md">
@@ -656,7 +656,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                   {...durationReadout.chartProps}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
 
                   <ReferenceArea
                     y1={7.0}
@@ -683,7 +683,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     stroke="#64748B"
                     fontSize={10}
                     tickLine={false}
-                    axisLine={{ stroke: '#383941' }}
+                    axisLine={{ stroke: 'rgb(var(--c-line))' }}
                   />
                   <YAxis
                     domain={[0, 'auto']}
@@ -692,7 +692,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                     fontSize={10}
                     width={32}
                     tickLine={false}
-                    axisLine={{ stroke: '#383941' }}
+                    axisLine={{ stroke: 'rgb(var(--c-line))' }}
                     unit="h"
                   />
 
@@ -706,7 +706,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   <Line
                     type="monotone"
                     dataKey="hours7d"
-                    stroke="#E2E8F0"
+                    stroke="rgb(var(--c-slate-200))"
                     strokeWidth={2}
                     strokeDasharray="5 3"
                     dot={false}
@@ -718,7 +718,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               </ResponsiveContainer>
               </ZoomFrame>
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
+              <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-v-raised rounded-xl border border-v-line px-6">
                 <Moon className="w-5 h-5 text-slate-500" />
                 <span className="text-sm font-bold text-white">{t('No sleep duration data')}</span>
                 <span className="text-xs text-slate-400 max-w-md">
@@ -734,7 +734,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 {...scoreReadout.chartProps}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
 
                 <ReferenceArea
                   y1={85}
@@ -761,7 +761,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   stroke="#64748B"
                   fontSize={10}
                   tickLine={false}
-                  axisLine={{ stroke: '#383941' }}
+                  axisLine={{ stroke: 'rgb(var(--c-line))' }}
                 />
                 <YAxis
                   domain={[0, 100]}
@@ -770,7 +770,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   fontSize={10}
                   width={34}
                   tickLine={false}
-                  axisLine={{ stroke: '#383941' }}
+                  axisLine={{ stroke: 'rgb(var(--c-line))' }}
                   unit="%"
                 />
 
@@ -784,7 +784,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   <Line
                     type="monotone"
                     dataKey="score7d"
-                    stroke="#E2E8F0"
+                    stroke="rgb(var(--c-slate-200))"
                     strokeWidth={2}
                     strokeDasharray="5 3"
                     dot={false}
@@ -796,7 +796,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </ResponsiveContainer>
             </ZoomFrame>
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
+            <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-v-raised rounded-xl border border-v-line px-6">
               <Moon className="w-5 h-5 text-slate-500" />
               <span className="text-sm font-bold text-white">{t('No sleep score data')}</span>
               <span className="text-xs text-slate-400 max-w-md">
@@ -812,12 +812,12 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       {isAndroidApp ? (
         <div className="mt-3 pt-3 border-t border-white/5 space-y-2.5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
+            <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
               <button
                 onClick={() => setActiveTab('duration')}
                 className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   effectiveTab === 'duration'
-                    ? 'bg-[#818CF8] text-white shadow'
+                    ? 'bg-v-indigo text-on-accent shadow'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -827,7 +827,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 onClick={() => setActiveTab('score')}
                 className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   effectiveTab === 'score'
-                    ? 'bg-[#818CF8] text-white shadow'
+                    ? 'bg-v-indigo text-on-accent shadow'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -838,7 +838,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   onClick={() => setActiveTab('stages')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-all ${
                     effectiveTab === 'stages'
-                      ? 'bg-[#818CF8] text-white shadow'
+                      ? 'bg-v-indigo text-on-accent shadow'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -847,14 +847,14 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               )}
             </div>
 
-            <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
+            <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
               {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r)}
                   className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                     range === r
-                      ? 'bg-[#3E4049] text-white shadow'
+                      ? 'bg-v-raised-3 text-white shadow'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -868,20 +868,20 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#00E5A3]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-v-mint" />
               <span>{t('Optimal (85%+)')}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-v-sky" />
               <span>{t('Good (70–84%)')}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-v-amber" />
               <span>{t('Fair (<70%)')}</span>
             </div>
           </div>
           <div className="flex items-center gap-1 text-slate-500 text-[11px]">
-            <Moon className="w-3.5 h-3.5 text-[#818CF8]" />
+            <Moon className="w-3.5 h-3.5 text-v-indigo" />
             <span>{t('Recorded sleep data from your wellness log')}</span>
           </div>
         </div>

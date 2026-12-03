@@ -16,7 +16,7 @@ export const ChartSection: React.FC<{
           {kicker}
         </span>
         <h3 className="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-1">{title}</h3>
-        {description && <p className="text-xs text-[#7d8291] mt-1 max-w-2xl">{description}</p>}
+        {description && <p className="text-xs text-v-muted-2 mt-1 max-w-2xl">{description}</p>}
       </div>
       {controls && <div className="flex items-center gap-2 flex-wrap">{controls}</div>}
     </div>
@@ -44,7 +44,7 @@ export function Segmented<T extends string>({
           type="button"
           onClick={() => onChange(o.id)}
           className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors whitespace-nowrap ${
-            value === o.id ? 'bg-white/10 text-white' : 'text-[#7d8291] hover:text-white'
+            value === o.id ? 'bg-white/10 text-white' : 'text-v-muted-2 hover:text-white'
           }`}
         >
           {o.label}

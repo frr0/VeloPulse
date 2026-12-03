@@ -2,15 +2,17 @@ import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import React, { useState } from 'react';
 import { t } from '../i18n';
 import { updatePassword } from '../services/auth';
+import { useDarkBrowserBar } from '../utils/theme';
 
 const INPUT =
-  'w-full bg-transparent border-0 border-b border-white/15 focus:border-[#00E5A3] focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-[#5d6270] transition-colors pr-8';
+  'w-full bg-transparent border-0 border-b border-white/15 focus:border-v-mint focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-v-faint transition-colors pr-8';
 
 /**
  * After the password reset link: the user is signed in and chooses a new
  * password before going on to the app.
  */
 export const NewPasswordView: React.FC<{ email?: string; onDone: () => void }> = ({ email, onDone }) => {
+  useDarkBrowserBar();
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [show, setShow] = useState(false);
@@ -41,20 +43,20 @@ export const NewPasswordView: React.FC<{ email?: string; onDone: () => void }> =
   };
 
   return (
-    <div className="min-h-screen bg-[#090a0e] text-[#f3f4f8] flex items-center justify-center px-6">
+    <div className="theme-dark theme-auth min-h-screen bg-v-page text-v-fg flex items-center justify-center px-6">
       <div className="w-full max-w-sm py-10">
         <h2 className="text-3xl font-extrabold tracking-tight text-white">{t('Choose a new password')}</h2>
-        {email && <p className="mt-2 text-sm text-[#989dab]">{email}</p>}
+        {email && <p className="mt-2 text-sm text-v-muted">{email}</p>}
 
         {saved ? (
           <div className="mt-8 space-y-6">
-            <p className="text-sm text-[#00E5A3] border-l-2 border-[#00E5A3] pl-3">
+            <p className="text-sm text-v-mint border-l-2 border-v-mint pl-3">
               {t('Password changed. Use it the next time you sign in.')}
             </p>
             <button
               type="button"
               onClick={onDone}
-              className="w-full flex items-center justify-between bg-[#00E5A3] hover:bg-[#2cf0b8] text-[#090a0e] font-bold text-sm py-3.5 px-5 rounded-full"
+              className="w-full flex items-center justify-between bg-v-mint hover:bg-v-mint-hi2 text-v-on-mint font-bold text-sm py-3.5 px-5 rounded-full"
             >
               <span>{t('Continue')}</span>
               <ArrowRight className="w-4 h-4" />
@@ -67,7 +69,7 @@ export const NewPasswordView: React.FC<{ email?: string; onDone: () => void }> =
               { label: t('Repeat the new password'), value: repeat, set: setRepeat },
             ].map((f, i) => (
               <label key={i} className="block">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7d8291]">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-v-muted-2">
                   {f.label}
                 </span>
                 <span className="relative block">
@@ -86,7 +88,7 @@ export const NewPasswordView: React.FC<{ email?: string; onDone: () => void }> =
                       type="button"
                       onClick={() => setShow(!show)}
                       aria-label={show ? t('Hide password') : t('Show password')}
-                      className="absolute right-0 top-1/2 -translate-y-1/2 text-[#7d8291] hover:text-white"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 text-v-muted-2 hover:text-white"
                     >
                       {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -94,16 +96,16 @@ export const NewPasswordView: React.FC<{ email?: string; onDone: () => void }> =
                 </span>
               </label>
             ))}
-            <p className="text-[11px] text-[#5d6270]">{t('Minimum 10 characters')}</p>
+            <p className="text-[11px] text-v-faint">{t('Minimum 10 characters')}</p>
             {error && <p className="text-xs text-red-400 border-l-2 border-red-400 pl-3">{error}</p>}
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-between bg-[#00E5A3] hover:bg-[#2cf0b8] text-[#090a0e] font-bold text-sm py-3.5 px-5 rounded-full disabled:opacity-50"
+              className="w-full flex items-center justify-between bg-v-mint hover:bg-v-mint-hi2 text-v-on-mint font-bold text-sm py-3.5 px-5 rounded-full disabled:opacity-50"
             >
               <span>{t('Save the new password')}</span>
               {loading ? (
-                <span className="inline-block animate-spin w-4 h-4 border-2 border-[#090a0e] border-t-transparent rounded-full" />
+                <span className="inline-block animate-spin w-4 h-4 border-2 border-v-page border-t-transparent rounded-full" />
               ) : (
                 <ArrowRight className="w-4 h-4" />
               )}

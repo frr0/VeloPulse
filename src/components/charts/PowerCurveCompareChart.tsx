@@ -23,7 +23,7 @@ const PeriodSelect: React.FC<{
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className="appearance-none pl-7 pr-8 py-1.5 rounded-full border border-white/10 bg-[#11131b] hover:border-white/25 text-xs font-bold text-white outline-none cursor-pointer"
+      className="appearance-none pl-7 pr-8 py-1.5 rounded-full border border-white/10 bg-v-panel hover:border-white/25 text-xs font-bold text-white outline-none cursor-pointer"
     >
       {options.map((o) => (
         <option key={o.id} value={o.id}>

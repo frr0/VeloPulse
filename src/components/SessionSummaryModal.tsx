@@ -432,7 +432,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                     type="checkbox"
                     checked={autoUpload}
                     onChange={(e) => handleToggleAutoUpload(e.target.checked)}
-                    className="rounded border-slate-600 bg-slate-800 text-[#00E5A3] focus:ring-[#00E5A3]"
+                    className="rounded border-slate-600 bg-slate-800 text-v-mint focus:ring-v-mint"
                   />
                   <span>{t('Auto-upload to Intervals.icu')}</span>
                 </label>
@@ -483,7 +483,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                 {stravaUploadState === 'needs_reconnect' && (
                   <button
                     onClick={() => void connectStrava()}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FC5200] hover:bg-[#e54b00] text-white font-bold text-[11px] transition-colors"
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FC5200] hover:bg-[#e54b00] text-on-accent font-bold text-[11px] transition-colors"
                   >
                     {t('Reconnect Strava')}
                   </button>
@@ -501,7 +501,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                     ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
                     : uploadState === 'duplicate'
                     ? 'bg-amber-500/20 border border-amber-500/40 text-amber-200'
-                    : 'bg-[#00E5A3] hover:bg-[#26ebad] text-slate-950 shadow-lg shadow-[#00E5A3]/20 active:scale-95'
+                    : 'bg-v-mint hover:bg-v-mint-hi text-v-on-mint shadow-lg shadow-v-mint/20 active:scale-95'
                 }`}
               >
                 {uploadState === 'uploading' ? (
@@ -541,7 +541,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                     ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
                     : stravaUploadState === 'duplicate'
                     ? 'bg-amber-500/20 border border-amber-500/40 text-amber-200'
-                    : 'bg-[#FC5200] hover:bg-[#ff661a] text-white shadow-lg shadow-[#FC5200]/20 active:scale-95'
+                    : 'bg-[#FC5200] hover:bg-[#ff661a] text-on-accent shadow-lg shadow-[#FC5200]/20 active:scale-95'
                 }`}
               >
                 {stravaUploadState === 'uploading' ? (
@@ -570,7 +570,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
 
             <button
               onClick={handleDownloadFit}
-              className="w-full sm:flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-sm shadow-xl shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 transform active:scale-95"
+              className="w-full sm:flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-ink font-bold text-sm shadow-xl shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 transform active:scale-95"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
               {t('DOWNLOAD .FIT')}
@@ -579,7 +579,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
             {onViewActivity && (
               <button
                 onClick={onViewActivity}
-                className="w-full sm:w-auto py-3 px-5 rounded-2xl bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 border border-[#00E5A3]/40 text-[#00E5A3] font-bold text-sm transition-colors flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto py-3 px-5 rounded-2xl bg-v-mint/15 hover:bg-v-mint/25 border border-v-mint/40 text-v-mint font-bold text-sm transition-colors flex items-center justify-center gap-1.5"
               >
                 <span>{t('View Activity')}</span>
                 <ArrowUpRight className="w-4 h-4" />

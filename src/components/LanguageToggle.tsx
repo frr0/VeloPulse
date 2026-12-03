@@ -13,7 +13,7 @@ export const LanguageToggle: React.FC<{ className?: string }> = ({ className = '
     <div
       role="group"
       aria-label={t('Language')}
-      className={`inline-flex items-center rounded-full border border-white/10 bg-[#11131b]/90 p-0.5 text-[11px] font-bold ${className}`}
+      className={`inline-flex items-center rounded-full border border-white/10 bg-v-panel/90 p-0.5 text-[11px] font-bold ${className}`}
     >
       {OPTIONS.map((option) => (
         <button
@@ -22,7 +22,7 @@ export const LanguageToggle: React.FC<{ className?: string }> = ({ className = '
           onClick={() => setLang(option.id)}
           aria-pressed={lang === option.id}
           className={`px-2.5 py-1 rounded-full transition-colors ${
-            lang === option.id ? 'bg-[#00E5A3]/15 text-[#00E5A3]' : 'text-[#989dab] hover:text-white'
+            lang === option.id ? 'bg-v-mint/15 text-v-mint' : 'text-v-muted hover:text-white'
           }`}
         >
           {option.label}

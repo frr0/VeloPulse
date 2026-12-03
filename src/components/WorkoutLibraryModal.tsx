@@ -52,7 +52,7 @@ const Sparkline: React.FC<{ workout: LibraryWorkout; ftp: number }> = ({ workout
 const WorkoutStats: React.FC<{ workout: LibraryWorkout }> = ({ workout }) => (
   <span className="flex items-center gap-3 text-[11px] font-mono text-slate-300">
     <span className="flex items-center gap-1">
-      <Clock className="w-3 h-3 text-[#00E5A3]" />
+      <Clock className="w-3 h-3 text-v-mint" />
       {formatDuration(workoutDuration(workout))}
     </span>
     <span className="flex items-center gap-1">
@@ -126,9 +126,9 @@ export const WorkoutLibraryModal: React.FC<{
   // Portal: an animated (transformed) page would otherwise become the box of this fixed layer.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-5 bg-black/80 backdrop-blur-md">
-      <div className="w-full h-full sm:h-auto max-w-3xl sm:rounded-3xl bg-[#131316] sm:border border-[#383941] shadow-2xl overflow-hidden flex flex-col sm:max-h-[90vh]">
+      <div className="w-full h-full sm:h-auto max-w-3xl sm:rounded-3xl bg-v-panel-3 sm:border border-v-line shadow-2xl overflow-hidden flex flex-col sm:max-h-[90vh]">
         {/* Header */}
-        <div className="px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3 border-b border-[#383941] bg-[#1A1B20]">
+        <div className="px-4 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3 border-b border-v-line bg-v-panel-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               {(workout || plan) && (
@@ -152,7 +152,7 @@ export const WorkoutLibraryModal: React.FC<{
                   type="button"
                   onClick={() => setTab(key)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
-                    tab === key ? 'bg-[#00E5A3]/15 text-[#00E5A3]' : 'text-slate-400 hover:text-white'
+                    tab === key ? 'bg-v-mint/15 text-v-mint' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   {key === 'workouts'
@@ -168,9 +168,9 @@ export const WorkoutLibraryModal: React.FC<{
           {/* Detail: one workout */}
           {workout && (
             <div className="space-y-4">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">{t(workout.category)}</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">{t(workout.category)}</span>
               <p className="text-sm text-slate-300 leading-relaxed">{textOf(workout.description)}</p>
-              <div className="rounded-xl bg-[#111216] border border-white/5 px-2 pt-2 pb-1">
+              <div className="rounded-xl bg-v-panel-2 border border-white/5 px-2 pt-2 pb-1">
                 <Sparkline workout={workout} ftp={ftp} />
               </div>
               <WorkoutStats workout={workout} />
@@ -189,16 +189,16 @@ export const WorkoutLibraryModal: React.FC<{
           {/* Detail: one plan */}
           {plan && (
             <div className="space-y-4">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3]">{textOf(plan.level)}</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">{textOf(plan.level)}</span>
               <p className="text-sm text-slate-300 leading-relaxed">{textOf(plan.description)}</p>
               <p className="text-xs text-slate-400">
                 {t('{weeks} weeks · {n} sessions', { weeks: plan.weeks.length, n: planSessions })}
               </p>
               <div className="space-y-3">
                 {plan.weeks.map((week, w) => (
-                  <div key={w} className="pl-3 border-l-2 border-[#00E5A3]/40">
+                  <div key={w} className="pl-3 border-l-2 border-v-mint/40">
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 mb-1">
-                      {t('Week {n}', { n: w + 1 })} · <span className="text-[#00E5A3]">{textOf(week.focus)}</span>
+                      {t('Week {n}', { n: w + 1 })} · <span className="text-v-mint">{textOf(week.focus)}</span>
                     </div>
                     {week.days.map(([day, id]) => {
                       const found = findLibraryWorkout(id);
@@ -235,7 +235,7 @@ export const WorkoutLibraryModal: React.FC<{
                     type="button"
                     onClick={() => setCategory(cat)}
                     className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all ${
-                      category === cat ? 'bg-[#00E5A3] text-slate-950' : 'bg-[#25262E] text-slate-300 hover:text-white'
+                      category === cat ? 'bg-v-mint text-v-on-mint' : 'bg-v-raised-b text-slate-300 hover:text-white'
                     }`}
                   >
                     {cat === 'All' ? t('All') : t(cat)}
@@ -248,13 +248,13 @@ export const WorkoutLibraryModal: React.FC<{
                     key={w.id}
                     type="button"
                     onClick={() => openWorkout(w)}
-                    className="text-left p-3.5 rounded-2xl border bg-[#1C1D24] border-[#32333D] hover:border-[#00E5A3]/50 transition-all flex flex-col gap-2"
+                    className="text-left p-3.5 rounded-2xl border bg-v-panel-5 border-v-raised-2c hover:border-v-mint/50 transition-all flex flex-col gap-2"
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-sm font-black text-white truncate">{w.name}</span>
                       <span className="text-[10px] font-bold uppercase text-slate-500 shrink-0">{t(w.category)}</span>
                     </div>
-                    <div className="rounded-lg bg-[#111216] px-1.5 pt-1.5">
+                    <div className="rounded-lg bg-v-panel-2 px-1.5 pt-1.5">
                       <Sparkline workout={w} ftp={ftp} />
                     </div>
                     <WorkoutStats workout={w} />
@@ -272,10 +272,10 @@ export const WorkoutLibraryModal: React.FC<{
                   key={p.id}
                   type="button"
                   onClick={() => openPlan(p)}
-                  className="text-left p-4 rounded-2xl border bg-[#1C1D24] border-[#32333D] hover:border-[#00E5A3]/50 transition-all"
+                  className="text-left p-4 rounded-2xl border bg-v-panel-5 border-v-raised-2c hover:border-v-mint/50 transition-all"
                 >
                   <div className="text-sm font-black text-white">{textOf(p.name)}</div>
-                  <div className="text-[11px] font-bold text-[#00E5A3] mt-0.5">{textOf(p.level)}</div>
+                  <div className="text-[11px] font-bold text-v-mint mt-0.5">{textOf(p.level)}</div>
                   <p className="text-xs text-slate-400 mt-1.5 leading-snug">{textOf(p.description)}</p>
                 </button>
               ))}
@@ -299,7 +299,7 @@ const AddBar: React.FC<{
 }> = ({ label, date, setDate, state, onAdd, addLabel, doneLabel }) => (
   <div className="pt-4 border-t border-white/10 space-y-2">
     {state === 'done' ? (
-      <div className="flex items-center gap-2 text-sm font-semibold text-[#00E5A3]">
+      <div className="flex items-center gap-2 text-sm font-semibold text-v-mint">
         <Check className="w-4 h-4" />
         <span>{doneLabel}</span>
       </div>
@@ -311,14 +311,14 @@ const AddBar: React.FC<{
             type="date"
             value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="bg-[#11131b] border border-white/10 rounded-xl px-3 py-2 text-sm text-white normal-case tracking-normal [color-scheme:dark]"
+            className="bg-v-panel border border-white/10 rounded-xl px-3 py-2 text-sm text-white normal-case tracking-normal [color-scheme:dark]"
           />
         </label>
         <button
           type="button"
           onClick={onAdd}
           disabled={state === 'saving'}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#00E5A3] hover:bg-[#2df0b9] text-slate-950 text-sm font-bold disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-v-mint hover:bg-v-mint-hi2 text-v-on-mint text-sm font-bold disabled:opacity-60"
         >
           {state === 'saving' ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarPlus className="w-4 h-4" />}
           <span>{addLabel}</span>
