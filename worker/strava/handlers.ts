@@ -4,7 +4,8 @@
  *   POST /api/strava/authorize   start OAuth; returns { url } (session JWT in the Authorization header)
  *   GET  /api/strava/callback    OAuth redirect target registered on Strava
  *   POST /api/strava/exchange    phone app only: finish OAuth with the grant the callback handed back
- *   POST /api/strava/sync        import recent activities, drop the ones deleted on Strava
+ *   POST /api/strava/sync        import recent activities, drop the ones deleted on Strava,
+ *                                and import a batch of older history
  *   POST /api/strava/disconnect  revoke access on Strava and delete every Strava-derived row
  *   GET  /api/strava/webhook     Strava subscription validation (hub.challenge)
  *   POST /api/strava/webhook     Strava push events (create / update / delete / deauthorize)
@@ -56,6 +57,14 @@ import {
 const SYNC_WINDOW_DAYS = 60;
 const SYNC_PAGE_SIZE = 100;
 const SYNC_MAX_PAGES = 5;
+/**
+ * History older than the sync window is imported a batch at a time: each sync
+ * reads at most this many pages, going back from the oldest stored activity.
+ * 5 pages of 200 keep one sync within a handful of calls of Strava's shared
+ * rate limit while importing up to 1000 activities.
+ */
+const HISTORY_PAGE_SIZE = 200;
+const HISTORY_MAX_PAGES = 5;
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 /**
  * Fewest seconds between two syncs of one user. Strava's rate limit is shared
@@ -360,7 +369,7 @@ async function syncUser(
   const fetched: Array<Record<string, any>> = [];
   let complete = false;
   for (let page = 1; page <= SYNC_MAX_PAGES; page++) {
-    const batch = await listActivities(token, afterEpoch, page, SYNC_PAGE_SIZE);
+    const batch = await listActivities(token, { after: afterEpoch }, page, SYNC_PAGE_SIZE);
     fetched.push(...batch);
     if (batch.length < SYNC_PAGE_SIZE) {
       complete = true;
@@ -389,13 +398,42 @@ async function syncUser(
     );
   }
 
+  const history = await importHistory(db, token, conn.user_id);
+
   await db.patchStravaConnection(conn.user_id, {
     status: 'connected',
     last_synced_at: new Date().toISOString(),
     last_error: null,
     ...(profile ? { athlete_profile: profile } : {}),
   });
-  return { synced: fetched.length, removed };
+  return { synced: fetched.length + history, removed };
+}
+
+/**
+ * Imports activities older than the oldest stored Strava activity, at most
+ * HISTORY_MAX_PAGES pages per call. Each page is saved as it arrives, so the
+ * next sync carries on from where this one stopped. Once the whole history is
+ * stored, a sync costs one call that returns the last day again.
+ *
+ * `start_date_local` is local wall-clock time, while `before` is UTC: one day
+ * of margin keeps time zones from skipping an activity. The overlap is
+ * harmless, since rows are upserted on their Strava id.
+ */
+async function importHistory(db: SupabaseAdmin, token: string, userId: string): Promise<number> {
+  const oldest = await db.oldestStravaActivityStart(userId);
+  const oldestMs = oldest ? Date.parse(oldest) : NaN;
+  const beforeEpoch = Number.isFinite(oldestMs)
+    ? Math.floor(oldestMs / 1000) + 86400
+    : Math.floor(Date.now() / 1000);
+
+  let imported = 0;
+  for (let page = 1; page <= HISTORY_MAX_PAGES; page++) {
+    const batch = await listActivities(token, { before: beforeEpoch }, page, HISTORY_PAGE_SIZE);
+    await db.upsertActivities(batch.map((a) => mapActivityRow(userId, a)));
+    imported += batch.length;
+    if (batch.length < HISTORY_PAGE_SIZE) break;
+  }
+  return imported;
 }
 
 // --- Upload --------------------------------------------------------------------

@@ -214,7 +214,17 @@ export class SupabaseAdmin {
     return rows.map((r) => r.external_id);
   }
 
-  /** Deletes some (or, without ids, all) of the user's Strava activity rows. Returns how many. */
+  /** Start (`start_date_local`) of the user's oldest stored Strava activity, or null without any. */
+  async oldestStravaActivityStart(userId: string): Promise<string | null> {
+    const res = await this.rest(
+      `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava` +
+        `&select=start_date_local&order=start_date_local.asc&limit=1`
+    );
+    const rows = (await res.json()) as Array<{ start_date_local: string | null }>;
+    return rows[0]?.start_date_local ?? null;
+  }
+
+    /** Deletes some (or, without ids, all) of the user's Strava activity rows. Returns how many. */
   async deleteStravaActivities(userId: string, externalIds?: string[]): Promise<number> {
     if (externalIds && externalIds.length === 0) return 0;
     let path = `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava`;

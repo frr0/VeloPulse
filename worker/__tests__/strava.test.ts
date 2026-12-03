@@ -255,6 +255,98 @@ describe('sync limits', () => {
   });
 });
 
+describe('history import', () => {
+  const ctx = { waitUntil: () => undefined };
+  const sync = () =>
+    worker.fetch(
+      new Request('https://app.example/api/strava/sync', { method: 'POST', headers: { Authorization: `Bearer ${fakeJwt('jwt')}` } }),
+      env,
+      ctx
+    );
+
+  /** Strava with `history` activities older than the sync window; `oldest` is the oldest stored start. */
+  function stubHistory(opts: { oldest: string | null; history: number }) {
+    const listed: URL[] = [];
+    let upserted = 0;
+    const connection = {
+      user_id: 'user-1',
+      external_athlete_id: '42',
+      access_token: 'at',
+      refresh_token: 'rt',
+      token_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      last_synced_at: null,
+    };
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url === 'https://db.example/auth/v1/user') return Response.json({ id: 'user-1' });
+      if (url.startsWith('https://www.strava.com/api/v3/athlete/activities')) {
+        const u = new URL(url);
+        listed.push(u);
+        if (u.searchParams.has('after')) return Response.json([]);
+        const perPage = Number(u.searchParams.get('per_page'));
+        const from = (Number(u.searchParams.get('page')) - 1) * perPage;
+        const count = Math.max(0, Math.min(perPage, opts.history - from));
+        return Response.json(
+          Array.from({ length: count }, (_, i) => ({
+            id: 1000 + from + i,
+            name: 'Old ride',
+            sport_type: 'Ride',
+            start_date_local: '2019-07-08T08:10:59Z',
+          }))
+        );
+      }
+      if (url.startsWith('https://db.example/rest/v1/provider_connections') && method === 'GET') {
+        return Response.json([connection]);
+      }
+      if (url.startsWith('https://db.example/rest/v1/activities') && method === 'GET') {
+        if (url.includes('order=start_date_local.asc')) {
+          return Response.json(opts.oldest ? [{ start_date_local: opts.oldest }] : []);
+        }
+        return Response.json([]);
+      }
+      if (url.startsWith('https://db.example/rest/v1/activities') && method === 'POST') {
+        upserted += (JSON.parse(String(init?.body)) as unknown[]).length;
+        return new Response(null, { status: 201 });
+      }
+      if (url.startsWith('https://db.example/rest/v1/')) return new Response(null, { status: 201 });
+      throw new Error(`unexpected fetch ${method} ${url}`);
+    });
+    return { listed, upserted: () => upserted };
+  }
+
+  const historyCalls = (listed: URL[]) => listed.filter((u) => u.searchParams.has('before'));
+
+  it('goes back from the oldest stored activity, with a day of margin', async () => {
+    const stub = stubHistory({ oldest: '2026-12-03T18:51:59+00:00', history: 145 });
+    const res = await sync();
+    expect(res.status).toBe(200);
+    const calls = historyCalls(stub.listed);
+    expect(calls).toHaveLength(1);
+    expect(Number(calls[0].searchParams.get('before'))).toBe(Date.parse('2026-12-03T18:51:59Z') / 1000 + 86400);
+    expect(stub.upserted()).toBe(145);
+    expect(await res.json()).toEqual({ synced: 145, removed: 0 });
+  });
+
+  it('starts from now when no Strava activity is stored yet', async () => {
+    const stub = stubHistory({ oldest: null, history: 0 });
+    const before = Math.floor(Date.now() / 1000);
+    expect((await sync()).status).toBe(200);
+    const calls = historyCalls(stub.listed);
+    expect(calls).toHaveLength(1);
+    expect(Number(calls[0].searchParams.get('before'))).toBeGreaterThanOrEqual(before);
+  });
+
+  it('reads at most five pages per sync and saves each page', async () => {
+    const stub = stubHistory({ oldest: '2026-12-03T18:51:59+00:00', history: 5000 });
+    expect((await sync()).status).toBe(200);
+    const calls = historyCalls(stub.listed);
+    expect(calls.map((u) => u.searchParams.get('page'))).toEqual(['1', '2', '3', '4', '5']);
+    expect(calls.every((u) => u.searchParams.get('per_page') === '200')).toBe(true);
+    expect(stub.upserted()).toBe(1000);
+  });
+});
+
 describe('webhook rate limit', () => {
   it('does no work for an athlete over the limit', async () => {
     const calls = stubBackend({ activityOnStrava: true });
