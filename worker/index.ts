@@ -1,13 +1,15 @@
 /**
  * Worker entry point.
  *
- * `/api/*` is handled here (wrangler.toml sets `run_worker_first = ["/api/*"]`);
- * everything else is the static web app served from the ASSETS binding.
+ * `/api/*` is handled here (wrangler.toml sets `run_worker_first = ["/api/*"]`).
+ * Existing static files are served without the Worker; a request that matches
+ * none reaches `serveStatic` in static.ts (app page or 404).
  */
 import { handleDeleteAccount } from './account';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
 import type { Env, WorkerContext } from './env';
 import { corsHeaders, json, tooManyRequests, withinLimit } from './http';
+import { serveStatic } from './static';
 import { handleDeleteStreams, handleGetStream, handlePutStream } from './streams';
 import {
   handleAuthorize,
@@ -67,7 +69,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: WorkerContext): Promise<Response> {
     const { pathname } = new URL(request.url);
 
-    if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (!pathname.startsWith('/api/')) return serveStatic(request, env, pathname);
 
     // The phone app calls the API from its own WebView origin (see corsHeaders).
     const cors = corsHeaders(request);

@@ -13,8 +13,11 @@ routes = [
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
-# Without this, SPA fallback would answer /api/* with index.html.
+# Existing files are served without the Worker. Anything else reaches it:
+# app pages get index.html, a missing file an uncached 404 (serveStatic in
+# worker/static.ts). The built-in SPA fallback is off because it answered a
+# missing /assets/* bundle with index.html, cached as immutable for a year.
+not_found_handling = "none"
 run_worker_first = ["/api/*"]
 
 # Activity streams (1 Hz telemetry), one gzipped object per activity. The bucket
