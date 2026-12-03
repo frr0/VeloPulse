@@ -112,6 +112,14 @@ export function formatDateShort(dateStr: string): string {
   return dateFormatter({ month: 'short', day: 'numeric' }).format(date);
 }
 
+/** Day, short month and two-digit year, e.g. "3 dic 25". */
+export function formatDateShortYear(dateStr: string): string {
+  if (!dateStr) return '';
+  const date = wallClockDate(dateStr);
+  if (Number.isNaN(date.getTime())) return '';
+  return dateFormatter({ day: 'numeric', month: 'short', year: '2-digit' }).format(date);
+}
+
 export interface FormStatus {
   label: string;
   color: string;
