@@ -825,6 +825,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     { id: 'coast', label: t('Coast') },
     { id: 'city', label: t('New York') },
     { id: 'paris', label: t('Paris') },
+    { id: 'cross', label: t('Cyclocross') },
   ];
 
   // Crisp high-contrast shadow so floating HUD numbers stay razor-sharp on any sky/road

@@ -6,9 +6,9 @@
  * One shape feeds everything: the road drawn in 3D, the grade sent to the
  * trainer in free ride, and the GPS track written in exported rides.
  */
-export type VirtualWorldId = 'valley' | 'alps' | 'coast' | 'city' | 'paris';
+export type VirtualWorldId = 'valley' | 'alps' | 'coast' | 'city' | 'paris' | 'cross';
 
-export const VIRTUAL_WORLDS: VirtualWorldId[] = ['valley', 'alps', 'coast', 'city', 'paris'];
+export const VIRTUAL_WORLDS: VirtualWorldId[] = ['valley', 'alps', 'coast', 'city', 'paris', 'cross'];
 
 /** [harmonic, amplitude, phase in radians] */
 type Wave = [number, number, number];
@@ -66,6 +66,14 @@ const SPECS: Record<VirtualWorldId, WorldSpec> = {
     hills: [[1, 1, 1.0], [3, 0.3, 0.4]],
     maxGrade: 2.5,
     baseAltitude: 35,
+  },
+  // A cyclocross course in winter: tight bends and short, steep ramps.
+  cross: {
+    radius: 380,
+    bends: [[3, 40, 0.2], [5, 34, 1.3], [8, 18, 0.6], [11, 9, 2.2]],
+    hills: [[3, 1, 0.5], [7, 0.5, 1.2], [11, 0.3, 2.0]],
+    maxGrade: 12,
+    baseAltitude: 60,
   },
 };
 

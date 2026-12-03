@@ -296,7 +296,7 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
     return (
       <div
         onClick={onOpenWorkoutModal}
-        className={`w-full rounded-xl sm:rounded-2xl bg-[#1F2025]/85 backdrop-blur-md border border-[#383941] flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#00E5A3]/40 transition-all p-3 ${
+        className={`w-full rounded-xl sm:rounded-2xl bg-[#1F2025]/95 backdrop-blur-md border border-[#383941] flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#00E5A3]/40 transition-all p-3 ${
           heightClassName || 'h-32 sm:h-40 md:h-44'
         }`}
       >
@@ -385,7 +385,7 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
 
   return (
     <div
-      className={`w-full rounded-xl sm:rounded-2xl bg-[#1F2025]/85 border border-[#383941] shadow-lg backdrop-blur-md flex flex-col overflow-hidden ${
+      className={`w-full rounded-xl sm:rounded-2xl bg-[#1F2025]/95 border border-[#383941] shadow-lg backdrop-blur-md flex flex-col overflow-hidden ${
         heightClassName || 'h-40 sm:h-48 md:h-52 lg:h-56'
       }`}
     >
@@ -421,7 +421,7 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
       {/* SVG Chart - drawn 1:1 in the measured size of this box */}
       <div
         ref={plotRef}
-        className="relative w-full flex-1 overflow-hidden bg-slate-950/70 min-h-0"
+        className="relative w-full flex-1 overflow-hidden min-h-0"
       >
         {plotSize && plotSize.width > 0 && plotSize.height > 0 && (
           <WorkoutProfilePlot

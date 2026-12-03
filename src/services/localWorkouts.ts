@@ -142,6 +142,7 @@ const WORLD_LABELS: Record<VirtualWorldId, string> = {
   coast: 'Coast',
   city: 'New York',
   paris: 'Paris',
+  cross: 'Cyclocross',
 };
 
 export function isLocalVelobergActivity(activityId: string | undefined): boolean {

@@ -159,7 +159,12 @@ export const FormForecastChart: React.FC = () => {
                     { label: t('Fitness (CTL)'), value: n(v(point, 'ctl')), color: CTL },
                     { label: t('Fatigue (ATL)'), value: n(v(point, 'atl')), color: ATL },
                     { label: t('Form (TSB)'), value: n(v(point, 'tsb')), color: TSB },
-                    ...(point.future && point.planned > 0 ? [{ label: t('Planned load'), value: Math.round(point.planned) }] : []),
+                    // Always in the line (hidden on past days) so it wraps the same way for every day.
+                    {
+                      label: t('Planned load'),
+                      value: Math.round(point.planned) || 0,
+                      hidden: !(point.future && point.planned > 0),
+                    },
                   ]
                 : []
             }

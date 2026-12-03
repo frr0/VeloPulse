@@ -120,7 +120,48 @@ function createRoadTexture(world: RoadWorld, maxAnisotropy: number): THREE.Canva
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
 
-  if (world === 'city') {
+  if (world === 'cross') {
+    // Churned mud: brown with darker tyre ruts, puddles, and snow along the edges.
+    ctx.fillStyle = '#5b4330';
+    ctx.fillRect(0, 0, 128, 256);
+    const rand = seededRandom(17);
+    for (let y = 0; y < 256; y += 4) {
+      for (let x = 0; x < 128; x += 4) {
+        const s = rand();
+        ctx.fillStyle = s < 0.3 ? '#4a3626' : s < 0.6 ? '#634a35' : s < 0.85 ? '#6e5440' : '#3e2d20';
+        ctx.fillRect(x, y, 4, 4);
+      }
+    }
+    // Ruts where the wheels go.
+    ctx.fillStyle = 'rgba(40, 28, 18, 0.75)';
+    for (const x of [38, 58, 74, 92]) {
+      for (let y = 0; y < 256; y += 2) ctx.fillRect(x + Math.round(Math.sin(y / 23 + x) * 2), y, 4, 2);
+    }
+    // Puddles with a bit of sky in them.
+    for (let i = 0; i < 4; i++) {
+      const px = 30 + rand() * 68;
+      const py = rand() * 256;
+      ctx.fillStyle = '#3b3026';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 9 + rand() * 8, 5 + rand() * 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(px - 2, py - 1, 5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Trampled snow on both sides, ragged where it meets the mud.
+    for (let y = 0; y < 256; y += 2) {
+      const l = 10 + Math.round((Math.sin(y / 9) + Math.sin(y / 4.3)) * 3 + rand() * 4);
+      const r = 10 + Math.round((Math.cos(y / 11) + Math.sin(y / 5.1)) * 3 + rand() * 4);
+      ctx.fillStyle = '#e8edf2';
+      ctx.fillRect(0, y, l, 2);
+      ctx.fillRect(128 - r, y, r, 2);
+      ctx.fillStyle = '#b9b2a8';
+      ctx.fillRect(l, y, 2, 2);
+      ctx.fillRect(126 - r, y, 2, 2);
+    }
+  } else if (world === 'city') {
     ctx.fillStyle = '#292d34';
     ctx.fillRect(0, 0, 128, 256);
     for (let y = 0; y < 256; y += 4) {
@@ -274,7 +315,7 @@ function createLoopCurve(world: RoadWorld): THREE.CatmullRomCurve3 {
 }
 
 /** How high the ground beside the road rises, 92 m out (valley sides). */
-const SLOPE_RISE: Record<RoadWorld, number> = { valley: 18, alps: 70, coast: 0, city: 0, paris: 0 };
+const SLOPE_RISE: Record<RoadWorld, number> = { valley: 18, alps: 70, coast: 0, city: 0, paris: 0, cross: 10 };
 
 /** Height of the ground beside the road, without the small bumps; for trees and houses. */
 const slopeLift = (world: RoadWorld, offset: number, roadHalfWidth: number) =>
@@ -354,6 +395,10 @@ function buildRoadAndTerrain(
           Math.sin(angle * 7 + c * 1.3) * 4.5 +
           Math.cos(angle * 11 - c * 0.9) * 2.5;
         heightDelta = hillFactor * hillFactor * SLOPE_RISE[world] + undulation * hillFactor - 0.3;
+      } else if (world === 'cross' && absOff > 18) {
+        // Flat where the fans stand; gentle snowy fields beyond.
+        const hillFactor = (absOff - 18) / (terrainHalfWidth - 18);
+        heightDelta = hillFactor * hillFactor * SLOPE_RISE[world] + Math.sin(angle * 9 + c) * 1.2 * hillFactor - 0.05;
       } else if (world === 'coast' && absOff > 18) {
         // The ground slopes down to the beach and into the sea.
         heightDelta = -((absOff - 18) / (terrainHalfWidth - 18)) * 3.2;
@@ -372,6 +417,15 @@ function buildRoadAndTerrain(
         // Alpine grass by the road, scree and rock up the slopes, snow on top.
         const [r, g, b] =
           heightDelta > 48 ? [0.93, 0.95, 0.98] : heightDelta > 16 ? [0.52, 0.5, 0.47] : [0.4, 0.52, 0.3];
+        terrainColors.push(r * shade, g * shade, b * shade);
+      } else if (world === 'cross') {
+        // Mud trodden in by the road, snow beyond, with a few grass patches.
+        const [r, g, b] =
+          absOff < roadHalfWidth + 1
+            ? [0.55, 0.47, 0.4]
+            : Math.sin(angle * 23 + c * 2.1) > 0.75
+            ? [0.62, 0.7, 0.55]
+            : [0.94, 0.96, 0.99];
         terrainColors.push(r * shade, g * shade, b * shade);
       } else {
         terrainColors.push(shade, shade, shade);
@@ -888,7 +942,17 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     const totalLoopLength = curve.getLength();
     const { maxRadius } = worldShape(world);
     const roadHalfWidth =
-      world === 'city' ? 7 : world === 'paris' ? 6 : world === 'coast' ? 4.2 : world === 'alps' ? 3.2 : 3.4;
+      world === 'city'
+        ? 7
+        : world === 'paris'
+        ? 6
+        : world === 'coast'
+        ? 4.2
+        : world === 'alps'
+        ? 3.2
+        : world === 'cross'
+        ? 2.6
+        : 3.4;
     // About one road section every 8 m (4 m at normal quality): smooth curves, few triangles.
     const roadSegments = Math.ceil(totalLoopLength / (isEco ? 8 : 4));
     const { roadGeo, terrainGeo } = buildRoadAndTerrain(curve, roadSegments, roadHalfWidth, 92, world);
@@ -918,7 +982,14 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
 
     const terrainMat = track(
       new THREE.MeshLambertMaterial({
-        color: world === 'alps' ? (palette.isNight ? 0x4a5568 : theme === 'golden' ? 0xffe0b0 : 0xffffff) : groundColor,
+        color:
+          world === 'alps' || world === 'cross'
+            ? palette.isNight
+              ? 0x4a5568
+              : theme === 'golden'
+              ? 0xffe0b0
+              : 0xffffff
+            : groundColor,
         vertexColors: true,
         flatShading: true,
       })
@@ -942,7 +1013,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
 
     // Helper objects for instanced placement
     const rand = seededRandom(
-      world === 'city' ? 303 : world === 'paris' ? 909 : world === 'alps' ? 77 : world === 'coast' ? 55 : 42
+      world === 'city' ? 303 : world === 'paris' ? 909 : world === 'alps' ? 77 : world === 'coast' ? 55 : world === 'cross' ? 31 : 42
     );
     const dummy = new THREE.Object3D();
     const up = new THREE.Vector3(0, 1, 0);
@@ -953,10 +1024,12 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     // Moves the cars of the city every frame (null elsewhere).
     let updateTraffic: ((dtSec: number) => void) | null = null;
 
-    // Alps: race day on the pass, with fans, barriers, signs and the TV motorbike.
+    // Race day: on the Alpine pass (fans, barriers, signs, the TV motorbike) and
+    // on the cyclocross course (fans behind the tape, snow falling).
     const alpsRace =
-      world === 'alps'
+      world === 'alps' || world === 'cross'
         ? createAlpsRace({
+            variant: world,
             scene,
             curve,
             loopLength: totalLoopLength,
@@ -968,8 +1041,9 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         : null;
 
     // 7. World-Specific Props
-    if (world === 'valley' || world === 'alps' || world === 'coast') {
+    if (world === 'valley' || world === 'alps' || world === 'coast' || world === 'cross') {
       const treeCount = world === 'coast' ? 70 : world === 'alps' ? 170 : 140;
+      const conifers = world === 'alps' || world === 'cross';
       const trunkGeo = track(new THREE.BoxGeometry(0.65, 3.2, 0.65));
       const trunkMat = track(
         new THREE.MeshLambertMaterial({
@@ -983,7 +1057,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       const leafCountB = treeCount - leafCountA;
       // Alps: conifers only. Valley and coast: a mix of round and pointed crowns.
       const leafGeoA = track(
-        world === 'alps' ? new THREE.ConeGeometry(2.0, 6.2, 5) : new THREE.BoxGeometry(3.2, 3.4, 3.2)
+        conifers ? new THREE.ConeGeometry(2.0, 6.2, 5) : new THREE.BoxGeometry(3.2, 3.4, 3.2)
       );
       const leafGeoB = track(new THREE.ConeGeometry(2.3, 5.4, 5));
       const leafMatA = track(
@@ -994,7 +1068,8 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       );
       const leafMatB = track(
         new THREE.MeshLambertMaterial({
-          color: palette.isNight ? 0x1b3d2e : 0x3f8f3a,
+          // Cyclocross: half the pines are white with snow.
+          color: world === 'cross' ? (palette.isNight ? 0x8a9bb0 : 0xe6edf4) : palette.isNight ? 0x1b3d2e : 0x3f8f3a,
           flatShading: true,
         })
       );
@@ -1010,7 +1085,8 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         pRight.crossVectors(pTan, up).normalize();
 
         const side = rand() > 0.5 ? 1 : -1;
-        const dist = roadHalfWidth + 4.5 + rand() * 34;
+        // Cyclocross: trees stand behind the crowd and the tents.
+        const dist = roadHalfWidth + (world === 'cross' ? 12 : 4.5) + rand() * 34;
         const scale = 0.75 + rand() * 0.85;
         const yLift = slopeLift(world, dist, roadHalfWidth);
 
@@ -1174,7 +1250,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         scene.add(fencePosts, fenceRails);
       }
 
-      const postCount = world === 'alps' ? 0 : 96;
+      const postCount = world === 'alps' || world === 'cross' ? 0 : 96;
       const posts = new THREE.InstancedMesh(
         track(new THREE.BoxGeometry(0.18, 0.9, 0.18)),
         track(new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })),
@@ -1202,7 +1278,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
       // Mountains beyond the loop: high and snow-capped in the Alps. The sea has
       // rounded islands instead.
       const mtnCount = world === 'coast' ? 0 : 26;
-      const mtnHeight = world === 'alps' ? 2.3 : 1;
+      const mtnHeight = world === 'alps' ? 2.3 : world === 'cross' ? 0.55 : 1;
       if (world === 'coast') {
         const islandCount = 9;
         const islands = new THREE.InstancedMesh(
@@ -1234,7 +1310,7 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
         mtnCount
       );
       const snowCaps =
-        world === 'alps'
+        world === 'alps' || world === 'cross'
           ? new THREE.InstancedMesh(
               track(new THREE.ConeGeometry(70 * 0.38, 95 * 0.36, 5)),
               track(new THREE.MeshLambertMaterial({ color: palette.isNight ? 0x94a3b8 : 0xf8fafc, flatShading: true })),
@@ -1635,8 +1711,8 @@ export const RoadScene3D: React.FC<RoadScene3DProps> = React.memo(({
     ];
 
     const npcs =
-      world === 'alps'
-        ? fugaConfigs.map((cfg, i) => {
+      world === 'alps' || world === 'cross'
+        ? (world === 'cross' ? fugaConfigs.slice(0, 4) : fugaConfigs).map((cfg, i) => {
             const rig = createCyclistRig(cfg.jersey, cfg.helmet, cfg.frame, sharedRider, track);
             rig.phase = i * 1.3; // not all pedaling in step
             scene.add(rig.group);

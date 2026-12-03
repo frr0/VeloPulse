@@ -48,6 +48,11 @@ describe('virtual world terrain', () => {
     expect(alps.max).toBeLessThanOrEqual(9.1);
     expect(alps.climb).toBeGreaterThan(100);
     expect(alps.climb).toBeGreaterThan(2.5 * valley.climb);
+    // Cyclocross: short, steep ramps on a short lap.
+    const cross = stats('cross');
+    expect(cross.max).toBeGreaterThan(10);
+    expect(cross.max).toBeLessThanOrEqual(12.1);
+    expect(cross.km).toBeLessThan(3);
   });
 
   it.each(WORLDS)('%s: the GPS loop is as long as the road drawn in 3D', (world) => {
