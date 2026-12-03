@@ -362,14 +362,14 @@ const MapCard: React.FC<MapCardProps> = ({
 
   return (
     <div
-      className={`relative isolate bg-[#1F2025] border border-[#383941] overflow-hidden shadow-xl rounded-3xl ${
+      className={`relative isolate bg-v-card border border-v-line overflow-hidden shadow-xl rounded-3xl ${
         isExpanded ? 'w-full max-w-6xl' : 'w-full'
       }`}
     >
       {/* Top Map Header Bar / Badge */}
       <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-[500] flex items-center gap-2 max-w-[45%] sm:max-w-none">
-        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#1F2025]/95 backdrop-blur-md border border-[#383941] shadow-xl text-xs font-semibold text-white truncate">
-          <Navigation className="w-3.5 h-3.5 text-[#00E5A3] shrink-0" />
+        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-v-card/95 backdrop-blur-md border border-v-line shadow-xl text-xs font-semibold text-white truncate">
+          <Navigation className="w-3.5 h-3.5 text-v-mint shrink-0" />
           <span className="hidden sm:inline">{t('GPS Route')}</span>
           <span className="text-slate-300 font-mono text-[11px] sm:border-l sm:border-white/10 sm:pl-2 truncate">
             {formatDistance(activity.distance, useImperial)}
@@ -380,14 +380,14 @@ const MapCard: React.FC<MapCardProps> = ({
 
       {/* Floating Controls: Layer Selector + Recenter + Expand/Close */}
       <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-[500] flex items-center gap-1 sm:gap-1.5 justify-end">
-        <div className="flex items-center bg-[#1F2025] border border-[#383941] rounded-xl p-1 shadow-xl text-xs">
+        <div className="flex items-center bg-v-card border border-v-line rounded-xl p-1 shadow-xl text-xs">
           <button
             type="button"
             onClick={() => onChangeStyle('streets')}
             title={t('Street map')}
             className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
               mapStyle === 'streets'
-                ? 'bg-[#00E5A3] text-slate-950 shadow-sm'
+                ? 'bg-v-mint text-v-on-mint shadow-sm'
                 : 'text-slate-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -399,7 +399,7 @@ const MapCard: React.FC<MapCardProps> = ({
             title={t('Satellite imagery')}
             className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
               mapStyle === 'satellite'
-                ? 'bg-[#00E5A3] text-slate-950 shadow-sm'
+                ? 'bg-v-mint text-v-on-mint shadow-sm'
                 : 'text-slate-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -411,7 +411,7 @@ const MapCard: React.FC<MapCardProps> = ({
             title={t('OpenStreetMap')}
             className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
               mapStyle === 'osm'
-                ? 'bg-[#00E5A3] text-slate-950 shadow-sm'
+                ? 'bg-v-mint text-v-on-mint shadow-sm'
                 : 'text-slate-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -423,7 +423,7 @@ const MapCard: React.FC<MapCardProps> = ({
           type="button"
           onClick={handleRecenter}
           title={t('Recenter route')}
-          className="p-2 rounded-xl bg-[#1F2025] hover:bg-[#2F3037] border border-[#383941] text-slate-200 hover:text-white shadow-xl transition-colors cursor-pointer"
+          className="p-2 rounded-xl bg-v-card hover:bg-v-raised-2 border border-v-line text-slate-200 hover:text-white shadow-xl transition-colors cursor-pointer"
         >
           <Compass className="w-4 h-4" />
         </button>
@@ -433,7 +433,7 @@ const MapCard: React.FC<MapCardProps> = ({
           onClick={onToggleExpand}
           title={isExpanded ? t('Close expanded map') : t('Expand map')}
           aria-label={isExpanded ? t('Close expanded map') : t('Expand map')}
-          className="p-2 rounded-xl bg-[#1F2025] hover:bg-[#2F3037] border border-[#383941] text-[#00E5A3] hover:text-white shadow-xl transition-colors cursor-pointer"
+          className="p-2 rounded-xl bg-v-card hover:bg-v-raised-2 border border-v-line text-v-mint hover:text-white shadow-xl transition-colors cursor-pointer"
         >
           {isExpanded ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
         </button>
@@ -443,7 +443,7 @@ const MapCard: React.FC<MapCardProps> = ({
             type="button"
             onClick={onClose}
             title={t('Hide map')}
-            className="p-2 rounded-xl bg-[#1F2025] hover:bg-rose-500/25 hover:text-rose-400 border border-[#383941] text-slate-200 shadow-xl transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-v-card hover:bg-rose-500/25 hover:text-rose-400 border border-v-line text-slate-200 shadow-xl transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -452,8 +452,8 @@ const MapCard: React.FC<MapCardProps> = ({
 
       {/* Offline / missing tiles notice */}
       {hasTileError && (
-        <div className="absolute bottom-4 left-4 z-[400] flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1F2025]/90 backdrop-blur-md border border-[#383941] shadow-lg text-[11px] font-semibold text-slate-300">
-          <WifiOff className="w-3.5 h-3.5 text-[#F28B82]" />
+        <div className="absolute bottom-4 left-4 z-[400] flex items-center gap-2 px-3 py-1.5 rounded-full bg-v-card/90 backdrop-blur-md border border-v-line shadow-lg text-[11px] font-semibold text-slate-300">
+          <WifiOff className="w-3.5 h-3.5 text-v-coral" />
           <span>{t('Map tiles unavailable: route remains visible')}</span>
         </div>
       )}
@@ -461,7 +461,7 @@ const MapCard: React.FC<MapCardProps> = ({
       {/* Map Leaflet Container */}
       <div
         ref={mapContainerRef}
-        className={`w-full bg-[#1a1b20] [&_.leaflet-control-attribution]:bg-[#1F2025]/90 [&_.leaflet-control-attribution]:text-slate-400 [&_.leaflet-control-attribution]:backdrop-blur [&_.leaflet-control-attribution_a]:text-[#00E5A3] ${
+        className={`w-full bg-v-panel-4 [&_.leaflet-control-attribution]:bg-v-card/90 [&_.leaflet-control-attribution]:text-slate-400 [&_.leaflet-control-attribution]:backdrop-blur [&_.leaflet-control-attribution_a]:text-v-mint ${
           isExpanded ? 'h-[80vh] min-h-[420px]' : 'h-72 sm:h-80'
         }`}
       />

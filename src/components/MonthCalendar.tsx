@@ -41,7 +41,7 @@ const Dot: React.FC<{ entry: DayEntry; th: LoadThresholds; size?: string }> = ({
         className={`${size} rounded-full shrink-0 flex items-center justify-center`}
         style={{ backgroundColor: color }}
       >
-        {entry.planned && <Check className="w-[75%] h-[75%] text-[#0b0d12]" strokeWidth={4} />}
+        {entry.planned && <Check className="w-[75%] h-[75%] text-ink" strokeWidth={4} />}
       </span>
     );
   }
@@ -211,12 +211,12 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
                     type="button"
                     onClick={() => setSelected((s) => (s === day ? null : day))}
                     className={`relative min-h-[3.75rem] sm:min-h-[6rem] p-1.5 sm:p-2 text-left border-l border-white/5 first:border-l-0 transition-colors flex flex-col gap-1 ${
-                      isSelected ? 'bg-[#00E5A3]/10' : 'hover:bg-white/[0.04]'
+                      isSelected ? 'bg-v-mint/10' : 'hover:bg-white/[0.04]'
                     } ${inMonth ? '' : 'opacity-35'}`}
                   >
                     <span
                       className={`text-[11px] font-bold leading-none w-5 h-5 flex items-center justify-center rounded-full ${
-                        isToday ? 'bg-[#00E5A3] text-slate-950' : 'text-slate-300'
+                        isToday ? 'bg-v-mint text-v-on-mint' : 'text-slate-300'
                       }`}
                     >
                       {Number(day.slice(8))}
@@ -278,7 +278,7 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
       </div>
 
       {selected && (
-        <div className="pl-3 border-l-2 border-[#00E5A3] space-y-2 animate-fadeIn">
+        <div className="pl-3 border-l-2 border-v-mint space-y-2 animate-fadeIn">
           <div className="text-sm font-bold text-white capitalize">
             {new Date(`${selected}T00:00:00`).toLocaleDateString(getLocale(), {
               weekday: 'long',
@@ -306,7 +306,7 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
                       >
                         <Dot entry={e} th={th} />
                         <span className="min-w-0">
-                          <span className="block font-bold text-[#38BDF8] group-hover:underline group-disabled:no-underline group-disabled:text-slate-200 truncate">
+                          <span className="block font-bold text-v-sky group-hover:underline group-disabled:no-underline group-disabled:text-slate-200 truncate">
                             {a.name || a.type}
                           </span>
                           {e.planned ? null : plansFrom !== null && selected >= plansFrom ? (
@@ -338,7 +338,7 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
                         type="button"
                         onClick={() => onToggleEvent(String(planned.id))}
                         aria-expanded={plannedOpen}
-                        className="ml-5 mt-0.5 flex items-center gap-1 text-xs text-[#00E5A3] hover:underline text-left"
+                        className="ml-5 mt-0.5 flex items-center gap-1 text-xs text-v-mint hover:underline text-left"
                       >
                         <CheckCircle2 className="w-3 h-3 shrink-0" />
                         {t('Done as planned: {name}', { name: planned.name })}

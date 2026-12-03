@@ -6,6 +6,8 @@ import { takeAuthModeFromUrl } from './utils/authMode';
 // Registers the install-prompt listener before the first render.
 import './utils/installPrompt';
 import './index.css';
+// Keeps the light / dark theme current (system changes, saved choice).
+import './utils/theme';
 
 takeAuthModeFromUrl();
 

@@ -114,13 +114,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             stroke="#64748B"
             fontSize={10}
             tickLine={false}
-            axisLine={{ stroke: '#2a2c33' }}
+            axisLine={{ stroke: 'rgb(var(--c-grid))' }}
             minTickGap={24}
           />
           <YAxis
             domain={kind === 'line' ? ['auto', 'auto'] : [0, 'auto']}
             stroke="#64748B"
-            tick={{ fill: '#7d8291', fontSize: 10 }}
+            tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }}
             width={40}
             tickLine={false}
             axisLine={false}
@@ -186,7 +186,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             {kicker}
           </span>
           <h3 className="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-1">{title}</h3>
-          {description && <p className="text-xs text-[#7d8291] mt-1 max-w-2xl">{description}</p>}
+          {description && <p className="text-xs text-v-muted-2 mt-1 max-w-2xl">{description}</p>}
         </div>
         <div className="flex items-center gap-0.5 font-mono">
           {RANGES.map((r) => (
@@ -194,7 +194,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               key={r}
               onClick={() => setRange(r)}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors ${
-                range === r ? 'bg-white/10 text-white' : 'text-[#7d8291] hover:text-white'
+                range === r ? 'bg-white/10 text-white' : 'text-v-muted-2 hover:text-white'
               }`}
             >
               {r === 'ALL' ? t('ALL') : `${r}${getLang() === 'it' ? 'G' : 'D'}`}
@@ -229,7 +229,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           {chartElement}
         </ZoomFrame>
       </div>
-      {reference && <p className="mt-2 text-[11px] text-[#7d8291]">{reference.label}</p>}
+      {reference && <p className="mt-2 text-[11px] text-v-muted-2">{reference.label}</p>}
     </div>
   );
 };

@@ -59,7 +59,7 @@ const RideStudioView = lazy(() =>
 
 const ViewLoading = () => (
   <div className="flex-1 flex items-center justify-center py-16">
-    <div className="w-7 h-7 border-3 border-[#00E5A3] border-t-transparent rounded-full animate-spin" />
+    <div className="w-7 h-7 border-3 border-v-mint border-t-transparent rounded-full animate-spin" />
   </div>
 );
 
@@ -246,8 +246,8 @@ function MainApp() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#090a0e] gap-3">
-        <div className="w-9 h-9 border-3 border-[#00E5A3] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-v-page gap-3">
+        <div className="w-9 h-9 border-3 border-v-mint border-t-transparent rounded-full animate-spin" />
         <span className="text-xs font-bold text-slate-400">{t('Loading Veloberg...')}</span>
       </div>
     );
@@ -258,7 +258,7 @@ function MainApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090a0e] text-[#f3f4f8] flex flex-col font-sans selection:bg-[#00E5A3]/20 selection:text-[#00E5A3]">
+    <div className="min-h-screen bg-v-page text-v-fg flex flex-col font-sans selection:bg-v-mint/20 selection:text-v-mint">
       <Navbar
         currentTab={selectedActivity ? returnTab : currentTab}
         onSelectTab={handleSelectTab}

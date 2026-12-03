@@ -148,7 +148,7 @@ export const SaveSectionBar: React.FC<{
 
   if (state === 'saved') {
     return (
-      <div className="flex items-center gap-2 text-xs text-[#00E5A3] font-semibold py-1">
+      <div className="flex items-center gap-2 text-xs text-v-mint font-semibold py-1">
         <Check className="w-4 h-4" />
         <span>{t('Saved. You find it in Fitness, at the bottom.')}</span>
       </div>
@@ -183,12 +183,12 @@ export const SaveSectionBar: React.FC<{
         onChange={(e) => setName(e.target.value)}
         maxLength={120}
         placeholder={t('Name, e.g. Climb to the church')}
-        className="flex-1 min-w-[180px] bg-[#11131b] border border-white/10 focus:border-[#FC5200]/60 outline-none rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-slate-500"
+        className="flex-1 min-w-[180px] bg-v-panel border border-white/10 focus:border-[#FC5200]/60 outline-none rounded-full px-3.5 py-1.5 text-xs text-white placeholder:text-slate-500"
       />
       <button
         type="submit"
         disabled={state === 'saving'}
-        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FC5200] hover:bg-[#ff6a1f] text-black text-xs font-bold disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FC5200] hover:bg-[#ff6a1f] text-ink text-xs font-bold disabled:opacity-60"
       >
         {state === 'saving' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
         <span>{t('Save')}</span>
@@ -286,7 +286,7 @@ export const SavedSectionsPanel: React.FC<{
       <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200] mb-1">
         {t('Saved stretches')}
       </h4>
-      <p className="text-xs text-[#989dab] mb-4">
+      <p className="text-xs text-v-muted mb-4">
         {t('Select a stretch on the charts of an activity and save it: here you see the time of every pass.')}
       </p>
 
@@ -316,7 +316,7 @@ export const SavedSectionsPanel: React.FC<{
                       <span className="block text-sm font-bold text-white truncate group-hover:text-[#FC5200] transition-colors">
                         {section.name}
                       </span>
-                      <span className="block text-[11px] font-mono text-[#989dab]">
+                      <span className="block text-[11px] font-mono text-v-muted">
                         {formatKm(section.distanceM, useImperial)} · {t('saved')} {formatDateShort(section.createdAt)}
                       </span>
                     </div>
@@ -498,7 +498,7 @@ const SectionHistory: React.FC<{
                       : zoom.xDomain ?? ['dataMin', 'dataMax']
                   }
                   tickFormatter={dateLabel}
-                  tick={{ fill: '#7d8291', fontSize: 10 }}
+                  tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   minTickGap={24}
@@ -507,7 +507,7 @@ const SectionHistory: React.FC<{
                   dataKey="durationSecs"
                   reversed
                   tickFormatter={formatLap}
-                  tick={{ fill: '#7d8291', fontSize: 10 }}
+                  tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   width={46}
@@ -520,7 +520,7 @@ const SectionHistory: React.FC<{
                   stroke={ACCENT}
                   strokeWidth={2}
                   dot={{ r: 3.5, fill: ACCENT, strokeWidth: 0 }}
-                  activeDot={{ r: 5, fill: '#fff', stroke: ACCENT, strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: 'rgb(var(--c-white))', stroke: ACCENT, strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
               </LineChart>
@@ -545,13 +545,13 @@ const SectionHistory: React.FC<{
                 className="group w-full text-left flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-0 text-xs enabled:hover:bg-white/[0.03] enabled:cursor-pointer -mx-2 px-2 rounded-md transition-colors"
               >
                 <div className="min-w-0 flex items-center gap-3">
-                  <span className="font-mono text-[#989dab] shrink-0 w-20 whitespace-nowrap">{dateYearLabel(row.ts)}</span>
+                  <span className="font-mono text-v-muted shrink-0 w-20 whitespace-nowrap">{dateYearLabel(row.ts)}</span>
                   <span className="text-slate-300 truncate group-enabled:group-hover:text-[#FC5200] transition-colors">
                     {row.effort.activity.name}
                   </span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0 font-mono">
-                  <span className="text-[#989dab] hidden sm:inline">
+                  <span className="text-v-muted hidden sm:inline">
                     {formatSpeed(section.distanceM, row.durationSecs, useImperial)}
                   </span>
                   <span className={`font-bold ${row.durationSecs === best ? 'text-[#FC5200]' : 'text-white'}`}>

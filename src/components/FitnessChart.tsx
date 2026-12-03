@@ -105,12 +105,12 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
             stroke="#64748B"
             fontSize={10}
             tickLine={false}
-            axisLine={{ stroke: '#2a2c33' }}
+            axisLine={{ stroke: 'rgb(var(--c-grid))' }}
             minTickGap={24}
           />
           <YAxis
             stroke="#64748B"
-            tick={{ fill: '#7d8291', fontSize: 10 }}
+            tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }}
             width={32}
             tickLine={false}
             axisLine={false}
@@ -164,7 +164,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
       <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-[0.14em] text-[#00E5A3] uppercase">
+            <span className="text-[11px] font-bold tracking-[0.14em] text-v-mint uppercase">
               {t('Fitness & Form')}
             </span>
             {formStatus && (
@@ -187,7 +187,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
               key={r}
               onClick={() => setRange(r)}
               className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors ${
-                range === r ? 'bg-white/10 text-white' : 'text-[#7d8291] hover:text-white'
+                range === r ? 'bg-white/10 text-white' : 'text-v-muted-2 hover:text-white'
               }`}
             >
               {r === 'ALL' ? t('ALL') : `${r}${getLang() === 'it' ? 'G' : 'D'}`}
@@ -205,7 +205,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
             onClick={() => setShow((prev) => ({ ...prev, [s.key]: !prev[s.key] }))}
             aria-pressed={show[s.key]}
             className={`flex items-center gap-2 px-2.5 py-1 rounded-full transition-opacity ${
-              show[s.key] ? 'text-white' : 'text-[#7d8291] opacity-50'
+              show[s.key] ? 'text-white' : 'text-v-muted-2 opacity-50'
             }`}
           >
             <span className="w-3 h-[3px] rounded-full" style={{ backgroundColor: s.color }} />
@@ -226,7 +226,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
         </ZoomFrame>
       </div>
 
-      <p className="mt-3 text-xs text-[#7d8291]">
+      <p className="mt-3 text-xs text-v-muted-2">
         {formStatus ? (
           <>
             {t('Current Zone:')} <strong style={{ color: formStatus.color }}>{formStatus.label}</strong>{' '}

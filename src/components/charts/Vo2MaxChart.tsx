@@ -78,7 +78,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-[0.14em] text-[#A855F7] uppercase">
+            <span className="text-[11px] font-bold tracking-[0.14em] text-v-purple uppercase">
               {t('Aerobic Capacity')}
             </span>
             {classification ? (
@@ -111,7 +111,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                 onClick={() => setRange(r)}
                 className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
                   range === r
-                    ? 'bg-[#A855F7]/20 text-[#A855F7]'
+                    ? 'bg-v-purple/20 text-v-purple'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -175,7 +175,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                 </linearGradient>
               </defs>
 
-              <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
 
               {/* Superior Tier Reference Area (56+) */}
               <ReferenceArea
@@ -191,7 +191,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                 stroke="#64748B"
                 fontSize={10}
                 tickLine={false}
-                axisLine={{ stroke: '#383941' }}
+                axisLine={{ stroke: 'rgb(var(--c-line))' }}
               />
               <YAxis
                 domain={['dataMin - 2', 'dataMax + 2']}
@@ -200,7 +200,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
                 fontSize={10}
                 width={32}
                 tickLine={false}
-                axisLine={{ stroke: '#383941' }}
+                axisLine={{ stroke: 'rgb(var(--c-line))' }}
               />
 
               <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
@@ -217,7 +217,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
           </ResponsiveContainer>
           </ZoomFrame>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-[#26272D] rounded-xl border border-[#383941] px-6">
+          <div className="w-full h-full flex flex-col items-center justify-center text-center gap-1.5 bg-v-raised rounded-xl border border-v-line px-6">
             <Award className="w-5 h-5 text-slate-500" />
             <span className="text-sm font-bold text-white">{t('No VO2 Max data available')}</span>
             <span className="text-xs text-slate-400 max-w-md">
@@ -235,14 +235,14 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {t('Range:')}
             </span>
-            <div className="flex items-center bg-[#2F3037] p-0.5 rounded-xl border border-[#383941]">
+            <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
               {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRange(r)}
                   className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                     range === r
-                      ? 'bg-[#3E4049] text-white shadow'
+                      ? 'bg-v-raised-3 text-white shadow'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -256,7 +256,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       ) : (
         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400 flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 text-[#A855F7]" />
+            <Info className="w-3.5 h-3.5 text-v-purple" />
             <span>
               {t('Superior zone (>56):')} <strong className="text-white">{t('Elite aerobic capacity')}</strong>
             </span>

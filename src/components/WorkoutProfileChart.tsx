@@ -104,7 +104,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
               points={points}
               fill={color}
               fillOpacity={isActive ? 0.94 : 0.55}
-              stroke={isActive ? '#ffffff' : color}
+              stroke={isActive ? 'rgb(var(--c-white))' : color}
               strokeWidth={isActive ? 2 : 1}
               strokeLinejoin="round"
             />
@@ -162,7 +162,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
             width={ftpLabelWidth}
             height={ftpLabelHeight}
             rx="4"
-            fill="#1F2025"
+            fill="rgb(var(--c-card))"
             fillOpacity="0.85"
           />
           <text
@@ -189,7 +189,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
         y1={yBase}
         x2={width}
         y2={yBase}
-        stroke="#383941"
+        stroke="rgb(var(--c-line))"
         strokeWidth="1"
       />
 
@@ -199,7 +199,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
         y="0"
         width={scrubberX}
         height={height}
-        fill="#ffffff"
+        fill="rgb(var(--c-white))"
         fillOpacity="0.08"
       />
 
@@ -209,7 +209,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
         y1="0"
         x2={scrubberX}
         y2={height}
-        stroke="#ffffff"
+        stroke="rgb(var(--c-white))"
         strokeWidth="2"
       />
       <circle
@@ -217,7 +217,7 @@ const WorkoutProfilePlot: React.FC<WorkoutProfilePlotProps> = ({
         cy="6"
         r="4"
         fill="#00E5A3"
-        stroke="#ffffff"
+        stroke="rgb(var(--c-white))"
         strokeWidth="1.5"
       />
     </svg>
@@ -280,11 +280,11 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
         <button
           type="button"
           onClick={onOpenWorkoutModal}
-          className="text-left pl-3 border-l-[3px] border-[#00E5A3] py-1 group cursor-pointer"
+          className="text-left pl-3 border-l-[3px] border-v-mint py-1 group cursor-pointer"
           style={{ textShadow: '0 2px 10px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,0.95)' }}
         >
-          <div className="flex items-center gap-1.5 text-sm font-black text-white group-hover:text-[#00E5A3] transition-colors">
-            <Dumbbell className="w-4 h-4 text-[#00E5A3]" />
+          <div className="flex items-center gap-1.5 text-sm font-black text-white group-hover:text-v-mint transition-colors">
+            <Dumbbell className="w-4 h-4 text-v-mint" />
             <span>{t('Choose workout (.zwo)')}</span>
           </div>
           <div className="text-[11px] font-bold text-white/80 mt-0.5">
@@ -296,11 +296,11 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
     return (
       <div
         onClick={onOpenWorkoutModal}
-        className={`w-full rounded-xl sm:rounded-2xl bg-[#1F2025]/95 backdrop-blur-md border border-[#383941] flex flex-col items-center justify-center text-center cursor-pointer hover:border-[#00E5A3]/40 transition-all p-3 ${
+        className={`w-full rounded-xl sm:rounded-2xl bg-v-card/95 backdrop-blur-md border border-v-line flex flex-col items-center justify-center text-center cursor-pointer hover:border-v-mint/40 transition-all p-3 ${
           heightClassName || 'h-32 sm:h-40 md:h-44'
         }`}
       >
-        <div className="flex items-center gap-2 text-sm md:text-base text-[#00E5A3] font-bold">
+        <div className="flex items-center gap-2 text-sm md:text-base text-v-mint font-bold">
           <Dumbbell className="w-4 h-4" />
           <span>{t('Tap to Select Workout (.zwo)')}</span>
         </div>
@@ -325,7 +325,7 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
     };
     return (
       <div
-        className={`w-full pl-3 border-l-[3px] border-[#00E5A3] flex flex-col overflow-hidden ${
+        className={`w-full pl-3 border-l-[3px] border-v-mint flex flex-col overflow-hidden ${
           heightClassName || 'h-28 sm:h-32'
         }`}
       >
@@ -337,10 +337,10 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
           <button
             type="button"
             onClick={onOpenWorkoutModal}
-            className="flex items-center gap-1.5 min-w-0 truncate text-left hover:text-[#00E5A3] transition-colors"
+            className="flex items-center gap-1.5 min-w-0 truncate text-left hover:text-v-mint transition-colors"
             title={t('Change workout')}
           >
-            <Dumbbell className="w-3.5 h-3.5 text-[#00E5A3] shrink-0" />
+            <Dumbbell className="w-3.5 h-3.5 text-v-mint shrink-0" />
             <span className="font-black text-white truncate">{t(workout.title)}</span>
             <span className="text-white/80 font-mono text-[11px] shrink-0">
               • {Math.floor(workout.totalDurationSeconds / 60)}m
@@ -385,25 +385,25 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
 
   return (
     <div
-      className={`w-full rounded-xl sm:rounded-2xl bg-[#1F2025]/95 border border-[#383941] shadow-lg backdrop-blur-md flex flex-col overflow-hidden ${
+      className={`w-full rounded-xl sm:rounded-2xl bg-v-card/95 border border-v-line shadow-lg backdrop-blur-md flex flex-col overflow-hidden ${
         heightClassName || 'h-40 sm:h-48 md:h-52 lg:h-56'
       }`}
     >
       {/* Workout Header Info */}
-      <div className="px-3.5 py-1.5 sm:px-4 sm:py-2 flex items-center justify-between text-xs sm:text-sm leading-none gap-2 min-w-0 bg-[#1F2025] border-b border-[#383941]/50 shrink-0">
+      <div className="px-3.5 py-1.5 sm:px-4 sm:py-2 flex items-center justify-between text-xs sm:text-sm leading-none gap-2 min-w-0 bg-v-card border-b border-v-line/50 shrink-0">
         <div
           onClick={onOpenWorkoutModal}
-          className="flex items-center gap-1.5 cursor-pointer hover:text-[#00E5A3] transition-colors min-w-0 truncate"
+          className="flex items-center gap-1.5 cursor-pointer hover:text-v-mint transition-colors min-w-0 truncate"
           title={t('Tap to change workout')}
         >
-          <Dumbbell className="w-3.5 h-3.5 text-[#00E5A3] shrink-0" />
+          <Dumbbell className="w-3.5 h-3.5 text-v-mint shrink-0" />
           <span className="font-black text-slate-100 truncate">
             {t(workout.title)}
           </span>
           <span className="text-slate-400 text-xs shrink-0">
             • {Math.floor(workout.totalDurationSeconds / 60)}m
           </span>
-          <span className="text-[#00E5A3] font-semibold text-xs shrink-0 hidden xs:inline sm:inline">
+          <span className="text-v-mint font-semibold text-xs shrink-0 hidden xs:inline sm:inline">
             {t('• TSS')} {workout.estimatedTss}
           </span>
           <span className="text-amber-400 font-semibold text-xs shrink-0 hidden sm:inline">
@@ -438,7 +438,7 @@ export const WorkoutProfileChart: React.FC<WorkoutProfileChartProps> = ({
       </div>
 
       {/* Timeline labels - Clean integrated footer */}
-      <div className="px-3.5 py-1 sm:px-4 sm:py-1.5 flex justify-between items-center text-[10px] sm:text-xs text-slate-400 font-mono leading-none bg-[#1F2025] border-t border-[#383941]/50 shrink-0">
+      <div className="px-3.5 py-1 sm:px-4 sm:py-1.5 flex justify-between items-center text-[10px] sm:text-xs text-slate-400 font-mono leading-none bg-v-card border-t border-v-line/50 shrink-0">
         <span>00:00</span>
         <span>{formatMmSs(totalDuration / 2)}</span>
         <span>{formatMmSs(totalDuration)}</span>

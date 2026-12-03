@@ -39,7 +39,7 @@ export const FreeRideControl: React.FC<FreeRideControlProps> = ({
   const isHud = variant === 'hud';
   const box = isHud
     ? 'rounded-xl bg-black/55 backdrop-blur-sm border border-white/15 px-2 py-1.5'
-    : 'rounded-xl bg-[#2F3037] border border-[#383941] p-1';
+    : 'rounded-xl bg-v-raised-2 border border-v-line p-1';
   const stepButton = isHud
     ? 'px-1.5 font-extrabold text-white/85 hover:text-amber-300'
     : 'px-2 py-1 rounded-lg hover:bg-white/10 text-xs font-bold text-slate-300 active:scale-95';
@@ -54,7 +54,7 @@ export const FreeRideControl: React.FC<FreeRideControlProps> = ({
             onClick={() => onModeChange(m)}
             title={m === 'sim' ? t('The trainer follows the grade of the road') : t('The trainer holds the watts you set')}
             className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
-              mode === m ? 'bg-[#00E5A3] text-slate-950' : 'text-slate-300 hover:text-white'
+              mode === m ? 'bg-v-mint text-v-on-mint' : 'text-slate-300 hover:text-white'
             }`}
           >
             {m === 'sim' ? t('Grade') : 'ERG'}

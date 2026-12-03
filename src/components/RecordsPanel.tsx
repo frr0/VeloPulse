@@ -119,7 +119,7 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
           <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] mb-1" style={{ color: ACCENT }}>
             {t('Records')}
           </h4>
-          <p className="text-xs text-[#989dab]">{t('Your best rides. Click a record to open its activity.')}</p>
+          <p className="text-xs text-v-muted">{t('Your best rides. Click a record to open its activity.')}</p>
         </div>
         <label className="relative flex items-center">
           <CalendarDays className="absolute left-3 w-3.5 h-3.5 pointer-events-none" style={{ color: ACCENT }} />
@@ -127,7 +127,7 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
             value={year ?? 'all'}
             onChange={(e) => setYear(e.target.value === 'all' ? null : Number(e.target.value))}
             aria-label={t('Period')}
-            className="appearance-none pl-8 pr-8 py-1.5 rounded-full border border-white/10 bg-[#11131b] hover:border-white/25 text-xs font-bold text-white outline-none focus:border-[#F59E0B]/60 cursor-pointer"
+            className="appearance-none pl-8 pr-8 py-1.5 rounded-full border border-white/10 bg-v-panel hover:border-white/25 text-xs font-bold text-white outline-none focus:border-v-amber/60 cursor-pointer"
           >
             <option value="all">{t('All time')}</option>
             {years.map((y) => (

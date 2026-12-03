@@ -18,6 +18,7 @@ import { DeleteAccountSection } from '../DeleteAccountSection';
 
 import { getLang, t } from '../../i18n';
 import { LanguageToggle } from '../LanguageToggle';
+import { ThemeToggle } from '../ThemeToggle';
 interface ProfileViewProps {
   settings?: UserSettings;
   onOpenSettings?: () => void;
@@ -55,7 +56,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div className="space-y-10 max-w-3xl mx-auto animate-fadeIn pb-10">
       {/* Athlete Hero Band */}
       <section className="pb-8 border-b border-white/10">
-        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] block mb-4">
+        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint block mb-4">
           {t('Athlete Profile')}
         </span>
         <div className="flex items-center gap-5 mb-8">
@@ -65,10 +66,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               alt={displayName}
               referrerPolicy="no-referrer"
               decoding="async"
-              className="w-16 h-16 rounded-full object-cover border-2 border-[#00E5A3]"
+              className="w-16 h-16 rounded-full object-cover border-2 border-v-mint"
             />
           ) : (
-            <div className="w-16 h-16 rounded-full bg-[#00E5A3]/10 border border-[#00E5A3]/30 flex items-center justify-center text-[#00E5A3] font-black text-2xl">
+            <div className="w-16 h-16 rounded-full bg-v-mint/10 border border-v-mint/30 flex items-center justify-center text-v-mint font-black text-2xl">
               {displayName.charAt(0).toUpperCase()}
             </div>
           )}
@@ -118,9 +119,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
           </div>
 
-          <div className="pl-3.5 border-l-2 border-[#00B4D8]/70">
+          <div className="pl-3.5 border-l-2 border-v-cyan/70">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
-              <Scale className="w-3 h-3 text-[#00B4D8]" />
+              <Scale className="w-3 h-3 text-v-cyan" />
               {t('Weight')}
             </div>
             <span className="text-xl font-black text-white tabular-nums">
@@ -137,14 +138,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Smart Trainer & Physics Settings */}
       <section className="pb-8 border-b border-white/10 space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] flex items-center gap-2">
-            <Gauge className="w-4 h-4 text-[#00E5A3]" />
+          <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint flex items-center gap-2">
+            <Gauge className="w-4 h-4 text-v-mint" />
             <span>{t('Smart Trainer & Cycling Physics')}</span>
           </h3>
           {onOpenSettings && (
             <button
               onClick={onOpenSettings}
-              className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-[#00E5A3] transition-colors"
+              className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-v-mint transition-colors"
             >
               {t('Configure Parameters')}
             </button>
@@ -160,9 +161,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">{t('CdA (Aero Drag)')}</span>
             <span className="font-black text-white text-base tabular-nums">{settings?.cda ?? 0.32} m²</span>
           </div>
-          <div className="pl-3.5 border-l-2 border-[#00E5A3]/70">
+          <div className="pl-3.5 border-l-2 border-v-mint/70">
             <span className="text-slate-400 text-[10px] uppercase tracking-widest font-bold block mb-1">{t('Speed Source')}</span>
-            <span className="font-black text-[#00E5A3] text-sm uppercase">
+            <span className="font-black text-v-mint text-sm uppercase">
               {settings?.speedSource === 'physics' ? t('Virtual Physics') : t('Flywheel')}
             </span>
           </div>
@@ -184,7 +185,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
             <button
               onClick={onOpenBluetooth}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00E5A3]/15 hover:bg-[#00E5A3]/25 text-xs font-bold text-[#00E5A3] transition-colors shrink-0"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-v-mint/15 hover:bg-v-mint/25 text-xs font-bold text-v-mint transition-colors shrink-0"
             >
               <Bluetooth className="w-3.5 h-3.5" />
               <span>{t('Sensors')}</span>
@@ -198,7 +199,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Preferences & Units */}
       <section className="pb-8 border-b border-white/10 space-y-1">
-        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] mb-4">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint mb-4">
           {isSupabaseMode ? t('Preferences & Sync') : t('Preferences & Intervals.icu Sync')}
         </h3>
 
@@ -210,6 +211,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <LanguageToggle />
         </div>
 
+        <div className="flex items-center justify-between gap-3 py-4 border-b border-white/10">
+          <div className="min-w-0">
+            <span className="text-sm font-bold text-white block">{t('Theme')}</span>
+            <span className="text-xs text-slate-400">{t('System follows the setting of this device')}</span>
+          </div>
+          <ThemeToggle className="shrink-0" />
+        </div>
+
         <div className="flex items-center justify-between py-4 border-b border-white/10">
           <div>
             <span className="text-sm font-bold text-white block">{t('Units of Measurement')}</span>
@@ -219,7 +228,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           <button
             onClick={toggleUnits}
-            className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-[#00E5A3] transition-colors"
+            className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-v-mint transition-colors"
           >
             {t('Switch to')} {useImperial ? t('Metric') : t('Imperial')}
           </button>
@@ -238,7 +247,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           <span
             className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase ${
-              isDemo ? 'bg-amber-500/15 text-amber-400' : 'bg-[#00E5A3]/15 text-[#00E5A3]'
+              isDemo ? 'bg-amber-500/15 text-amber-400' : 'bg-v-mint/15 text-v-mint'
             }`}
           >
             {isDemo ? t('Demo Mode') : isSupabaseMode ? t('Supabase DB') : t('Live Sync')}
@@ -255,7 +264,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             disabled={isRefreshing}
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-white transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#00E5A3]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-v-mint' : ''}`} />
             <span>{t('Sync Now')}</span>
           </button>
         </div>

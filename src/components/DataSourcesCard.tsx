@@ -152,8 +152,8 @@ export const DataSourcesCard: React.FC = () => {
   return (
     <section className="pb-8 border-b border-white/10 space-y-5">
       <div>
-        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#00E5A3] flex items-center gap-2">
-          <Database className="w-4 h-4 text-[#00E5A3]" />
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint flex items-center gap-2">
+          <Database className="w-4 h-4 text-v-mint" />
           <span>{t('Data Sources (Supabase DB)')}</span>
         </h3>
         <p className="text-xs text-slate-400 mt-1">
@@ -166,7 +166,7 @@ export const DataSourcesCard: React.FC = () => {
           className={`pl-3.5 border-l-2 py-1 text-xs font-semibold flex items-center gap-2 ${
             feedback.isError
               ? 'border-red-500 text-red-400'
-              : 'border-[#00E5A3] text-[#00E5A3]'
+              : 'border-v-mint text-v-mint'
           }`}
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -176,7 +176,7 @@ export const DataSourcesCard: React.FC = () => {
 
       <div className="divide-y divide-white/10">
         {/* 1. Intervals.icu */}
-        <div className="py-4 pl-3.5 border-l-2 border-[#00E5A3]/60 space-y-3">
+        <div className="py-4 pl-3.5 border-l-2 border-v-mint/60 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export const DataSourcesCard: React.FC = () => {
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                     intervalsConn
-                      ? 'bg-[#00E5A3]/15 text-[#00E5A3]'
+                      ? 'bg-v-mint/15 text-v-mint'
                       : 'bg-white/5 text-slate-400'
                   }`}
                 >
@@ -220,7 +220,7 @@ export const DataSourcesCard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowIntervalsForm(!showIntervalsForm)}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#00E5A3] text-[#090a0e] font-extrabold text-xs hover:bg-[#00c98f]"
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-v-mint text-v-on-mint font-extrabold text-xs hover:bg-v-mint-hi"
                 >
                   <Link2 className="w-3.5 h-3.5" />
                   <span>{t('Connect')}</span>
@@ -238,7 +238,7 @@ export const DataSourcesCard: React.FC = () => {
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
                     placeholder={t('Intervals.icu API Key (Settings -> Developer)')}
-                    className="w-full bg-transparent border-b border-white/20 focus:border-[#00E5A3] focus:outline-none px-1 py-2 text-xs text-white pr-8"
+                    className="w-full bg-transparent border-b border-white/20 focus:border-v-mint focus:outline-none px-1 py-2 text-xs text-white pr-8"
                   />
                   <button
                     type="button"
@@ -253,7 +253,7 @@ export const DataSourcesCard: React.FC = () => {
                   value={athleteId}
                   onChange={(e) => setAthleteId(e.target.value)}
                   placeholder={t('Athlete ID (optional, default 0)')}
-                  className="bg-transparent border-b border-white/20 focus:border-[#00E5A3] focus:outline-none px-1 py-2 text-xs text-white"
+                  className="bg-transparent border-b border-white/20 focus:border-v-mint focus:outline-none px-1 py-2 text-xs text-white"
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -267,7 +267,7 @@ export const DataSourcesCard: React.FC = () => {
                 <button
                   type="submit"
                   disabled={busyProvider === 'intervals' || isRefreshing}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#00E5A3] text-[#090a0e] font-extrabold text-xs disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-v-mint text-v-on-mint font-extrabold text-xs disabled:opacity-50"
                 >
                   {busyProvider === 'intervals' ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -336,7 +336,7 @@ export const DataSourcesCard: React.FC = () => {
                   type="button"
                   disabled={busyProvider === 'strava'}
                   onClick={handleStravaConnect}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FC5200] text-white font-extrabold text-xs hover:bg-[#e54b00] disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FC5200] text-on-accent font-extrabold text-xs hover:bg-[#e54b00] disabled:opacity-50"
                 >
                   <Link2 className="w-3.5 h-3.5" />
                   <span>{t('Connect Strava')}</span>
@@ -347,13 +347,13 @@ export const DataSourcesCard: React.FC = () => {
         </div>
 
         {/* 3. Garmin Connect (.FIT import) */}
-        <div className="py-4 pl-3.5 border-l-2 border-[#00B4D8]/60">
+        <div className="py-4 pl-3.5 border-l-2 border-v-cyan/60">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-white">{t('Garmin Connect (.FIT)')}</span>
                 {garminConn && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#00B4D8]/15 text-[#00B4D8]">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-v-cyan/15 text-v-cyan">
                     {t('Active')}
                   </span>
                 )}
@@ -375,7 +375,7 @@ export const DataSourcesCard: React.FC = () => {
                 type="button"
                 disabled={busyProvider === 'garmin'}
                 onClick={() => fitInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#00B4D8]/15 text-[#00B4D8] font-bold text-xs hover:bg-[#00B4D8]/25 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-v-cyan/15 text-v-cyan font-bold text-xs hover:bg-v-cyan/25 disabled:opacity-50"
               >
                 {busyProvider === 'garmin' ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />

@@ -115,11 +115,11 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in">
-      <div className="w-full max-w-4xl rounded-3xl bg-[#131316] border border-[#383941] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-4xl rounded-3xl bg-v-panel-3 border border-v-line shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#383941] flex items-center justify-between gap-3 bg-[#1A1B20]">
+        <div className="px-5 py-4 border-b border-v-line flex items-center justify-between gap-3 bg-v-panel-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-[#00E5A3]/15 text-[#00E5A3] border border-[#00E5A3]/30 shrink-0">
+            <div className="p-2.5 rounded-xl bg-v-mint/15 text-v-mint border border-v-mint/30 shrink-0">
               <Dumbbell className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -154,7 +154,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
         </div>
 
         {/* Top Bar: Category Filter Pills + Compact .zwo Upload */}
-        <div className="px-5 py-3 border-b border-[#383941]/70 bg-[#17181D] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-5 py-3 border-b border-v-line/70 bg-v-panel-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {CATEGORIES.map((cat) => (
               <button
@@ -162,8 +162,8 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
                   selectedCategory === cat
-                    ? 'bg-[#00E5A3] text-slate-950 shadow-sm'
-                    : 'bg-[#25262E] text-slate-300 hover:text-white hover:bg-[#30323C]'
+                    ? 'bg-v-mint text-v-on-mint shadow-sm'
+                    : 'bg-v-raised-b text-slate-300 hover:text-white hover:bg-v-raised-2b'
                 }`}
               >
                 {cat === 'All' ? t('All ({n})', { n: parsedLibrary.length }) : t(cat)}
@@ -178,11 +178,11 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
             onDrop={handleDrop}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer border transition-all shrink-0 ${
               dragActive
-                ? 'border-[#00E5A3] bg-[#00E5A3]/15 text-[#00E5A3]'
-                : 'border-[#383941] bg-[#25262E] hover:bg-[#30323C] text-slate-200'
+                ? 'border-v-mint bg-v-mint/15 text-v-mint'
+                : 'border-v-line bg-v-raised-b hover:bg-v-raised-2b text-slate-200'
             }`}
           >
-            <Upload className="w-3.5 h-3.5 text-[#00E5A3]" />
+            <Upload className="w-3.5 h-3.5 text-v-mint" />
             <span>{t('Upload .zwo')}</span>
             <input
               type="file"
@@ -220,16 +220,16 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                   }}
                   className={`text-left p-4 rounded-2xl border transition-all flex flex-col gap-2.5 group ${
                     isActive
-                      ? 'bg-[#00E5A3]/10 border-[#00E5A3]/60 shadow-lg shadow-[#00E5A3]/5'
-                      : 'bg-[#1C1D24] border-[#32333D] hover:border-[#00E5A3]/50 hover:bg-[#22242C]'
+                      ? 'bg-v-mint/10 border-v-mint/60 shadow-lg shadow-v-mint/5'
+                      : 'bg-v-panel-5 border-v-raised-2c hover:border-v-mint/50 hover:bg-v-raised'
                   }`}
                 >
                   {/* Title + Category */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        {isActive && <CheckCircle2 className="w-4 h-4 text-[#00E5A3] shrink-0" />}
-                        <h3 className="text-sm font-black text-white group-hover:text-[#00E5A3] transition-colors truncate">
+                        {isActive && <CheckCircle2 className="w-4 h-4 text-v-mint shrink-0" />}
+                        <h3 className="text-sm font-black text-white group-hover:text-v-mint transition-colors truncate">
                           {t(sample.name)}
                         </h3>
                       </div>
@@ -247,7 +247,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                   </div>
 
                   {/* Mini SVG Power Profile */}
-                  <div className="rounded-xl bg-[#111216] border border-white/5 px-2 pt-2 pb-1 overflow-hidden">
+                  <div className="rounded-xl bg-v-panel-2 border border-white/5 px-2 pt-2 pb-1 overflow-hidden">
                     <MiniWorkoutSparkline workout={parsed} />
                   </div>
 
@@ -255,7 +255,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                   <div className="flex items-center justify-between text-[11px] font-mono text-slate-300">
                     <div className="flex items-center gap-3">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#00E5A3]" />
+                        <Clock className="w-3 h-3 text-v-mint" />
                         <strong>{mins}m</strong>
                       </span>
                       <span className="flex items-center gap-1">
@@ -267,7 +267,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
                         {t('IF')} <strong>{parsed.intensityFactor}</strong>
                       </span>
                     </div>
-                    <span className="text-[#00E5A3] font-sans font-bold opacity-80 group-hover:opacity-100">
+                    <span className="text-v-mint font-sans font-bold opacity-80 group-hover:opacity-100">
                       {isActive ? t('Active') : t('Load →')}
                     </span>
                   </div>

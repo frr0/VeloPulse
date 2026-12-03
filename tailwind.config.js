@@ -1,43 +1,42 @@
+/**
+ * Colours come from CSS variables (src/index.css), so one class serves both
+ * themes. `white`, `black` and `slate` follow the theme too: in the light theme
+ * they swap ends, which keeps every "light text on dark surface" pair readable.
+ * `on-accent` (white) and `ink` (near black) never change: they are the text
+ * on solid accent buttons.
+ */
+const v = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
+const TOKENS = [
+  // surfaces, darkest to lightest in the dark theme
+  'page', 'panel', 'panel-2', 'panel-3', 'panel-4', 'panel-5', 'card',
+  'raised', 'raised-b', 'raised-2', 'raised-2b', 'raised-2c', 'raised-3',
+  'line', 'line-2', 'grid',
+  // text
+  'fg', 'fg-2', 'muted', 'muted-b', 'muted-2', 'faint',
+  // accents
+  'mint', 'mint-hi', 'mint-hi2', 'primary', 'primary-2', 'primary-deep', 'sky',
+  'green', 'yellow', 'amber', 'coral', 'purple', 'indigo', 'cyan',
+  // text on a solid mint button: dark on the bright dark-theme mint, white on the deeper light one
+  'on-mint',
+];
+
+const SLATE = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        background: '#131316',
-        card: '#1F2025',
-        border: '#383941',
-        brand: {
-          50: '#eef4ff',
-          100: '#d9e8ff',
-          400: '#7fcfff',
-          500: '#A8C7FA',
-          600: '#8ab4f8',
-        },
-        m3: {
-          bg: '#131316',
-          surface: '#1B1C20',
-          container: '#1F2025',
-          'container-high': '#26272D',
-          'container-highest': '#2F3037',
-          outline: '#44474F',
-          'outline-variant': '#383941',
-          primary: '#A8C7FA',
-          'primary-container': '#004A77',
-          'on-primary-container': '#D3E3FD',
-          secondary: '#C2E7FF',
-          mint: '#6DD58C',
-          coral: '#F28B82',
-          amber: '#FDD663',
-          purple: '#D0BCFF',
-          text: '#E3E2E6',
-          'text-muted': '#9496A1',
-        }
-      }
+        v: Object.fromEntries(TOKENS.map((name) => [name, v(name)])),
+        white: v('white'),
+        black: v('black'),
+        slate: Object.fromEntries(SLATE.map((step) => [step, v(`slate-${step}`)])),
+        'on-accent': '#ffffff',
+        ink: '#06120d',
+      },
     },
   },
   plugins: [],
-}
+};

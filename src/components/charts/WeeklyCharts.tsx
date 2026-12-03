@@ -130,12 +130,12 @@ export const WeeklyVolumeChart: React.FC = () => {
                     stroke="#64748B"
                     fontSize={10}
                     tickLine={false}
-                    axisLine={{ stroke: '#2a2c33' }}
+                    axisLine={{ stroke: 'rgb(var(--c-grid))' }}
                     minTickGap={24}
                   />
                   <YAxis
                     stroke="#64748B"
-                    tick={{ fill: '#7d8291', fontSize: 10 }}
+                    tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }}
                     width={40}
                     tickLine={false}
                     axisLine={false}
@@ -146,7 +146,7 @@ export const WeeklyVolumeChart: React.FC = () => {
                   <Line
                     type="monotone"
                     dataKey="avg4"
-                    stroke="#E2E8F0"
+                    stroke="rgb(var(--c-slate-200))"
                     strokeWidth={1.5}
                     strokeDasharray="5 3"
                     dot={false}
@@ -265,12 +265,12 @@ export const WeeklyZonesChart: React.FC = () => {
                     stroke="#64748B"
                     fontSize={10}
                     tickLine={false}
-                    axisLine={{ stroke: '#2a2c33' }}
+                    axisLine={{ stroke: 'rgb(var(--c-grid))' }}
                     minTickGap={24}
                   />
                   <YAxis
                     stroke="#64748B"
-                    tick={{ fill: '#7d8291', fontSize: 10 }}
+                    tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }}
                     width={32}
                     tickLine={false}
                     axisLine={false}

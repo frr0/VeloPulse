@@ -30,7 +30,7 @@ export const StatRow: React.FC<StatRowProps> = ({
   layout = 'row',
 }) => {
   const unitEl = unit && (
-    <span className="text-xs font-bold text-[#989dab] ml-1 tracking-normal">{unit}</span>
+    <span className="text-xs font-bold text-v-muted ml-1 tracking-normal">{unit}</span>
   );
   if (layout === 'stacked') {
     return (
@@ -46,7 +46,7 @@ export const StatRow: React.FC<StatRowProps> = ({
               {icon}
             </span>
           )}
-          <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] truncate">
+          <span className="text-[10px] font-bold text-v-muted uppercase tracking-[0.12em] truncate">
             {label}
           </span>
         </div>
@@ -58,10 +58,10 @@ export const StatRow: React.FC<StatRowProps> = ({
         </div>
         <div
           className="shrink-0 text-lg font-black font-mono tracking-tight leading-none tabular-nums"
-          style={{ color: valueColor ?? '#fff' }}
+          style={{ color: valueColor ?? 'rgb(var(--c-white))' }}
         >
           {value}
-          {unit && <span className="text-[10px] font-bold text-[#989dab] ml-0.5 tracking-normal">{unit}</span>}
+          {unit && <span className="text-[10px] font-bold text-v-muted ml-0.5 tracking-normal">{unit}</span>}
         </div>
       </div>
     );
@@ -81,7 +81,7 @@ export const StatRow: React.FC<StatRowProps> = ({
               {icon}
             </span>
           )}
-          <span className="text-[10px] font-bold text-[#989dab] uppercase tracking-[0.12em] truncate group-hover:text-white transition-colors">
+          <span className="text-[10px] font-bold text-v-muted uppercase tracking-[0.12em] truncate group-hover:text-white transition-colors">
             {label}
           </span>
         </div>
@@ -96,7 +96,7 @@ export const StatRow: React.FC<StatRowProps> = ({
       </div>
       <span
         className="shrink-0 text-2xl font-black font-mono tracking-tight leading-none tabular-nums"
-        style={{ color: valueColor ?? '#fff' }}
+        style={{ color: valueColor ?? 'rgb(var(--c-white))' }}
       >
         {value}
         {unitEl}

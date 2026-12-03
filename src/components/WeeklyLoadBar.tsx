@@ -48,12 +48,12 @@ export const WeeklyLoadBar: React.FC<WeeklyLoadBarProps> = ({ activities }) => {
     <div className="pt-6 border-t border-white/10">
       <div className="flex items-baseline justify-between mb-4">
         <div>
-          <span className="text-[11px] font-bold tracking-[0.12em] text-[#00E5A3] uppercase block">
+          <span className="text-[11px] font-bold tracking-[0.12em] text-v-mint uppercase block">
             {t('7-Day Training Load')}
           </span>
           <div className="flex items-baseline gap-2.5 mt-1">
             <span className="text-3xl font-black font-mono text-white leading-none">{totalLoad}</span>
-            <span className="text-xs text-[#989dab] font-mono">{t('TSS ·')} {activeDays}{t('/7 days')}</span>
+            <span className="text-xs text-v-muted font-mono">{t('TSS ·')} {activeDays}{t('/7 days')}</span>
           </div>
         </div>
       </div>
@@ -81,7 +81,7 @@ export const WeeklyLoadBar: React.FC<WeeklyLoadBarProps> = ({ activities }) => {
                   />
                 )}
               </div>
-              <span className={`text-[11px] font-bold mt-2 ${d.isToday ? 'text-[#00E5A3]' : 'text-slate-400'}`}>
+              <span className={`text-[11px] font-bold mt-2 ${d.isToday ? 'text-v-mint' : 'text-slate-400'}`}>
                 {d.dayLabel}
               </span>
               <span className="text-[10px] text-slate-400 font-semibold">

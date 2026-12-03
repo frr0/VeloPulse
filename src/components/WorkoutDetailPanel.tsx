@@ -75,7 +75,7 @@ export const WorkoutDetailPanel: React.FC<{ workout: ParsedWorkout; ftp: number 
       onClick={(e) => e.stopPropagation()}
     >
       {/* Power Profile Chart */}
-      <div className="rounded-xl bg-[#0d1018] border border-white/10 p-3.5">
+      <div className="rounded-xl bg-v-page border border-white/10 p-3.5">
         <div className="flex items-center justify-between gap-2 mb-2 text-[11px]">
           <span className="font-bold uppercase tracking-wider text-slate-400">
             {t('Workout Profile')}
@@ -86,7 +86,7 @@ export const WorkoutDetailPanel: React.FC<{ workout: ParsedWorkout; ftp: number 
                 <span className="text-slate-400 font-normal">{formatDuration(Math.round(cursor * total))} · </span>
               )}
               {t(hovered.type)} · {formatDuration(hovered.durationSeconds)} ·{' '}
-              <span className="text-[#00E5A3]">{formatPowerRange(hovered).watts}</span>{' '}
+              <span className="text-v-mint">{formatPowerRange(hovered).watts}</span>{' '}
               <span className="text-slate-400">({formatPowerRange(hovered).pct})</span>
             </span>
           ) : (

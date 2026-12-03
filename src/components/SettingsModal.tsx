@@ -108,23 +108,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-xl rounded-3xl bg-[#1F2025] border border-[#383941] shadow-2xl p-5 sm:p-6 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="w-full max-w-xl rounded-3xl bg-v-card border border-v-line shadow-2xl p-5 sm:p-6 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#383941] shrink-0">
+        <div className="flex items-center justify-between pb-4 border-b border-v-line shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-[#A8C7FA]/15 text-[#A8C7FA] border border-[#A8C7FA]/30">
+            <div className="p-2.5 rounded-2xl bg-v-primary/15 text-v-primary border border-v-primary/30">
               <Settings className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-xl font-bold text-white">{t('Rider & Training Settings')}</h2>
-              <p className="text-xs text-[#9E9EA7]">
+              <p className="text-xs text-v-muted-b">
                 {t('FTP, custom HR zones, aerodynamics, and sensor telemetry')}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full text-[#9E9EA7] hover:text-white hover:bg-white/5 transition-colors"
+            className="p-2 rounded-full text-v-muted-b hover:text-white hover:bg-white/5 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -133,8 +133,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="overflow-y-auto space-y-4 my-4 pr-1">
           {/* FTP */}
-          <div className="p-4 rounded-2xl bg-[#26272D] border border-[#383941]">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
+          <div className="p-4 rounded-2xl bg-v-raised border border-v-line">
+            <label className="block text-xs font-bold uppercase tracking-wider text-v-muted-b mb-1">
               {t('Functional Threshold Power (FTP)')}
             </label>
             <div className="flex items-center gap-3">
@@ -144,17 +144,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 max={600}
                 value={formData.ftp}
                 onChange={(ftp) => setFormData((prev) => ({ ...prev, ftp }))}
-                className="w-full bg-[#131316] border border-[#383941] rounded-2xl px-4 py-2.5 text-white font-mono text-lg font-bold focus:outline-none focus:border-[#A8C7FA]"
+                className="w-full bg-v-panel-3 border border-v-line rounded-2xl px-4 py-2.5 text-white font-mono text-lg font-bold focus:outline-none focus:border-v-primary"
               />
-              <span className="text-[#9E9EA7] font-bold text-sm">{t('Watts')}</span>
+              <span className="text-v-muted-b font-bold text-sm">{t('Watts')}</span>
             </div>
-            <p className="text-[11px] text-[#9E9EA7] mt-1.5">
+            <p className="text-[11px] text-v-muted-b mt-1.5">
               {t('Target wattages in .zwo workouts scale automatically based on your FTP.')}
             </p>
           </div>
 
           {/* Heart Rate Zones Section */}
-          <div className="p-4 rounded-2xl bg-[#26272D] border border-[#383941]">
+          <div className="p-4 rounded-2xl bg-v-raised border border-v-line">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
               <div className="flex items-center gap-2">
                 <Heart className="w-4 h-4 text-red-400" />
@@ -166,7 +166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 type="button"
                 onClick={handleImportFromIntervals}
                 disabled={isImporting}
-                className="px-3.5 py-1.5 rounded-full bg-[#A8C7FA]/15 hover:bg-[#A8C7FA]/25 border border-[#A8C7FA]/30 text-[#A8C7FA] font-bold text-xs flex items-center gap-1.5 transition-all self-start sm:self-auto disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-full bg-v-primary/15 hover:bg-v-primary/25 border border-v-primary/30 text-v-primary font-bold text-xs flex items-center gap-1.5 transition-all self-start sm:self-auto disabled:opacity-50"
               >
                 {isImporting ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -182,7 +182,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className={`p-2.5 rounded-2xl text-xs mb-3 font-medium flex items-center gap-2 ${
                   importStatus.isError
                     ? 'bg-red-500/10 border border-red-500/20 text-red-400'
-                    : 'bg-[#6DD58C]/15 border border-[#6DD58C]/30 text-[#6DD58C]'
+                    : 'bg-v-green/15 border border-v-green/30 text-v-green'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -194,7 +194,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {currentZones.map((z, idx) => (
                 <div
                   key={z.zone}
-                  className="flex flex-col sm:flex-row sm:items-center gap-2 bg-[#1F2025] p-2.5 rounded-2xl border border-[#383941]"
+                  className="flex flex-col sm:flex-row sm:items-center gap-2 bg-v-card p-2.5 rounded-2xl border border-v-line"
                 >
                   <div className="flex items-center gap-2 shrink-0">
                     <span
@@ -208,13 +208,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="text"
                     value={z.name}
                     onChange={(e) => handleUpdateZone(idx, 'name', e.target.value)}
-                    className="bg-[#131316] border border-[#383941] rounded-xl px-2.5 py-1 text-xs text-slate-200 flex-1 min-w-0 font-medium focus:outline-none focus:border-[#A8C7FA]"
+                    className="bg-v-panel-3 border border-v-line rounded-xl px-2.5 py-1 text-xs text-slate-200 flex-1 min-w-0 font-medium focus:outline-none focus:border-v-primary"
                     placeholder={t('Zone name')}
                   />
 
                   <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
-                    <div className="flex items-center gap-1 bg-[#131316] px-2 py-0.5 rounded-xl border border-[#383941]">
-                      <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">{t('Min')}</span>
+                    <div className="flex items-center gap-1 bg-v-panel-3 px-2 py-0.5 rounded-xl border border-v-line">
+                      <span className="text-[10px] text-v-muted-b uppercase font-bold">{t('Min')}</span>
                       <NumberInput
                         integer
                         min={30}
@@ -224,9 +224,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         className="w-11 bg-transparent text-xs text-center text-white font-mono font-bold focus:outline-none"
                       />
                     </div>
-                    <span className="text-[#9E9EA7] text-xs font-bold">-</span>
-                    <div className="flex items-center gap-1 bg-[#131316] px-2 py-0.5 rounded-xl border border-[#383941]">
-                      <span className="text-[10px] text-[#9E9EA7] uppercase font-bold">{t('Max')}</span>
+                    <span className="text-v-muted-b text-xs font-bold">-</span>
+                    <div className="flex items-center gap-1 bg-v-panel-3 px-2 py-0.5 rounded-xl border border-v-line">
+                      <span className="text-[10px] text-v-muted-b uppercase font-bold">{t('Max')}</span>
                       <NumberInput
                         integer
                         min={30}
@@ -236,20 +236,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         className="w-11 bg-transparent text-xs text-center text-white font-mono font-bold focus:outline-none"
                       />
                     </div>
-                    <span className="text-[#9E9EA7] text-[10px] font-bold">{t('bpm')}</span>
+                    <span className="text-v-muted-b text-[10px] font-bold">{t('bpm')}</span>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-[#9E9EA7] mt-2">
+            <p className="text-[11px] text-v-muted-b mt-2">
               {t('Customize each heart rate zone boundary manually, or sync the exact thresholds configured in your Intervals.icu account.')}
             </p>
           </div>
 
           {/* Rider & Bike Weight */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
+            <div className="p-3.5 rounded-2xl bg-v-raised border border-v-line">
+              <label className="block text-xs font-bold uppercase tracking-wider text-v-muted-b mb-1">
                 {t('Rider Weight')}
               </label>
               <div className="flex items-center gap-2">
@@ -258,14 +258,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   max={200}
                   value={formData.riderWeightKg}
                   onChange={(riderWeightKg) => setFormData((prev) => ({ ...prev, riderWeightKg }))}
-                  className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
+                  className="w-full bg-v-panel-3 border border-v-line rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-v-primary"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">{t('kg')}</span>
+                <span className="text-v-muted-b font-bold text-xs">{t('kg')}</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
+            <div className="p-3.5 rounded-2xl bg-v-raised border border-v-line">
+              <label className="block text-xs font-bold uppercase tracking-wider text-v-muted-b mb-1">
                 {t('Bike + Gear')}
               </label>
               <div className="flex items-center gap-2">
@@ -274,17 +274,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   max={35}
                   value={formData.bikeWeightKg}
                   onChange={(bikeWeightKg) => setFormData((prev) => ({ ...prev, bikeWeightKg }))}
-                  className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
+                  className="w-full bg-v-panel-3 border border-v-line rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-v-primary"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">{t('kg')}</span>
+                <span className="text-v-muted-b font-bold text-xs">{t('kg')}</span>
               </div>
             </div>
           </div>
 
           {/* Max & Resting Heart Rate */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
+            <div className="p-3.5 rounded-2xl bg-v-raised border border-v-line">
+              <label className="block text-xs font-bold uppercase tracking-wider text-v-muted-b mb-1">
                 {t('Max Heart Rate')}
               </label>
               <div className="flex items-center gap-2">
@@ -294,14 +294,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   max={230}
                   value={formData.maxHeartRate}
                   onChange={(maxHeartRate) => setFormData((prev) => ({ ...prev, maxHeartRate }))}
-                  className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
+                  className="w-full bg-v-panel-3 border border-v-line rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-v-primary"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">{t('BPM')}</span>
+                <span className="text-v-muted-b font-bold text-xs">{t('BPM')}</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-1">
+            <div className="p-3.5 rounded-2xl bg-v-raised border border-v-line">
+              <label className="block text-xs font-bold uppercase tracking-wider text-v-muted-b mb-1">
                 {t('Resting Heart Rate')}
               </label>
               <div className="flex items-center gap-2">
@@ -311,16 +311,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   max={100}
                   value={formData.restingHeartRate}
                   onChange={(restingHeartRate) => setFormData((prev) => ({ ...prev, restingHeartRate }))}
-                  className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-[#A8C7FA]"
+                  className="w-full bg-v-panel-3 border border-v-line rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-v-primary"
                 />
-                <span className="text-[#9E9EA7] font-bold text-xs">{t('BPM')}</span>
+                <span className="text-v-muted-b font-bold text-xs">{t('BPM')}</span>
               </div>
             </div>
           </div>
 
           {/* Speed Source Selection */}
-          <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7] mb-2">
+          <div className="p-3.5 rounded-2xl bg-v-raised border border-v-line">
+            <label className="block text-xs font-bold uppercase tracking-wider text-v-muted-b mb-2">
               {t('Velocity / Speed Engine')}
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -329,8 +329,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={() => setFormData({ ...formData, speedSource: 'physics' })}
                 className={`p-2.5 rounded-2xl border text-left transition-all ${
                   formData.speedSource === 'physics'
-                    ? 'border-[#A8C7FA] bg-[#A8C7FA]/15 text-[#A8C7FA]'
-                    : 'border-[#383941] bg-[#1F2025] text-[#9E9EA7] hover:border-[#44474F]'
+                    ? 'border-v-primary bg-v-primary/15 text-v-primary'
+                    : 'border-v-line bg-v-card text-v-muted-b hover:border-v-line-2'
                 }`}
               >
                 <div className="text-xs font-bold">{t('Physics Model')}</div>
@@ -342,8 +342,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={() => setFormData({ ...formData, speedSource: 'trainer' })}
                 className={`p-2.5 rounded-2xl border text-left transition-all ${
                   formData.speedSource === 'trainer'
-                    ? 'border-[#A8C7FA] bg-[#A8C7FA]/15 text-[#A8C7FA]'
-                    : 'border-[#383941] bg-[#1F2025] text-[#9E9EA7] hover:border-[#44474F]'
+                    ? 'border-v-primary bg-v-primary/15 text-v-primary'
+                    : 'border-v-line bg-v-card text-v-muted-b hover:border-v-line-2'
                 }`}
               >
                 <div className="text-xs font-bold">{t('Trainer Hardware')}</div>
@@ -353,10 +353,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* CARTO Basemap Key */}
-          <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941]">
+          <div className="p-3.5 rounded-2xl bg-v-raised border border-v-line">
             <div className="flex items-center gap-2 mb-1">
-              <Compass className="w-4 h-4 text-[#A8C7FA]" />
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9E9EA7]">
+              <Compass className="w-4 h-4 text-v-primary" />
+              <label className="block text-xs font-bold uppercase tracking-wider text-v-muted-b">
                 {t('CARTO API Key')}
               </label>
             </div>
@@ -365,27 +365,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               placeholder={t('Enter your Carto API key')}
               value={formData.cartoApiKey || ''}
               onChange={(e) => setFormData({ ...formData, cartoApiKey: e.target.value.trim() })}
-              className="w-full bg-[#131316] border border-[#383941] rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-[#A8C7FA]"
+              className="w-full bg-v-panel-3 border border-v-line rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-v-primary"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              {t('Optional, for CARTO basemaps. You can also set it in the file')} <code className="text-[#A8C7FA]">{t('.env')}</code> {t('as')} <code className="text-[#A8C7FA]">{t('VITE_CARTO_KEY')}</code>.
+              {t('Optional, for CARTO basemaps. You can also set it in the file')} <code className="text-v-primary">{t('.env')}</code> {t('as')} <code className="text-v-primary">{t('VITE_CARTO_KEY')}</code>.
             </p>
           </div>
 
           {/* Sound toggle */}
-          <div className="p-3.5 rounded-2xl bg-[#26272D] border border-[#383941] flex items-center justify-between">
+          <div className="p-3.5 rounded-2xl bg-v-raised border border-v-line flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Volume2 className="w-5 h-5 text-[#9E9EA7]" />
+              <Volume2 className="w-5 h-5 text-v-muted-b" />
               <div>
                 <span className="text-sm font-semibold text-white">{t('Audio Countdown Cues')}</span>
-                <p className="text-xs text-[#9E9EA7]">{t('Beeps at 3, 2, 1s interval transitions')}</p>
+                <p className="text-xs text-v-muted-b">{t('Beeps at 3, 2, 1s interval transitions')}</p>
               </div>
             </div>
             <input
               type="checkbox"
               checked={formData.soundAlerts}
               onChange={(e) => setFormData({ ...formData, soundAlerts: e.target.checked })}
-              className="w-5 h-5 accent-[#A8C7FA] rounded cursor-pointer"
+              className="w-5 h-5 accent-v-primary rounded cursor-pointer"
             />
           </div>
 
@@ -393,7 +393,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full py-3.5 rounded-full bg-[#A8C7FA] hover:bg-[#96B8EE] text-[#04315C] font-bold text-sm shadow-lg shadow-[#A8C7FA]/20 transition-all flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-full bg-v-primary hover:bg-v-primary-2 text-v-primary-deep font-bold text-sm shadow-lg shadow-v-primary/20 transition-all flex items-center justify-center gap-2"
             >
               <Save className="w-4 h-4" />
               {t('Save Configuration')}

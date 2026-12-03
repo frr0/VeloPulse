@@ -179,10 +179,10 @@ export const FormForecastChart: React.FC = () => {
                     stroke="#64748B"
                     fontSize={10}
                     tickLine={false}
-                    axisLine={{ stroke: '#2a2c33' }}
+                    axisLine={{ stroke: 'rgb(var(--c-grid))' }}
                     minTickGap={24}
                   />
-                  <YAxis stroke="#64748B" tick={{ fill: '#7d8291', fontSize: 10 }} width={32} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#64748B" tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }} width={32} tickLine={false} axisLine={false} />
                   <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" strokeDasharray="3 3" />
                   <ReferenceLine x={rows.find((r) => !r.future && r.fctl !== null)?.day} stroke="rgba(255,255,255,0.35)" label={{ value: t('Today'), fill: '#94A3B8', fontSize: 10, position: 'insideTopLeft' }} />
                   <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />

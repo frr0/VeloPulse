@@ -396,7 +396,7 @@ const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
   // Value under the pointer, shown in the header instead of a floating card.
   const hoverReadout =
     hoverRow && hoverRow.v !== null && hoverRow.v !== undefined ? (
-      <span className="font-mono text-[11px] tabular-nums text-[#989dab] whitespace-nowrap">
+      <span className="font-mono text-[11px] tabular-nums text-v-muted whitespace-nowrap">
         {formatElapsed(hoverRow.t)}
         <span className="mx-1.5 text-white/20">·</span>
         <strong className="font-bold" style={{ color }}>
@@ -451,7 +451,7 @@ const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
             )}
           </defs>
 
-          <CartesianGrid strokeDasharray="3 3" stroke="#383941" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
 
           <XAxis
             dataKey="t"
@@ -462,7 +462,7 @@ const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
             stroke="#64748B"
             fontSize={expanded ? 11 : 10}
             tickLine={false}
-            axisLine={{ stroke: '#383941' }}
+            axisLine={{ stroke: 'rgb(var(--c-line))' }}
             minTickGap={16}
           />
           <YAxis
@@ -471,7 +471,7 @@ const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
             fontSize={expanded ? 11 : 10}
             width={46 + yExtra}
             tickLine={false}
-            axisLine={{ stroke: '#383941' }}
+            axisLine={{ stroke: 'rgb(var(--c-line))' }}
             tickFormatter={formatValue}
           />
 
@@ -607,7 +607,7 @@ const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
               aria-label={`Expand ${title} chart`}
               className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.1] text-[10px] font-bold text-slate-300 hover:text-white transition-colors"
             >
-              <Maximize2 className="w-3 h-3 text-[#00E5A3]" />
+              <Maximize2 className="w-3 h-3 text-v-mint" />
               <span className="hidden sm:inline">{t('Expand')}</span>
             </button>
           </div>
@@ -636,7 +636,7 @@ const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
           onClick={() => setIsExpanded(false)}
         >
           <div
-            className="w-full max-w-6xl bg-[#0f121a]/95 border border-white/15 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4"
+            className="w-full max-w-6xl bg-v-panel/95 border border-white/15 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">

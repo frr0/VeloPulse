@@ -120,7 +120,7 @@ export const ClimbsSection: React.FC<{
 
   return (
     <section className="pt-6 border-t border-white/10 space-y-3">
-      <SectionTitle icon={<Mountain className="w-4 h-4 text-[#6DD58C]" />} color="#6DD58C">
+      <SectionTitle icon={<Mountain className="w-4 h-4 text-v-green" />} color="#6DD58C">
         {t('Climbs and gradient')}
       </SectionTitle>
 
@@ -145,7 +145,7 @@ export const ClimbsSection: React.FC<{
                 ))}
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#2a2c33" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-grid))" vertical={false} />
             <XAxis
               dataKey="km"
               type="number"
@@ -154,10 +154,10 @@ export const ClimbsSection: React.FC<{
               stroke="#64748B"
               fontSize={10}
               tickLine={false}
-              axisLine={{ stroke: '#2a2c33' }}
+              axisLine={{ stroke: 'rgb(var(--c-grid))' }}
               unit={` ${distUnit}`}
             />
-            <YAxis domain={['dataMin - 20', 'auto']} stroke="#64748B" tick={{ fill: '#7d8291', fontSize: 10 }} width={40} tickLine={false} axisLine={false} tickFormatter={(v: number) => num(v)} />
+            <YAxis domain={['dataMin - 20', 'auto']} stroke="#64748B" tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }} width={40} tickLine={false} axisLine={false} tickFormatter={(v: number) => num(v)} />
             {climbs.map((c, i) => (
               <ReferenceArea
                 key={i}
@@ -165,11 +165,11 @@ export const ClimbsSection: React.FC<{
                 x2={toDist(c.startDistanceM + c.lengthM)}
                 fill="rgba(255,255,255,0.05)"
                 strokeOpacity={0}
-                label={{ value: String(i + 1), fill: '#E2E8F0', fontSize: 10, position: 'insideTop' }}
+                label={{ value: String(i + 1), fill: 'rgb(var(--c-slate-200))', fontSize: 10, position: 'insideTop' }}
               />
             ))}
             <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
-            <Area type="monotone" dataKey="altitude" stroke="#E2E8F0" strokeWidth={1} fill="url(#gradeFill)" isAnimationActive={false} activeDot={{ r: 3, fill: '#fff', strokeWidth: 0 }} />
+            <Area type="monotone" dataKey="altitude" stroke="rgb(var(--c-slate-200))" strokeWidth={1} fill="url(#gradeFill)" isAnimationActive={false} activeDot={{ r: 3, fill: 'rgb(var(--c-white))', strokeWidth: 0 }} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -195,7 +195,7 @@ export const ClimbsSection: React.FC<{
               title={t('Zoom the charts on this climb')}
             >
               <span
-                className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-black text-black"
+                className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-black text-ink"
                 style={{ backgroundColor: gradeColor(c.avgGrade) }}
               >
                 {i + 1}
@@ -204,7 +204,7 @@ export const ClimbsSection: React.FC<{
                 <span className="text-white font-bold">
                   {num(toDist(c.lengthM), 1)} {distUnit} · {num(c.avgGrade, 1)}%
                 </span>
-                <span className="text-[#6DD58C] font-bold">
+                <span className="text-v-green font-bold">
                   +{num(toAlt(c.gainM))} {altUnit}
                   <span className="text-slate-500 font-normal"> · max {num(c.maxGrade, 0)}%</span>
                 </span>
@@ -266,7 +266,7 @@ export const RidePowerCurveSection: React.FC<{ timeSecs: number[]; watts: Numeri
             focusSecs={300}
           />
           {highlights.length > 0 ? (
-            <p className="text-xs text-[#00E5A3] font-semibold pl-3 border-l-2 border-[#00E5A3] py-1">
+            <p className="text-xs text-v-mint font-semibold pl-3 border-l-2 border-v-mint py-1">
               {highlights.some((h) => h.pct >= 100) ? t('New best at') : t('Close to your best at')}{' '}
               {highlights
                 .slice(0, 6)
@@ -334,15 +334,15 @@ export const PowerHrSection: React.FC<{ timeSecs: number[]; watts: NumericSeries
 
   return (
     <section className="pt-6 border-t border-white/10 space-y-3">
-      <SectionTitle icon={<Gauge className="w-4 h-4 text-[#F28B82]" />} color="#F28B82">
+      <SectionTitle icon={<Gauge className="w-4 h-4 text-v-coral" />} color="#F28B82">
         {t('Power against heart rate')}
       </SectionTitle>
       <div className="w-full h-[220px]">
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#2a2c33" />
-            <XAxis type="number" dataKey="hr" domain={['dataMin - 5', 'dataMax + 5']} unit=" bpm" stroke="#64748B" fontSize={10} tickLine={false} axisLine={{ stroke: '#2a2c33' }} tickFormatter={(v: number) => num(v)} />
-            <YAxis type="number" dataKey="w" unit=" W" stroke="#64748B" tick={{ fill: '#7d8291', fontSize: 10 }} width={48} tickLine={false} axisLine={false} tickFormatter={(v: number) => num(v)} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-grid))" />
+            <XAxis type="number" dataKey="hr" domain={['dataMin - 5', 'dataMax + 5']} unit=" bpm" stroke="#64748B" fontSize={10} tickLine={false} axisLine={{ stroke: 'rgb(var(--c-grid))' }} tickFormatter={(v: number) => num(v)} />
+            <YAxis type="number" dataKey="w" unit=" W" stroke="#64748B" tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }} width={48} tickLine={false} axisLine={false} tickFormatter={(v: number) => num(v)} />
             <ZAxis range={[10, 10]} />
             <Scatter data={first} fill="#38BDF8" fillOpacity={0.45} isAnimationActive={false} />
             <Scatter data={second} fill="#FC5200" fillOpacity={0.45} isAnimationActive={false} />
@@ -351,7 +351,7 @@ export const PowerHrSection: React.FC<{ timeSecs: number[]; watts: NumericSeries
       </div>
       <div className="flex items-center gap-4 flex-wrap text-[10px] text-slate-400">
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-v-sky" />
           {t('First half')}
         </span>
         <span className="flex items-center gap-1.5">
@@ -384,7 +384,7 @@ export const CadenceSection: React.FC<{ timeSecs: number[]; cadence: NumericSeri
   return (
     <section className="pt-6 border-t border-white/10 space-y-3">
       <SectionTitle
-        icon={<RotateCw className="w-4 h-4 text-[#A8C7FA]" />}
+        icon={<RotateCw className="w-4 h-4 text-v-primary" />}
         color="#A8C7FA"
         note={
           <span className="text-[11px] text-slate-400">
@@ -397,8 +397,8 @@ export const CadenceSection: React.FC<{ timeSecs: number[]; cadence: NumericSeri
       <div className="w-full h-[150px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 16, right: 6, left: 0, bottom: 0 }}>
-            <XAxis dataKey="label" stroke="#64748B" fontSize={10} tickLine={false} axisLine={{ stroke: '#2a2c33' }} />
-            <YAxis unit="%" stroke="#64748B" tick={{ fill: '#7d8291', fontSize: 10 }} width={36} tickLine={false} axisLine={false} tickFormatter={(v: number) => num(v)} />
+            <XAxis dataKey="label" stroke="#64748B" fontSize={10} tickLine={false} axisLine={{ stroke: 'rgb(var(--c-grid))' }} />
+            <YAxis unit="%" stroke="#64748B" tick={{ fill: 'rgb(var(--c-muted-2))', fontSize: 10 }} width={36} tickLine={false} axisLine={false} tickFormatter={(v: number) => num(v)} />
             <Bar dataKey="pct" radius={[3, 3, 0, 0]} isAnimationActive={false} label={{ position: 'top', fill: '#94A3B8', fontSize: 9, formatter: (v: unknown) => (Number(v) >= 1 ? `${Math.round(Number(v))}%` : '') }}>
               {rows.map((r) => (
                 <Cell key={r.label} fill={r === top ? '#A8C7FA' : 'rgba(168,199,250,0.45)'} />
@@ -455,7 +455,7 @@ export const WeatherSection: React.FC<{ activity: Activity; useImperial: boolean
 
   return (
     <section className="pt-6 border-t border-white/10 space-y-3">
-      <SectionTitle icon={<Cloud className="w-4 h-4 text-[#38BDF8]" />} color="#38BDF8">
+      <SectionTitle icon={<Cloud className="w-4 h-4 text-v-sky" />} color="#38BDF8">
         {t('Weather')}
       </SectionTitle>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">

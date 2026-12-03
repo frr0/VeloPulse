@@ -153,7 +153,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
       </div>
 
       {selected && (
-        <div className="mt-3 pl-3 border-l-2 border-[#00E5A3] text-xs space-y-1.5 animate-fadeIn">
+        <div className="mt-3 pl-3 border-l-2 border-v-mint text-xs space-y-1.5 animate-fadeIn">
           <div className="font-bold text-white">
             {new Date(`${selected}T00:00:00`).toLocaleDateString(getLocale(), {
               weekday: 'long',
@@ -174,7 +174,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
                 type="button"
                 disabled={!onSelectActivity}
                 onClick={() => onSelectActivity?.(act)}
-                className="block text-left text-[#38BDF8] hover:underline disabled:text-slate-300 disabled:no-underline"
+                className="block text-left text-v-sky hover:underline disabled:text-slate-300 disabled:no-underline"
               >
                 {act.name || act.type}
                 <span className="text-slate-500">

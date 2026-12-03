@@ -6,7 +6,7 @@ import type { Activity, CalendarEvent } from '../types/intervals';
 import { POWER_ZONES_CONFIG } from './zones';
 
 /** Planned sessions keep one neutral colour: their load is only an estimate. */
-export const PLANNED_COLOR = '#e4e4e7';
+export const PLANNED_COLOR = 'rgb(var(--c-slate-200))';
 
 /** Training load (TSS) bands, coloured like the zones from grey to purple. */
 export const LOAD_BANDS = [
