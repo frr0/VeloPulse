@@ -6,6 +6,10 @@ import * as THREE from 'three';
  * the road, the mountain prize arch at the pass, a TV motorbike ahead of the
  * breakaway and now and then a fan running beside the riders.
  *
+ * The 'cross' variant is a cyclocross race in winter: fans in coats and
+ * beanies all round the lap behind red and white course tape, barriers and the
+ * finish arch at the line, team tents, and snow falling.
+ *
  * Fans are grouped in short stretches of road, one draw call per part and
  * stretch, so only the stretches near the camera are drawn and only the fans
  * the riders are passing move.
@@ -13,7 +17,11 @@ import * as THREE from 'three';
 
 type Track = <T extends { dispose: () => void }>(item: T) => T;
 
+export type RaceVariant = 'alps' | 'cross';
+
 export interface AlpsRaceOptions {
+  /** Alpine pass (default) or cyclocross course. */
+  variant?: RaceVariant;
   scene: THREE.Scene;
   curve: THREE.CatmullRomCurve3;
   loopLength: number;
@@ -70,6 +78,32 @@ const SIGN_TEXTS = [
   'NON MOLLARE',
   'ALLEZ ALLEZ',
   'JONAS!',
+];
+const CROSS_SIGN_TEXTS = [
+  'WOUT!!',
+  'MATHIEU!',
+  'GO PIDCOCK',
+  'ALLEZ PUCK',
+  'FEM!',
+  'HOP HOP HOP',
+  'ALLEZ ALLEZ',
+  'MODDER!',
+  'FRIETEN NA',
+  'VELOBERG CX',
+  'NIET STOPPEN',
+  'CIAO MAMMA!',
+  'PEDALA!',
+  'NOG 1 RONDE',
+  'DOPO: BIRRA',
+  'FTP +20 W',
+  'SVEN NYS',
+  'VAI FILIPPO',
+  'GO TOM',
+  'KOUD!',
+  'NON MOLLARE',
+  'ALLEZ SANNE',
+  'CX IS LIFE',
+  'JA JA JA',
 ];
 const SIGN_BOARDS = ['#ffffff', '#fde047', '#f9a8d4', '#ffffff', '#bae6fd', '#fef3c7'];
 const SIGN_INKS = ['#111827', '#b91c1c', '#1d4ed8', '#111827', '#065f46', '#7c2d12'];
@@ -130,6 +164,7 @@ const BANNER_COLORS: [string, string][] = [
   ['#7c2d12', '#fde68a'],
   ['#dc2626', '#ffffff'],
 ];
+const CROSS_BANNER_TEXTS = ['VELOBERG CX', 'FRITUUR DE KOERS', 'MODDER & CO.', 'CAFE DEN BERG', 'WATT & CO.'];
 const ROAD_TEXTS = ['POGI', 'VINGO', 'PANTANI', 'ALLEZ', 'FORZA', 'REMCO', 'VAI!', 'WOUT', 'MARCO', 'VELOBERG'];
 
 const FONT = '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif';
@@ -176,6 +211,13 @@ const SHIRTS = [
   0x84cc16, 0xa855f7,
 ];
 const PANTS = [0x1e3a8a, 0x1f2937, 0x334155, 0x78716c, 0xd6c6a5, 0x111827];
+// Winter coats at the cyclocross: mostly dark, some bright, a few in team colours.
+const COATS = [
+  0x1f2937, 0x111827, 0x334155, 0x7f1d1d, 0x14532d, 0x1e3a8a, 0x57534e, 0xfacc15, 0xdc2626, 0xf97316, 0x0ea5e9,
+  0xf8fafc, 0x4c1d95,
+];
+const BEANIES = [0xdc2626, 0xfacc15, 0x111827, 0xf8fafc, 0x2563eb, 0x16a34a, 0xf97316, 0xec4899];
+const HAT_AT = new THREE.Matrix4().makeTranslation(0, 1.66, 0);
 
 // Fan parts, in the fan's own frame: feet at 0, facing +Z.
 const LEGS_AT = new THREE.Matrix4().makeTranslation(0, 0.43, 0);
@@ -203,6 +245,7 @@ interface Fan {
 }
 
 interface Chunk {
+  hats: THREE.InstancedMesh | null;
   legs: THREE.InstancedMesh;
   torsos: THREE.InstancedMesh;
   heads: THREE.InstancedMesh;
@@ -217,7 +260,10 @@ const CHUNK_METERS = 60;
 
 export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
   const { scene, curve, loopLength, roadHalfWidth: rhw, isNight, isEco, track } = opts;
-  const rand = seededRandom(2642);
+  const cross = opts.variant === 'cross';
+  const signTexts = cross ? CROSS_SIGN_TEXTS : SIGN_TEXTS;
+  const bannerTexts = cross ? CROSS_BANNER_TEXTS : BANNER_TEXTS;
+  const rand = seededRandom(cross ? 1931 : 2642);
   const up = new THREE.Vector3(0, 1, 0);
   const pos = new THREE.Vector3();
   const tan = new THREE.Vector3();
@@ -255,10 +301,15 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     const d = ((along % loopLength) + loopLength) % loopLength;
     return (heights[Math.min(heights.length - 1, Math.floor(d / STEP))] - minY) / Math.max(1, maxY - minY);
   };
-  const isFenced = (along: number) => heightAt(along) > 0.8;
+  // Cyclocross: the finish line is at the start of the lap, with barriers either side.
+  const finishAlong = 0;
+  const nearFinish = (along: number) => Math.abs(wrap(along - finishAlong)) < 70;
+  const isFenced = (along: number) => (cross ? nearFinish(along) : heightAt(along) > 0.8);
 
   // The ground beside the road, as the terrain mesh draws it (see buildRoadAndTerrain).
   const groundAt = (u: number, side: number, offset: number) => {
+    // The cyclocross ground is flat for the first 18 m beside the course.
+    if (cross) return -0.05;
     const edge = rhw - 0.1;
     if (offset <= edge) return -0.05;
     const c = side > 0 ? 5 : 2;
@@ -272,7 +323,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
   // ---- Textures ----------------------------------------------------------
   // Signs and flags: 256x128 cells, 4 x 8.
   const small = makeAtlas(4, 8, 256, 128, track);
-  SIGN_TEXTS.forEach((text, i) => {
+  signTexts.forEach((text, i) => {
     const { x, y, w, h } = small.cell(i);
     const ctx = small.ctx;
     ctx.fillStyle = '#d6d3d1';
@@ -282,7 +333,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     ctx.fillStyle = SIGN_INKS[i % SIGN_INKS.length];
     fitText(ctx, text, x + w / 2, y + h / 2, w - 26, 62);
   });
-  const flagBase = SIGN_TEXTS.length;
+  const flagBase = signTexts.length;
   FLAGS.forEach((paint, i) => {
     const { x, y, w, h } = small.cell(flagBase + i);
     paint(small.ctx, x, y, w, h);
@@ -294,7 +345,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
 
   // Barrier banners, the arch and road writing: 512x128 cells, 2 x 8.
   const wide = makeAtlas(2, 8, 512, 128, track);
-  BANNER_TEXTS.forEach((text, i) => {
+  bannerTexts.forEach((text, i) => {
     const { x, y, w, h } = wide.cell(i);
     const [bg, ink] = BANNER_COLORS[i];
     wide.ctx.fillStyle = bg;
@@ -302,14 +353,29 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     wide.ctx.fillStyle = ink;
     fitText(wide.ctx, text, x + w / 2, y + h / 2, w - 40, 78);
   });
-  const archCell = BANNER_TEXTS.length;
+  const archCell = bannerTexts.length;
   {
     const { x, y, w, h } = wide.cell(archCell);
-    polkaDots(wide.ctx, x, y, w, h, 11);
-    wide.ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    wide.ctx.fillRect(x + 24, y + 22, w - 48, h - 44);
-    wide.ctx.fillStyle = '#b91c1c';
-    fitText(wide.ctx, 'GRAN PREMIO DELLA MONTAGNA', x + w / 2, y + h / 2, w - 70, 60);
+    if (cross) {
+      // Chequered ends, the race name in the middle.
+      const sq = 16;
+      for (let cy = 0; cy < h; cy += sq) {
+        for (let cx = 0; cx < w; cx += sq) {
+          wide.ctx.fillStyle = (cx / sq + cy / sq) % 2 === 0 ? '#111827' : '#f8fafc';
+          wide.ctx.fillRect(x + cx, y + cy, sq, sq);
+        }
+      }
+      wide.ctx.fillStyle = '#0f766e';
+      wide.ctx.fillRect(x + 64, y + 12, w - 128, h - 24);
+      wide.ctx.fillStyle = '#ffffff';
+      fitText(wide.ctx, 'VELOBERG CX  FINISH', x + w / 2, y + h / 2, w - 160, 64);
+    } else {
+      polkaDots(wide.ctx, x, y, w, h, 11);
+      wide.ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      wide.ctx.fillRect(x + 24, y + 22, w - 48, h - 44);
+      wide.ctx.fillStyle = '#b91c1c';
+      fitText(wide.ctx, 'GRAN PREMIO DELLA MONTAGNA', x + w / 2, y + h / 2, w - 70, 60);
+    }
   }
   const roadBase = archCell + 1;
   ROAD_TEXTS.forEach((text, i) => {
@@ -343,11 +409,11 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     track(new THREE.MeshLambertMaterial({ color: isNight ? 0x64748b : 0xd1d5db })),
     barrierSlots.length
   );
-  const bannerGeos = BANNER_TEXTS.map((_, i) => wide.plane(i, barrierStep - 0.12, 0.62));
-  const bannerSlots: number[][] = BANNER_TEXTS.map(() => []);
-  barrierSlots.forEach((slot, i) => bannerSlots[Math.floor(slot.along / (barrierStep * 4)) % BANNER_TEXTS.length].push(i));
+  const bannerGeos = bannerTexts.map((_, i) => wide.plane(i, barrierStep - 0.12, 0.62));
+  const bannerSlots: number[][] = bannerTexts.map(() => []);
+  barrierSlots.forEach((slot, i) => bannerSlots[Math.floor(slot.along / (barrierStep * 4)) % bannerTexts.length].push(i));
   const banners = bannerGeos.map((geo, k) => new THREE.InstancedMesh(geo, wideMat, bannerSlots[k].length));
-  const bannerCounts = BANNER_TEXTS.map(() => 0);
+  const bannerCounts = bannerTexts.map(() => 0);
   barrierSlots.forEach((slot, i) => {
     const u = frameAt(slot.along + barrierStep / 2);
     const x = pos.x + right.x * slot.side * barrierOffset;
@@ -358,7 +424,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     frames.setMatrixAt(i, dummy.matrix);
-    const k = Math.floor(slot.along / (barrierStep * 4)) % BANNER_TEXTS.length;
+    const k = Math.floor(slot.along / (barrierStep * 4)) % bannerTexts.length;
     dummy.position.set(x - right.x * slot.side * 0.035, y + 0.62, z - right.z * slot.side * 0.035);
     dummy.rotation.set(0, Math.atan2(-right.x * slot.side, -right.z * slot.side), 0);
     dummy.updateMatrix();
@@ -374,19 +440,25 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
   // ---- Fans --------------------------------------------------------------
   const fans: Fan[] = [];
   const fanStep = isEco ? 1.9 : 1.05;
-  const signCounts = SIGN_TEXTS.map(() => 0);
+  const signCounts = signTexts.map(() => 0);
   const flagCounts = FLAGS.map(() => 0);
   for (let d = 0; d < loopLength; d += fanStep) {
     const h = heightAt(d);
-    const density = 0.04 + smoothstep(0.28, 0.86, h) * 0.92;
     const fenced = isFenced(d);
+    // Pass: thicker towards the top. Cyclocross: all round the lap, more on the
+    // ramps and packed at the finish.
+    const density = cross
+      ? fenced
+        ? 0.97
+        : 0.5 + smoothstep(0.45, 0.95, h) * 0.35 + Math.sin(d / 37) * 0.08
+      : 0.04 + smoothstep(0.28, 0.86, h) * 0.92;
     for (const side of [1, -1]) {
       const rowsHere = density > 0.85 && !isEco ? 3 : density > 0.55 ? 2 : 1;
       for (let row = 0; row < rowsHere; row++) {
         const chance = row === 0 ? density : row === 1 ? density - 0.4 : 0.45;
         if (rand() > chance) continue;
         const along = d + rand() * fanStep * 0.8;
-        const offset = (fenced ? rhw + 1.15 : rhw + 1.25) + row * 0.85 + rand() * 0.35;
+        const offset = (cross ? rhw + 1.2 : fenced ? rhw + 1.15 : rhw + 1.25) + row * 0.85 + rand() * 0.35;
         const u = frameAt(along);
         const y = pos.y + groundAt(u, side, offset) - 0.05;
         // Facing the road, turned a little towards the riders coming up.
@@ -401,7 +473,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
         let item = 0;
         let itemSlot = 0;
         if (kind === KIND_SIGN) {
-          item = Math.floor(rand() * SIGN_TEXTS.length);
+          item = Math.floor(rand() * signTexts.length);
           itemSlot = signCounts[item]++;
         } else if (kind === KIND_FLAG) {
           item = Math.floor(rand() * FLAGS.length);
@@ -426,10 +498,11 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
   const legsGeo = track(new THREE.BoxGeometry(0.34, 0.86, 0.24));
   const torsoGeo = track(new THREE.BoxGeometry(0.46, 0.58, 0.28));
   const headGeo = track(new THREE.SphereGeometry(0.125, 8, 6));
+  const hatGeo = cross ? track(new THREE.CylinderGeometry(0.115, 0.13, 0.14, 8)) : null;
   const armGeo = track(new THREE.BoxGeometry(0.09, ARM_LEN, 0.09));
   armGeo.translate(0, -ARM_LEN / 2, 0); // pivots at the shoulder
   const fanMat = track(new THREE.MeshLambertMaterial());
-  const signGeos = SIGN_TEXTS.map((_, i) => small.plane(i, 1.0, 0.5));
+  const signGeos = signTexts.map((_, i) => small.plane(i, 1.0, 0.5));
   const signs = signGeos.map((geo, i) => new THREE.InstancedMesh(geo, smallMat, Math.max(1, signCounts[i])));
   const flagGeos = FLAGS.map((_, i) => {
     const geo = small.plane(flagBase + i, 0.95, 0.6);
@@ -456,6 +529,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     while (last < fans.length && Math.floor(fans[last].along / CHUNK_METERS) === chunkIndex) last++;
     const n = last - first;
     const chunk: Chunk = {
+      hats: hatGeo ? new THREE.InstancedMesh(hatGeo, fanMat, n) : null,
       legs: new THREE.InstancedMesh(legsGeo, fanMat, n),
       torsos: new THREE.InstancedMesh(torsoGeo, fanMat, n),
       heads: new THREE.InstancedMesh(headGeo, fanMat, n),
@@ -469,7 +543,8 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
       const fan = fans[first + k];
       fan.chunk = chunks.length;
       fan.slot = k;
-      const shirt = SHIRTS[Math.floor(rand() * SHIRTS.length)];
+      const shirt = cross ? COATS[Math.floor(rand() * COATS.length)] : SHIRTS[Math.floor(rand() * SHIRTS.length)];
+      chunk.hats?.setColorAt(k, color.setHex(BEANIES[Math.floor(rand() * BEANIES.length)]));
       chunk.torsos.setColorAt(k, color.setHex(shirt));
       chunk.arms.setColorAt(k * 2, color);
       chunk.arms.setColorAt(k * 2 + 1, color);
@@ -494,6 +569,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     chunk.legs.setMatrixAt(fan.slot, part.multiplyMatrices(m, LEGS_AT));
     chunk.torsos.setMatrixAt(fan.slot, part.multiplyMatrices(m, TORSO_AT));
     chunk.heads.setMatrixAt(fan.slot, part.multiplyMatrices(m, HEAD_AT));
+    chunk.hats?.setMatrixAt(fan.slot, part.multiplyMatrices(m, HAT_AT));
     part.makeTranslation(-SHOULDER_X, SHOULDER_Y, 0).multiply(rot.makeRotationZ(-leftArm));
     chunk.arms.setMatrixAt(fan.slot * 2, part.premultiply(m));
     part.makeTranslation(SHOULDER_X, SHOULDER_Y, 0).multiply(rot.makeRotationZ(rightArm));
@@ -533,8 +609,10 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
   };
 
   for (const fan of fans) animateFan(fan, 0, 0);
+  const chunkMeshes = (chunk: Chunk) =>
+    chunk.hats ? [chunk.legs, chunk.torsos, chunk.heads, chunk.arms, chunk.hats] : [chunk.legs, chunk.torsos, chunk.heads, chunk.arms];
   for (const chunk of chunks) {
-    for (const mesh of [chunk.legs, chunk.torsos, chunk.heads, chunk.arms]) {
+    for (const mesh of chunkMeshes(chunk)) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
@@ -563,7 +641,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
   );
   const basis = new THREE.Matrix4();
   const normal = new THREE.Vector3();
-  for (let d = 30, k = 0; d < loopLength; d += 60 + ((d * 7) % 35)) {
+  for (let d = 30, k = 0; !cross && d < loopLength; d += 60 + ((d * 7) % 35)) {
     const h = heightAt(d);
     if (h < 0.3) continue;
     frameAt(d);
@@ -579,9 +657,9 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     k++;
   }
 
-  // ---- Mountain prize arch at the pass -----------------------------------
+  // ---- Mountain prize arch at the pass, finish arch on the cross course ----
   {
-    frameAt(summitAlong);
+    frameAt(cross ? finishAlong : summitAlong);
     const span = rhw + 1.0;
     const pillarMat = track(new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
     const pillarGeo = track(new THREE.BoxGeometry(0.45, 5.6, 0.45));
@@ -620,7 +698,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
     add(track(new THREE.BoxGeometry(0.44, 0.6, 0.3)), jacket, 0, 1.45, -0.25); // camera operator, facing back
     add(track(new THREE.SphereGeometry(0.15, 8, 6)), dark, 0, 1.9, -0.27);
     add(track(new THREE.BoxGeometry(0.2, 0.24, 0.55)), dark, 0.2, 1.82, -0.45); // camera on the shoulder
-    scene.add(moto);
+    if (!cross) scene.add(moto);
   }
 
   // ---- A fan running beside the riders -----------------------------------
@@ -663,6 +741,167 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
   const runnerColors = [0xdc2626, 0xf97316, 0x16a34a, 0x2563eb, 0xfacc15];
   const runnerState = { active: false, along: 0, startedAt: 0, nextAlong: 400, running: false };
 
+  // ---- Cyclocross: course tape, team tents, falling snow -------------------
+  if (cross) {
+    // Red and white tape on stakes all round the lap, except where the barriers are.
+    const tapeStep = isEco ? 6 : 4;
+    const tapeOffset = rhw + 0.7;
+    const slots: { along: number; side: number }[] = [];
+    for (let d = 0; d < loopLength; d += tapeStep) {
+      if (!isFenced(d) && !isFenced(d + tapeStep)) for (const side of [1, -1]) slots.push({ along: d, side });
+    }
+    const stakes = new THREE.InstancedMesh(
+      track(new THREE.BoxGeometry(0.06, 1.0, 0.06)),
+      track(new THREE.MeshLambertMaterial({ color: isNight ? 0x57534e : 0xa8a29e })),
+      slots.length
+    );
+    const tape = new THREE.InstancedMesh(
+      track(new THREE.BoxGeometry(0.015, 0.07, 1)),
+      track(new THREE.MeshLambertMaterial()),
+      slots.length
+    );
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    slots.forEach((slot, i) => {
+      frameAt(slot.along);
+      a.set(pos.x + right.x * slot.side * tapeOffset, pos.y, pos.z + right.z * slot.side * tapeOffset);
+      frameAt(slot.along + tapeStep);
+      b.set(pos.x + right.x * slot.side * tapeOffset, pos.y, pos.z + right.z * slot.side * tapeOffset);
+      dummy.position.set(a.x, a.y + 0.45, a.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      stakes.setMatrixAt(i, dummy.matrix);
+      // Sags a little between the stakes.
+      dummy.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.82, (a.z + b.z) / 2);
+      dummy.lookAt(b.x, b.y + 0.82, b.z);
+      dummy.scale.set(1, 1, a.distanceTo(b));
+      dummy.updateMatrix();
+      tape.setMatrixAt(i, dummy.matrix);
+      tape.setColorAt(i, color.setHex(Math.floor(slot.along / tapeStep) % 2 === 0 ? 0xdc2626 : 0xf8fafc));
+    });
+    stakes.instanceMatrix.needsUpdate = true;
+    tape.instanceMatrix.needsUpdate = true;
+    if (tape.instanceColor) tape.instanceColor.needsUpdate = true;
+    scene.add(stakes, tape);
+
+    // Team tents behind the crowd: a roof on four legs.
+    const tentAlongs: { along: number; side: number }[] = [];
+    for (let d = 40; d < loopLength; d += 110 + rand() * 90) tentAlongs.push({ along: d, side: rand() > 0.5 ? 1 : -1 });
+    const roofs = new THREE.InstancedMesh(
+      track(new THREE.ConeGeometry(2.3, 1.1, 4)),
+      track(new THREE.MeshLambertMaterial({ flatShading: true })),
+      tentAlongs.length
+    );
+    const tentLegs = new THREE.InstancedMesh(
+      track(new THREE.BoxGeometry(0.07, 2.1, 0.07)),
+      track(new THREE.MeshLambertMaterial({ color: 0x9ca3af })),
+      tentAlongs.length * 4
+    );
+    const tentColors = [0x0f766e, 0xdc2626, 0x1d4ed8, 0xfacc15, 0x111827, 0xf97316];
+    tentAlongs.forEach((tent, i) => {
+      frameAt(tent.along);
+      const off = rhw + 7 + rand() * 3;
+      const cx = pos.x + right.x * tent.side * off;
+      const cz = pos.z + right.z * tent.side * off;
+      const yaw = Math.atan2(tan.x, tan.z) + Math.PI / 4;
+      dummy.position.set(cx, pos.y + 2.55, cz);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      roofs.setMatrixAt(i, dummy.matrix);
+      roofs.setColorAt(i, color.setHex(tentColors[i % tentColors.length]));
+      for (let k = 0; k < 4; k++) {
+        const ang = yaw + (k * Math.PI) / 2;
+        dummy.position.set(cx + Math.sin(ang) * 1.6, pos.y + 1.0, cz + Math.cos(ang) * 1.6);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        tentLegs.setMatrixAt(i * 4 + k, dummy.matrix);
+      }
+    });
+    roofs.instanceMatrix.needsUpdate = true;
+    if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
+    tentLegs.instanceMatrix.needsUpdate = true;
+    scene.add(roofs, tentLegs);
+  }
+
+  // Snow falling round the riders: a box of flakes that follows them.
+  const snow = cross
+    ? (() => {
+        const count = isEco ? 700 : 1600;
+        const span = 60;
+        const height = 26;
+        const flakes = new Float32Array(count * 3);
+        const drift = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          flakes[i * 3] = (rand() - 0.5) * span;
+          flakes[i * 3 + 1] = rand() * height;
+          flakes[i * 3 + 2] = (rand() - 0.5) * span;
+          drift[i] = rand() * Math.PI * 2;
+        }
+        const geo = track(new THREE.BufferGeometry());
+        const attr = new THREE.BufferAttribute(flakes, 3);
+        attr.setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('position', attr);
+        const points = new THREE.Points(
+          geo,
+          track(
+            new THREE.PointsMaterial({
+              color: 0xffffff,
+              map: flakeTexture(),
+              alphaTest: 0.05,
+              size: 0.12,
+              transparent: true,
+              opacity: isNight ? 0.6 : 0.9,
+              depthWrite: false,
+            })
+          )
+        );
+        points.frustumCulled = false;
+        scene.add(points);
+        // A soft round flake instead of a square.
+        function flakeTexture() {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 32;
+          const ctx = canvas.getContext('2d')!;
+          const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+          g.addColorStop(0, 'rgba(255,255,255,1)');
+          g.addColorStop(0.5, 'rgba(255,255,255,0.8)');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 32, 32);
+          return track(new THREE.CanvasTexture(canvas));
+        }
+        let clock = 0;
+        // Brings a value into [-size/2, size/2).
+        const wrapIn = (v: number, size: number) => ((((v + size / 2) % size) + size) % size) - size / 2;
+        return {
+          update: (dt: number, playerAlong: number) => {
+            clock += dt;
+            // Flakes stay where they are in the world and wrap round a box
+            // centred a little ahead of the riders, so the riders move through them.
+            frameAt(playerAlong + span * 0.3);
+            const cx = pos.x;
+            const cz = pos.z;
+            const floor = pos.y - 2;
+            for (let i = 0; i < count; i++) {
+              const j = i * 3;
+              let x = flakes[j] + Math.sin(clock * 0.8 + drift[i]) * dt * 0.3;
+              let y = flakes[j + 1] - dt * (1.1 + (i % 5) * 0.12);
+              let z = flakes[j + 2];
+              x = cx + wrapIn(x - cx, span);
+              z = cz + wrapIn(z - cz, span);
+              y = floor + height / 2 + wrapIn(y - floor - height / 2, height);
+              flakes[j] = x;
+              flakes[j + 1] = y;
+              flakes[j + 2] = z;
+            }
+            attr.needsUpdate = true;
+          },
+        };
+      })()
+    : null;
+
   // ---- Every frame -------------------------------------------------------
   const visibleBehind = 30;
   const visibleAhead = isEco ? 260 : 340;
@@ -674,7 +913,7 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
       const near = wrap(chunk.end - playerAlong);
       const far = wrap(chunk.start - playerAlong);
       const shown = near > -visibleBehind && far < visibleAhead;
-      chunk.legs.visible = chunk.torsos.visible = chunk.heads.visible = chunk.arms.visible = shown;
+      for (const mesh of chunkMeshes(chunk)) mesh.visible = shown;
       if (!shown || near < -animBehind || far > animAhead) continue;
       for (let k = 0; k < chunk.count; k++) {
         const fan = fans[chunk.first + k];
@@ -682,14 +921,14 @@ export function createAlpsRace(opts: AlpsRaceOptions): AlpsRace {
         if (delta < -animBehind || delta > animAhead) continue;
         animateFan(fan, t, 1 - Math.min(1, Math.abs(delta) / animAhead) ** 2);
       }
-      chunk.legs.instanceMatrix.needsUpdate = true;
-      chunk.torsos.instanceMatrix.needsUpdate = true;
-      chunk.heads.instanceMatrix.needsUpdate = true;
-      chunk.arms.instanceMatrix.needsUpdate = true;
+      for (const mesh of chunkMeshes(chunk)) mesh.instanceMatrix.needsUpdate = true;
     }
     for (const mesh of signs) mesh.instanceMatrix.needsUpdate = true;
     for (const mesh of flags) mesh.instanceMatrix.needsUpdate = true;
     poles.instanceMatrix.needsUpdate = true;
+
+    if (snow) snow.update(dt, playerAlong);
+    if (cross) return;
 
     // The motorbike keeps ahead of the group.
     const motoAlong = playerAlong + 15 + Math.sin(t * 0.17) * 3;

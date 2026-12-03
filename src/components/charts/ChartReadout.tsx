@@ -17,6 +17,8 @@ export interface ReadoutItem {
   label: string;
   value: React.ReactNode;
   color?: string;
+  /** Keeps the item's place without showing it, so the line does not change shape. */
+  hidden?: boolean;
 }
 
 export const NO_TOOLTIP = () => null;
@@ -99,7 +101,11 @@ export const ChartReadout: React.FC<{
       <span className="font-mono text-[#7d8291]">{label}</span>
     )}
     {items.map((item) => (
-      <span key={item.label} className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+      <span
+        key={item.label}
+        className={`inline-flex items-baseline gap-1.5 whitespace-nowrap ${item.hidden ? 'invisible' : ''}`}
+        aria-hidden={item.hidden || undefined}
+      >
         {item.color && (
           <span className="w-2 h-2 rounded-full self-center" style={{ backgroundColor: item.color }} />
         )}

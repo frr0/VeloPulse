@@ -85,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Zap className={`w-4 h-4 ${currentTab === 'ride' ? 'fill-current' : ''}`} />
-              <span>{t('Ride Studio')}</span>
+              <span>{t('Ride')}</span>
             </button>
 
             <button
@@ -217,7 +217,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
-              <span>{t('Studio')}</span>
+              <span>{t('Ride')}</span>
             </button>
             <button
               onClick={() => onSelectTab('fitness')}
@@ -272,7 +272,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Zap className="w-4 h-4 mb-0.5" />
-            <span className="text-[10px] font-bold">{t('Studio')}</span>
+            <span className="text-[10px] font-bold">{t('Ride')}</span>
           </button>
           <button
             onClick={() => onSelectTab('fitness')}

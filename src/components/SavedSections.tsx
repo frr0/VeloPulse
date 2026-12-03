@@ -545,7 +545,7 @@ const SectionHistory: React.FC<{
                 className="group w-full text-left flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-0 text-xs enabled:hover:bg-white/[0.03] enabled:cursor-pointer -mx-2 px-2 rounded-md transition-colors"
               >
                 <div className="min-w-0 flex items-center gap-3">
-                  <span className="font-mono text-[#989dab] shrink-0 w-[4.5rem]">{dateYearLabel(row.ts)}</span>
+                  <span className="font-mono text-[#989dab] shrink-0 w-20 whitespace-nowrap">{dateYearLabel(row.ts)}</span>
                   <span className="text-slate-300 truncate group-enabled:group-hover:text-[#FC5200] transition-colors">
                     {row.effort.activity.name}
                   </span>
