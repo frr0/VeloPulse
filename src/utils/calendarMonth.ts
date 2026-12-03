@@ -63,10 +63,28 @@ function sportKind(type: string | undefined): string {
   return lower;
 }
 
+/** A workout added from the Veloberg library (see services/plannedWorkouts). */
+const isLibraryWorkout = (ev: CalendarEvent): boolean => String(ev.id).startsWith('lib-');
+
 /**
- * Each day's entries in `days`. A planned session is merged into an activity of
- * the same sport on the same day; the ones left over stay planned (missed when
- * their day is over).
+ * Whether `act` carried out the planned `ev`. A library workout is ridden in
+ * Ride Studio, whose session is named after it ("<workout> • <world>"): any
+ * other ride that day (a road ride, another workout) did not carry it out.
+ * Other planned sessions (Intervals.icu) take an activity of the same sport,
+ * as Intervals.icu does.
+ */
+function carriesOut(act: Activity, ev: CalendarEvent): boolean {
+  if (isLibraryWorkout(ev)) {
+    const name = act.name ?? '';
+    return String(act.id).startsWith('vp-local-') && (name === ev.name || name.startsWith(`${ev.name} • `));
+  }
+  return sportKind(act.type) === sportKind(ev.type);
+}
+
+/**
+ * Each day's entries in `days`. A planned session is merged into the activity
+ * that carried it out on the same day (see `carriesOut`); the ones left over
+ * stay planned (missed when their day is over).
  */
 export function calendarEntries(
   activities: Activity[],
@@ -101,8 +119,7 @@ export function calendarEntries(
     const pairedWith = new Map<Activity, CalendarEvent>();
     const leftover: CalendarEvent[] = [];
     for (const ev of planned) {
-      const kind = sportKind(ev.type);
-      const match = acts.find((a) => !pairedWith.has(a) && sportKind(a.type) === kind);
+      const match = acts.find((a) => !pairedWith.has(a) && carriesOut(a, ev));
       if (match) pairedWith.set(match, ev);
       else leftover.push(ev);
     }
