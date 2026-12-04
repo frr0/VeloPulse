@@ -1135,4 +1135,5 @@ export const it: Record<string, string> = {
   "Planned, not done": "Pianificato, non svolto",
   "Planned, to do": "Pianificato, da fare",
   "Strava cannot send the data of this activity right now. Try again in a few minutes.": "Strava non può inviare ora i dati di questa attività. Riprova tra qualche minuto.",
+  "Strava's daily limit is reached: the rides still to read from Strava are read from {time}. What is found so far stays shown, and each ride is read once.": "Il limite giornaliero di Strava è raggiunto: le uscite ancora da leggere da Strava verranno lette dalle {time}. Quello che è già stato trovato resta visibile, e ogni uscita viene letta una sola volta.",
 };

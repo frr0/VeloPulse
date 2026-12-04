@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { fakeJwt } from './fakeJwt';
 import type { ConfiguredEnv } from '../env';
-import { secondsToNextStravaWindow } from '../strava/handlers';
+import { secondsToNextStravaWindow, stravaRetryAfterSeconds } from '../strava/handlers';
 
 const env: ConfiguredEnv = {
   ASSETS: { fetch: async () => new Response('asset') },
@@ -104,5 +104,20 @@ describe('Strava rate window', () => {
   it('counts to the next quarter hour', () => {
     expect(secondsToNextStravaWindow(Date.UTC(2026, 0, 1, 10, 14, 30))).toBe(30);
     expect(secondsToNextStravaWindow(Date.UTC(2026, 0, 1, 10, 15, 0))).toBe(900);
+  });
+});
+
+describe('Strava retry after a 429', () => {
+  const at = Date.UTC(2026, 0, 1, 15, 10, 0);
+  it('waits for the next 15-minute window while the daily limit is not reached', () => {
+    const headers = new Headers({ 'X-ReadRateLimit-Limit': '100,1000', 'X-ReadRateLimit-Usage': '100,640' });
+    expect(stravaRetryAfterSeconds(headers, at)).toBe(300);
+  });
+  it('waits until midnight UTC past the daily limit', () => {
+    const headers = new Headers({ 'X-ReadRateLimit-Limit': '100,1000', 'X-ReadRateLimit-Usage': '12,1000' });
+    expect(stravaRetryAfterSeconds(headers, at)).toBe(8 * 3600 + 50 * 60);
+  });
+  it('without headers, the next window', () => {
+    expect(stravaRetryAfterSeconds(new Headers(), at)).toBe(300);
   });
 });
