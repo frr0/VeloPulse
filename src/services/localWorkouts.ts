@@ -228,6 +228,15 @@ const isGenericName = (name: string | undefined | null) =>
 function mergeDuplicate(a: Activity, b: Activity): Activity {
   const [primary, secondary] =
     (SOURCE_PRIORITY[sourceOf(a)] ?? 9) <= (SOURCE_PRIORITY[sourceOf(b)] ?? 9) ? [a, b] : [b, a];
+  return mergeInto(primary, secondary);
+}
+
+/**
+ * Two records of the same ride as one, `primary` leading: it keeps its id and
+ * values, `secondary` fills what is missing and adds its own record, so its
+ * streams can still be found (`streamRefs`).
+ */
+export function mergeInto(primary: Activity, secondary: Activity): Activity {
   const merged: Activity = { ...primary };
   const target = merged as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(secondary)) {
@@ -241,7 +250,7 @@ function mergeDuplicate(a: Activity, b: Activity): Activity {
   }
   merged.source = sourceOf(primary) as Activity['source'];
   merged.sources = Array.from(
-    new Set([...(a.sources ?? [sourceOf(a)]), ...(b.sources ?? [sourceOf(b)])])
+    new Set([...(primary.sources ?? [sourceOf(primary)]), ...(secondary.sources ?? [sourceOf(secondary)])])
   );
   merged.records = [...recordsOf(primary), ...recordsOf(secondary)];
   return merged;

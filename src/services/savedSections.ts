@@ -20,7 +20,7 @@ import {
   scopedStorageKey,
   streamRefs,
 } from './localWorkouts';
-import { loadActivityStreams, saveActivityStreams } from './supabase/database';
+import { loadActivityStreams, loadStravaStreams, saveActivityStreams } from './supabase/database';
 import { supabase } from './supabase/client';
 
 export type SectionSport = 'ride' | 'run' | 'other';
@@ -183,14 +183,21 @@ export async function deleteSection(store: SectionStore, id: string): Promise<vo
 
 // v2: the first version also remembered activities whose streams could not be
 // read, as if they had no pass, and matched only the recorded points.
-const effortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_v2_${sectionId}`);
-const oldEffortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_${sectionId}`);
+// v3: Strava activities are read from Strava; v2 had them all without passes.
+const effortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_v3_${sectionId}`);
+const oldEffortsKeys = (sectionId: string) =>
+  ['', 'v2_'].map((v) => scopedStorageKey(`velopulse_section_efforts_${v}${sectionId}`));
+/**
+ * Marks the copy kept on the section row (shared across devices) as v3: an
+ * older copy is ignored. Never an activity id, so it never matches one.
+ */
+const EFFORTS_VERSION_MARK = '_v3';
 
 type EffortCache = Record<string, SectionEffort[]>;
 
 function readEfforts(sectionId: string): EffortCache {
   try {
-    localStorage.removeItem(oldEffortsKey(sectionId));
+    for (const key of oldEffortsKeys(sectionId)) localStorage.removeItem(key);
     const raw = localStorage.getItem(effortsKey(sectionId));
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
@@ -210,7 +217,7 @@ function writeEfforts(sectionId: string, cache: EffortCache): void {
 function forgetEfforts(sectionId: string): void {
   try {
     localStorage.removeItem(effortsKey(sectionId));
-    localStorage.removeItem(oldEffortsKey(sectionId));
+    for (const key of oldEffortsKeys(sectionId)) localStorage.removeItem(key);
   } catch {
     // nothing to do
   }
@@ -229,16 +236,75 @@ export interface SearchContext {
 
 /** Activities Intervals.icu had no streams for, in this session. */
 const noIntervalsStreams = new Set<string>();
+/** Strava activities without streams (manual entries), in this session. */
+const noStravaStreams = new Set<string>();
 /** Concurrent fetches for the same activity share one network request. */
 const inFlightStreams = new Map<string, Promise<ActivityStream[] | null>>();
+/**
+ * Strava allows about 100 reads every 15 minutes: when it (or the Worker) says
+ * to wait, every search waits until then instead of asking again.
+ */
+let stravaPausedUntil = 0;
+
+/** When Strava streams can be read again (epoch ms), or null when they can now. */
+export function stravaStreamsResumeAt(): number | null {
+  return stravaPausedUntil > Date.now() ? stravaPausedUntil : null;
+}
 
 /** Clears the in-session stream lookup caches (for tests). */
 export function clearStreamsSessionCache(): void {
   noIntervalsStreams.clear();
+  noStravaStreams.clear();
   inFlightStreams.clear();
+  stravaPausedUntil = 0;
 }
 
-async function fetchStreamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true }
+    );
+  });
+
+/**
+ * Streams of a Strava activity, read from Strava and kept in the account so it
+ * is asked for once. Over Strava's rate limit a search (`signal`) waits for
+ * the next window; without a search to wait for, null (try again later).
+ */
+async function fromStrava(id: string, signal?: AbortSignal): Promise<ActivityStream[] | null> {
+  for (;;) {
+    const wait = stravaPausedUntil - Date.now();
+    if (wait > 0) {
+      if (!signal || signal.aborted) return null;
+      await sleep(wait, signal);
+      if (signal.aborted) return null;
+    }
+    const result = await loadStravaStreams(id);
+    if (result.status === 'wait') {
+      stravaPausedUntil = Math.max(stravaPausedUntil, Date.now() + result.seconds * 1000);
+      continue;
+    }
+    if (result.status === 'none') {
+      noStravaStreams.add(id);
+      return [];
+    }
+    if (result.status === 'failed') return null;
+    saveActivityStreams('strava', id, result.streams).catch(() => undefined);
+    return result.streams;
+  }
+}
+
+async function fetchStreamsFor(
+  activity: Activity,
+  ctx: SearchContext,
+  signal?: AbortSignal
+): Promise<ActivityStream[] | null> {
   if (ctx.credentials?.isDemo) return getDemoActivityStreams(activity.id);
   if (activity.velopulse_streams && activity.velopulse_streams.length > 0) return activity.velopulse_streams;
   const refs = streamRefs(activity);
@@ -246,46 +312,57 @@ async function fetchStreamsFor(activity: Activity, ctx: SearchContext): Promise<
     const cached = await loadCachedActivityStreams(ref.id);
     if (cached) return cached;
   }
-  const intervalsRef = refs.find((ref) => ref.provider === 'intervals') ?? refs[0];
-  if (intervalsRef && noIntervalsStreams.has(intervalsRef.id)) return [];
+  // Strava is asked through the Worker, so only with an account.
+  const stravaRef = ctx.withAccount ? refs.find((ref) => ref.provider === 'strava') : undefined;
+  const stravaLeft = Boolean(stravaRef && !noStravaStreams.has(stravaRef.id));
+  // A Strava id is not asked to Intervals.icu when Strava itself can be asked:
+  // Intervals.icu does not export the streams of what it imported from Strava.
+  const intervalsRef = refs.find((ref) => ref.provider === 'intervals') ?? (stravaRef ? undefined : refs[0]);
+  const intervalsLeft = Boolean(intervalsRef && !noIntervalsStreams.has(intervalsRef.id));
+  if (!intervalsLeft && !stravaLeft) return intervalsRef || stravaRef ? [] : null;
   if (ctx.withAccount) {
     for (const ref of refs) {
       const stored = await loadActivityStreams(ref.provider, ref.id);
       if (stored) return stored;
     }
   }
-  if (!ctx.credentials?.apiKey || isLocalVelobergActivity(activity.id)) return null;
+  if (isLocalVelobergActivity(activity.id)) return null;
+
   // As on the activity page: the Intervals.icu record, or else the activity's own id
-  // (Intervals.icu also knows the rides it imported from Strava or Garmin).
-  if (!intervalsRef) return null;
-  const result = await getActivityStreams(ctx.credentials.apiKey, intervalsRef.id, [...ACTIVITY_STREAM_TYPES]);
-  if (result.status !== 'ok') {
-    // 422 (e.g. Strava-imported activity whose streams Intervals.icu cannot export)
-    // and 404 (not found) are permanent: cache empty once so we never re-ask.
-    if (result.statusCode === 422 || result.statusCode === 404) {
-      noIntervalsStreams.add(intervalsRef.id);
-      return [];
+  // (Intervals.icu also knows the rides it imported from Garmin).
+  let intervalsFailed = false;
+  if (ctx.credentials?.apiKey && intervalsRef && intervalsLeft) {
+    const result = await getActivityStreams(ctx.credentials.apiKey, intervalsRef.id, [...ACTIVITY_STREAM_TYPES]);
+    if (result.status === 'ok' && result.streams.length > 0) {
+      // Kept in the account, like the activity page does, so the next search is quick.
+      if (ctx.withAccount) {
+        saveActivityStreams(intervalsRef.provider, intervalsRef.id, result.streams).catch(() => undefined);
+      }
+      return result.streams;
     }
-    // Transient failure (rate limit / network / auth): return null so callers do not cache empty.
-    return null;
+    // 422 (e.g. Strava-imported activity whose streams Intervals.icu cannot export),
+    // 404 (not found) and a confirmed empty answer are permanent: never asked again.
+    if (result.status === 'ok' || result.statusCode === 422 || result.statusCode === 404) {
+      noIntervalsStreams.add(intervalsRef.id);
+    } else {
+      // Transient failure (rate limit / network / auth): not cached by the callers.
+      intervalsFailed = true;
+    }
   }
-  if (result.streams.length === 0) {
-    // Intervals.icu confirmed this activity has no streams: return [] so callers cache it once and never re-ask.
-    noIntervalsStreams.add(intervalsRef.id);
-    return [];
-  }
-  // Kept in the account, like the activity page does, so the next search is quick.
-  if (ctx.withAccount) {
-    saveActivityStreams(intervalsRef.provider, intervalsRef.id, result.streams).catch(() => undefined);
-  }
-  return result.streams;
+  if (stravaRef && stravaLeft) return fromStrava(stravaRef.id, signal);
+  if (intervalsFailed) return null;
+  return intervalsRef && noIntervalsStreams.has(intervalsRef.id) ? [] : null;
 }
 
 /** The recorded streams of an activity, from the cheapest place that has them. */
-export function streamsFor(activity: Activity, ctx: SearchContext): Promise<ActivityStream[] | null> {
+export function streamsFor(
+  activity: Activity,
+  ctx: SearchContext,
+  signal?: AbortSignal
+): Promise<ActivityStream[] | null> {
   const existing = inFlightStreams.get(activity.id);
   if (existing) return existing;
-  const promise = fetchStreamsFor(activity, ctx).finally(() => {
+  const promise = fetchStreamsFor(activity, ctx, signal).finally(() => {
     if (inFlightStreams.get(activity.id) === promise) {
       inFlightStreams.delete(activity.id);
     }
@@ -332,7 +409,8 @@ export async function searchEfforts(
 ): Promise<FoundEffort[]> {
   const candidates = candidateActivities(section, activities);
   // Merge account-synced passes (from other devices) with this device's local cache.
-  const cache: EffortCache = { ...(section.efforts ?? {}), ...readEfforts(section.id) };
+  const synced = section.efforts && EFFORTS_VERSION_MARK in section.efforts ? section.efforts : {};
+  const cache: EffortCache = { ...synced, ...readEfforts(section.id), [EFFORTS_VERSION_MARK]: [] };
   const found: FoundEffort[] = [];
   const pending: Activity[] = [];
   for (const act of candidates) {
@@ -353,7 +431,7 @@ export async function searchEfforts(
       const act = pending[next++];
       let efforts: SectionEffort[] = [];
       try {
-        const streams = await streamsFor(act, ctx);
+        const streams = await streamsFor(act, ctx, signal);
         // Streams that could not be read (rate limit, network) return null and
         // are not remembered; confirmed-empty streams return [] and are cached.
         if (streams !== null) {

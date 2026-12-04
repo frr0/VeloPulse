@@ -5,6 +5,7 @@ const mockLoadCached = vi.fn();
 const mockLoadStored = vi.fn();
 const mockSaveStored = vi.fn();
 const mockGetStreams = vi.fn();
+const mockStrava = vi.fn();
 
 vi.mock('../../services/streamCache', () => ({
   readCachedStream: (...args: unknown[]) => mockLoadCached(...args),
@@ -15,6 +16,7 @@ vi.mock('../../services/streamCache', () => ({
 vi.mock('../../services/supabase/database', () => ({
   loadActivityStreams: (...args: unknown[]) => mockLoadStored(...args),
   saveActivityStreams: (...args: unknown[]) => mockSaveStored(...args),
+  loadStravaStreams: (...args: unknown[]) => mockStrava(...args),
   saveSavedSections: vi.fn(),
   saveSectionEfforts: vi.fn(),
 }));
@@ -27,7 +29,7 @@ vi.mock('../../services/intervals/api', async (importOriginal) => {
   };
 });
 
-import { clearStreamsSessionCache, streamsFor, type SearchContext } from '../../services/savedSections';
+import { clearStreamsSessionCache, stravaStreamsResumeAt, streamsFor, type SearchContext } from '../../services/savedSections';
 
 const activity = (id: string): Activity => ({
   id,
@@ -51,6 +53,7 @@ describe('streamsFor', () => {
     mockLoadStored.mockReset().mockResolvedValue(null);
     mockSaveStored.mockReset().mockResolvedValue(undefined);
     mockGetStreams.mockReset();
+    mockStrava.mockReset();
   });
 
   afterEach(() => {
@@ -125,5 +128,60 @@ describe('streamsFor', () => {
     expect(r2).toEqual([]);
     expect(mockLoadStored).toHaveBeenCalledTimes(1);
     expect(mockGetStreams).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Strava activities', () => {
+    const stravaRide = (id: string): Activity => ({ ...activity(id), source: 'strava' });
+    const STREAMS = [
+      { type: 'latlng', data: [[45.1, 7.6]] },
+      { type: 'time', data: [0] },
+    ];
+
+    it('reads them from Strava, keeps them in the account and never asks Intervals.icu', async () => {
+      mockStrava.mockResolvedValue({ status: 'ok', streams: STREAMS });
+      expect(await streamsFor(stravaRide('1234'), ctx)).toEqual(STREAMS);
+      expect(mockGetStreams).not.toHaveBeenCalled();
+      expect(mockSaveStored).toHaveBeenCalledWith('strava', '1234', STREAMS);
+    });
+
+    it('asks Strava only once for an activity without streams', async () => {
+      mockStrava.mockResolvedValue({ status: 'none' });
+      expect(await streamsFor(stravaRide('1235'), ctx)).toEqual([]);
+      expect(await streamsFor(stravaRide('1235'), ctx)).toEqual([]);
+      expect(mockStrava).toHaveBeenCalledTimes(1);
+    });
+
+    it('without an account, does not ask Strava', async () => {
+      mockGetStreams.mockResolvedValue({ status: 'failed', statusCode: 404, reason: 'Not found' });
+      expect(await streamsFor(stravaRide('1236'), { ...ctx, withAccount: false })).toEqual([]);
+      expect(mockStrava).not.toHaveBeenCalled();
+    });
+
+    it('over the rate limit, a search waits for the window and then reads', async () => {
+      vi.useFakeTimers();
+      try {
+        mockStrava
+          .mockResolvedValueOnce({ status: 'wait', seconds: 30 })
+          .mockResolvedValueOnce({ status: 'ok', streams: STREAMS });
+        const pending = streamsFor(stravaRide('1237'), ctx, new AbortController().signal);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(stravaStreamsResumeAt()).not.toBeNull();
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(await pending).toEqual(STREAMS);
+        expect(mockStrava).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('stops waiting when the search is left', async () => {
+      mockStrava.mockResolvedValue({ status: 'wait', seconds: 900 });
+      const controller = new AbortController();
+      const pending = streamsFor(stravaRide('1238'), ctx, controller.signal);
+      await new Promise((r) => setTimeout(r, 0));
+      controller.abort();
+      expect(await pending).toBeNull();
+      expect(mockStrava).toHaveBeenCalledTimes(1);
+    });
   });
 });

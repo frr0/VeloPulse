@@ -1056,6 +1056,7 @@ export const it: Record<string, string> = {
   "Stretches": "Tratti",
   "Your best rides. Click a record to open its activity.": "I tuoi migliori giri. Clicca un record per aprire l'attività.",
   "Period": "Periodo",
+  "Strava sends a limited number of rides every 15 minutes: the search goes on at {time}. Each ride is read once.": "Strava invia un numero limitato di uscite ogni 15 minuti: la ricerca riprende alle {time}. Ogni uscita viene letta una sola volta.",
   "Choose month and year": "Scegli mese e anno",
   "Previous year": "Anno precedente",
   "Next year": "Anno successivo",

@@ -1,4 +1,5 @@
 import { Bookmark, Check, ChevronDown, ChevronRight, Loader2, Trash2 } from 'lucide-react';
+import { StravaWaitNote } from './StravaWaitNote';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../context/AppContext';
@@ -462,6 +463,7 @@ const SectionHistory: React.FC<{
           </span>
         </div>
       )}
+      {!done && <StravaWaitNote className="-mt-1 mb-3" />}
 
       {rows.length === 0 ? (
         done && (

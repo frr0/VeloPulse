@@ -17,6 +17,7 @@ import {
   handleDisconnect,
   handleExchange,
   handleSync,
+  handleStravaStreams,
   handleUpload,
   handleWebhookEvent,
   handleWebhookValidation,
@@ -41,12 +42,15 @@ const routes: Record<string, Handler> = {
 };
 
 const STREAM_PATH = /^\/api\/streams\/([^/]+)\/([^/]+)$/;
+const STRAVA_STREAMS_PATH = /^\/api\/strava\/streams\/([^/]+)$/;
 const streamHandlers = { GET: handleGetStream, PUT: handlePutStream };
 
 function route(method: string, pathname: string): Handler | undefined {
   const exact = routes[`${method} ${pathname}`];
   if (exact) return exact;
   if (pathname.startsWith(`${PROXY_PREFIX}/`) && (method === 'GET' || method === 'POST')) return handleIntervalsProxy;
+  const stravaStreams = STRAVA_STREAMS_PATH.exec(pathname);
+  if (stravaStreams && method === 'GET') return (request, env) => handleStravaStreams(request, env, stravaStreams[1]);
   const stream = STREAM_PATH.exec(pathname);
   if (!stream || (method !== 'GET' && method !== 'PUT')) return undefined;
   return (request, env) => streamHandlers[method](request, env, stream[1], stream[2]);
