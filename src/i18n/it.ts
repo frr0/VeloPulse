@@ -82,7 +82,7 @@ export const it: Record<string, string> = {
   "Upcoming": "In arrivo",
   "Search activities by name...": "Cerca attività per nome...",
   "No activities found": "Nessuna attività trovata",
-  "Try adjusting your search query or sport filter.": "Prova a cambiare la ricerca o il filtro sport.",
+  "Try adjusting your search query, sport filter or period.": "Prova a cambiare la ricerca, il filtro sport o il periodo.",
   "No data": "Nessun dato",
   "Privacy Policy": "Privacy",
   "Terms of Service": "Termini di servizio",
