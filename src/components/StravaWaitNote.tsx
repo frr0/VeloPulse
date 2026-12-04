@@ -21,6 +21,8 @@ export const StravaWaitNote: React.FC<{ className?: string }> = ({ className = '
       {daily
         ? t("Strava's daily limit is reached: the rides still to read from Strava are read from {time}. What is found so far stays shown, and each ride is read once.", { time })
         : t('Strava sends a limited number of rides every 15 minutes: the search goes on at {time}. Each ride is read once.', { time })}
+      {' '}
+      {t('To skip the wait, import your Strava archive in Settings, Data Sources.')}
     </p>
   );
 };

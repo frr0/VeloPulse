@@ -48,13 +48,23 @@ namespace_id = "1003"
   period = 60
 
 # Signed-in users' costly calls, per user and per minute (per Cloudflare location):
-# Strava syncs (`sync:<user>`) and stream uploads (`streams-put:<user>`).
+# Strava syncs (`sync:<user>`) and Strava stream reads (`strava-streams:<user>`).
 [[ratelimits]]
 name = "API_LIMITER"
 namespace_id = "1002"
 
   [ratelimits.simple]
   limit = 10
+  period = 60
+
+# Stream uploads (`streams-put:<user>`), per user and per minute: a Strava
+# archive import uploads every ride; the storage quota still caps the total.
+[[ratelimits]]
+name = "STREAMS_LIMITER"
+namespace_id = "1005"
+
+  [ratelimits.simple]
+  limit = 120
   period = 60
 
 # Pre-auth per-IP cap on all /api/* requests (per Cloudflare location).

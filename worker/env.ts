@@ -43,6 +43,11 @@ export interface Env {
   WEBHOOK_LIMITER?: RateLimiter;
   /** Rate limiting binding for signed-in users' costly calls (wrangler.toml `[[ratelimits]]`). */
   API_LIMITER?: RateLimiter;
+  /**
+   * Rate limiting binding for stream uploads, per user (wrangler.toml `[[ratelimits]]`):
+   * importing a Strava archive uploads hundreds of rides in a row.
+   */
+  STREAMS_LIMITER?: RateLimiter;
   /** Rate limiting binding for Intervals.icu calls through the Worker (wrangler.toml `[[ratelimits]]`). */
   INTERVALS_LIMITER?: RateLimiter;
   /** Pre-auth per-IP rate limiting binding for all /api/* routes (wrangler.toml `[[ratelimits]]`). */

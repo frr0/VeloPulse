@@ -333,17 +333,29 @@ export function clearStreamsSessionCache(): void {
   intervalsPausedUntil = 0;
 }
 
-const sleep = (ms: number, signal: AbortSignal) =>
+/** Searches waiting for Strava: woken when the streams arrive another way (archive import). */
+const stravaWaiters = new Set<() => void>();
+
+/**
+ * The streams were kept in the account another way (the Strava archive): the
+ * searches waiting for Strava go on now and find them there.
+ */
+export function stravaStreamsImported(): void {
+  stravaPausedUntil = 0;
+  noStravaStreams.clear();
+  for (const wake of [...stravaWaiters]) wake();
+}
+
+const sleep = (ms: number, signal: AbortSignal, wakeOnImport = false) =>
   new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true }
-    );
+    const done = () => {
+      stravaWaiters.delete(done);
+      clearTimeout(timer);
+      resolve();
+    };
+    if (wakeOnImport) stravaWaiters.add(done);
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done, { once: true });
   });
 
 /**
@@ -356,8 +368,11 @@ async function fromStrava(id: string, signal?: AbortSignal): Promise<ActivityStr
     const wait = stravaPausedUntil - Date.now();
     if (wait > 0) {
       if (!signal || signal.aborted) return null;
-      await sleep(wait, signal);
+      await sleep(wait, signal, true);
       if (signal.aborted) return null;
+      // Meanwhile it may have been kept in the account (Strava archive import).
+      const stored = await loadActivityStreams('strava', id);
+      if (stored) return stored;
     }
     const result = await loadStravaStreams(id);
     if (result.status === 'wait') {
