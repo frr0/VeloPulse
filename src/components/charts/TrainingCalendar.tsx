@@ -4,7 +4,9 @@ import { getLocale, t } from '../../i18n';
 import type { Activity } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { isAndroid } from '../../utils/platform';
-import { dailyLoad, lastWeeks } from '../../utils/trainingStats';
+import { dailyLoad } from '../../utils/trainingStats';
+import { inBounds, rangeBounds, weeksOfRange, yearsOf, type ChartRange } from '../../utils/chartRange';
+import { RangePicker, weekPresets } from './RangePicker';
 import { StatStrip } from '../StatStrip';
 import { ChartSection, Segmented } from './ChartSection';
 
@@ -28,12 +30,18 @@ const iso = (d: Date) =>
 /** Fitness: one square per day, coloured by training load, over the last 6 or 12 months. */
 export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity) => void }> = ({ onSelectActivity }) => {
   const { activities } = useActivityHistory();
-  const [weeksOpt, setWeeksOpt] = useState<'26' | '52'>(isAndroid() ? '26' : '52');
+  const [range, setRange] = useState<ChartRange>(() => weekPresets([isAndroid() ? 26 : 52])[0].range);
   const [selected, setSelected] = useState<string | null>(null);
 
   const byDay = useMemo(() => dailyLoad(activities), [activities]);
   const today = iso(new Date());
-  const weeks = useMemo(() => lastWeeks(Number(weeksOpt)), [weeksOpt]);
+  const { years, firstDay } = useMemo(() => {
+    const ds = activities.map((a) => a.start_date_local?.slice(0, 10)).filter((d): d is string => Boolean(d));
+    return { years: yearsOf(ds), firstDay: ds.length ? ds.reduce((a, b) => (a < b ? a : b)) : null };
+  }, [activities]);
+  const bounds = useMemo(() => rangeBounds(range), [range]);
+  // Two years at most: past that the squares get too small to read.
+  const weeks = useMemo(() => weeksOfRange(range, { firstDay, maxWeeks: 106 }), [range, firstDay]);
   const columns = useMemo(
     () =>
       weeks.map((monday) => {
@@ -43,7 +51,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
     [weeks]
   );
 
-  const days = columns.flat().filter((d) => d <= today);
+  const days = columns.flat().filter((d) => d <= today && inBounds(d, bounds));
   const active = days.filter((d) => (byDay.get(d)?.hours ?? 0) > 0);
   let streak = 0;
   let longest = 0;
@@ -71,13 +79,14 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
       description={t('Every day of the period, coloured by training load. Tap a day to see its activities.')}
       color="#00E5A3"
       controls={
-        <Segmented
-          options={[
-            { id: '26', label: t('6 months') },
-            { id: '52', label: t('12 months') },
+        <RangePicker
+          presets={[
+            { range: weekPresets([26])[0].range, label: t('6 months') },
+            { range: weekPresets([52])[0].range, label: t('12 months') },
           ]}
-          value={weeksOpt}
-          onChange={setWeeksOpt}
+          years={years}
+          value={range}
+          onChange={setRange}
         />
       }
     >

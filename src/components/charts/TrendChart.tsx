@@ -11,6 +11,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { dayPresets, RangePicker } from './RangePicker';
+import { filterByRange, yearsOf, type ChartRange } from '../../utils/chartRange';
 import { getLang, getLocale, t } from '../../i18n';
 import { formatDateShort } from '../../utils/formatters';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, ReadoutItem, useChartReadout } from './ChartReadout';
@@ -27,8 +29,8 @@ interface PlotRow extends TrendRow {
   avg7: number | null;
 }
 
+/** Default period: the last N days, or 'ALL'. */
 type RangeOption = '30' | '90' | '180' | 'ALL';
-const RANGES: RangeOption[] = ['30', '90', '180', 'ALL'];
 
 export interface TrendChartProps {
   kicker: string;
@@ -64,14 +66,17 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   extraItems,
   defaultRange = '90',
 }) => {
-  const [range, setRange] = useState<RangeOption>(defaultRange);
+  const [range, setRange] = useState<ChartRange>(
+    defaultRange === 'ALL' ? { kind: 'all' } : { kind: 'last', days: Number(defaultRange) }
+  );
+  const years = useMemo(() => yearsOf(rows.map((r) => r.id)), [rows]);
 
   const format = (v: number) =>
     v.toLocaleString(getLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
   const plotRows = useMemo<PlotRow[]>(() => {
     const sorted = [...rows].sort((a, b) => a.id.localeCompare(b.id));
-    const sliced = range === 'ALL' ? sorted : sorted.slice(-parseInt(range, 10));
+    const sliced = filterByRange(sorted, (r) => r.id, range);
     // Lines skip days without a value; bars keep every day so gaps stay visible.
     const kept = kind === 'line' ? sliced.filter((r) => r.value !== null) : sliced;
     return kept.map((row, i) => {
@@ -188,19 +193,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <h3 className="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-1">{title}</h3>
           {description && <p className="text-xs text-v-muted-2 mt-1 max-w-2xl">{description}</p>}
         </div>
-        <div className="flex items-center gap-0.5 font-mono">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              onClick={() => setRange(r)}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors ${
-                range === r ? 'bg-white/10 text-white' : 'text-v-muted-2 hover:text-white'
-              }`}
-            >
-              {r === 'ALL' ? t('ALL') : `${r}${getLang() === 'it' ? 'G' : 'D'}`}
-            </button>
-          ))}
-        </div>
+        <RangePicker presets={dayPresets([30, 90, 180], true)} years={years} value={range} onChange={setRange} />
       </div>
 
       <StatStrip

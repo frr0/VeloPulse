@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react';
+import { formatDateShort } from '../../utils/formatters';
 import React, { useMemo, useState } from 'react';
 import { useActivityHistory } from '../../hooks/useActivityHistory';
 import { usePowerCurveFor } from '../../hooks/usePowerCurveFor';
@@ -16,24 +17,59 @@ const PeriodSelect: React.FC<{
   onChange: (id: string) => void;
   color: string;
   label: string;
-}> = ({ value, options, onChange, color, label }) => (
-  <label className="relative flex items-center">
-    <span className="absolute left-3 w-2 h-2 rounded-full pointer-events-none" style={{ backgroundColor: color }} />
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      aria-label={label}
-      className="appearance-none pl-7 pr-8 py-1.5 rounded-full border border-white/10 bg-v-panel hover:border-white/25 text-xs font-bold text-white outline-none cursor-pointer"
-    >
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-    <ChevronDown className="absolute right-2.5 w-4 h-4 text-slate-400 pointer-events-none" />
-  </label>
-);
+}> = ({ value, options, onChange, color, label }) => {
+  // A period not in the list is one the user picked day by day: `r.<from>.<to>`.
+  const custom = /^r\.(\d{4}-\d{2}-\d{2})\.(\d{4}-\d{2}-\d{2})$/.exec(value);
+  const isCustom = Boolean(custom) && !options.some((o) => o.id === value);
+  const today = new Date().toISOString().slice(0, 10);
+  const pick = (id: string) => {
+    if (id !== CUSTOM_PERIOD) return onChange(id);
+    const year = new Date().getFullYear();
+    onChange(`r.${year}-01-01.${today}`);
+  };
+  const setDay = (which: 'from' | 'to', day: string) => {
+    if (!day || !custom) return;
+    const [from, to] = which === 'from' ? [day, custom[2]] : [custom[1], day];
+    onChange(`r.${from <= to ? from : to}.${from <= to ? to : from}`);
+  };
+  const dateInput =
+    'bg-white/[0.04] border border-white/10 rounded-lg px-1.5 py-0.5 font-mono text-[11px] text-white focus:outline-none';
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <label className="relative flex items-center">
+        <span className="absolute left-3 w-2 h-2 rounded-full pointer-events-none" style={{ backgroundColor: color }} />
+        <select
+          value={isCustom ? CUSTOM_PERIOD : value}
+          onChange={(e) => pick(e.target.value)}
+          aria-label={label}
+          className="appearance-none pl-7 pr-8 py-1.5 rounded-full border border-white/10 bg-v-panel hover:border-white/25 text-xs font-bold text-white outline-none cursor-pointer"
+        >
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+          <option value={CUSTOM_PERIOD}>{t('Custom…')}</option>
+        </select>
+        <ChevronDown className="absolute right-2.5 w-4 h-4 text-slate-400 pointer-events-none" />
+      </label>
+      {isCustom && custom && (
+        <div className="flex items-center gap-1.5 text-[11px] text-v-muted-2">
+          <label className="flex items-center gap-1">
+            {t('From')}
+            <input type="date" value={custom[1]} max={custom[2]} onChange={(e) => setDay('from', e.target.value)} className={dateInput} />
+          </label>
+          <label className="flex items-center gap-1">
+            {t('To')}
+            <input type="date" value={custom[2]} min={custom[1]} onChange={(e) => setDay('to', e.target.value)} className={dateInput} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const CUSTOM_PERIOD = 'custom';
 
 /** Fitness: the power curve of two periods on one chart (this year against last year by default). */
 export const PowerCurveCompareChart: React.FC = () => {
@@ -60,7 +96,12 @@ export const PowerCurveCompareChart: React.FC = () => {
   const [bId, setBId] = useState(`r.${thisYear - 1}-01-01.${thisYear - 1}-12-31`);
   const a = usePowerCurveFor(aId);
   const b = usePowerCurveFor(bId);
-  const label = (id: string) => options.find((o) => o.id === id)?.label ?? id;
+  const label = (id: string) => {
+    const known = options.find((o) => o.id === id)?.label;
+    if (known) return known;
+    const custom = /^r\.(\d{4}-\d{2}-\d{2})\.(\d{4}-\d{2}-\d{2})$/.exec(id);
+    return custom ? `${formatDateShort(custom[1])} – ${formatDateShort(custom[2])}` : id;
+  };
 
   const loading = a.loading || b.loading;
   const ready = a.series && b.series && a.series.samples.length > 1 && b.series.samples.length > 1;

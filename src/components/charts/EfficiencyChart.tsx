@@ -4,14 +4,15 @@ import { useActivityHistory } from '../../hooks/useActivityHistory';
 import { getLocale, t } from '../../i18n';
 import type { Activity } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
-import { daysBetween, efficiencyPoints, rollingAverage } from '../../utils/trainingStats';
+import { efficiencyPoints, rollingAverage } from '../../utils/trainingStats';
+import { inBounds, rangeBounds, yearsOf, type ChartRange } from '../../utils/chartRange';
+import { RangePicker } from './RangePicker';
 import { StatStrip } from '../StatStrip';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 import { ChartEmpty, ChartSection, Segmented } from './ChartSection';
 import { useChartZoom, ZoomFrame } from './ChartZoom';
 
 type Metric = 'ef' | 'decoupling';
-type Period = '90' | '180' | '365' | 'ALL';
 
 interface Row {
   day: string;
@@ -32,19 +33,17 @@ const COLOR = { ef: '#00E5A3', decoupling: '#FDD663' };
 export const EfficiencyChart: React.FC<{ onSelectActivity?: (activity: Activity) => void }> = ({ onSelectActivity }) => {
   const { activities } = useActivityHistory();
   const [metric, setMetric] = useState<Metric>('ef');
-  const [period, setPeriod] = useState<Period>('180');
+  const [period, setPeriod] = useState<ChartRange>({ kind: 'last', days: 180 });
 
   const all = useMemo(() => efficiencyPoints(activities), [activities]);
   const hasDecoupling = all.some((p) => p.decoupling !== null);
   const activeMetric: Metric = metric === 'decoupling' && !hasDecoupling ? 'ef' : metric;
 
+  const years = useMemo(() => yearsOf(all.map((p) => p.day)), [all]);
+
   const rows = useMemo<Row[]>(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const kept = all.filter(
-      (p) =>
-        (period === 'ALL' || daysBetween(p.day, today) <= Number(period)) &&
-        (activeMetric === 'ef' || p.decoupling !== null)
-    );
+    const bounds = rangeBounds(period);
+    const kept = all.filter((p) => inBounds(p.day, bounds) && (activeMetric === 'ef' || p.decoupling !== null));
     const values = kept.map((p) => (activeMetric === 'ef' ? p.ef : (p.decoupling as number)));
     const trend = rollingAverage(values, 5);
     return kept.map((p, i) => ({ ...p, value: values[i], trend: trend[i] }));
@@ -88,16 +87,16 @@ export const EfficiencyChart: React.FC<{ onSelectActivity?: (activity: Activity)
             value={activeMetric}
             onChange={setMetric}
           />
-          <Segmented
-            options={[
-              { id: '90', label: t('90D') },
-              { id: '180', label: t('180D') },
-              { id: '365', label: t('1Y') },
-              { id: 'ALL', label: t('ALL') },
+          <RangePicker
+            presets={[
+              { range: { kind: 'last', days: 90 }, label: t('90D') },
+              { range: { kind: 'last', days: 180 }, label: t('180D') },
+              { range: { kind: 'last', days: 365 }, label: t('1Y') },
+              { range: { kind: 'all' }, label: t('ALL') },
             ]}
+            years={years}
             value={period}
             onChange={setPeriod}
-            mono
           />
         </>
       }

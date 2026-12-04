@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { clearPowerCurveCache } from '../hooks/usePowerCurveFor';
 import { clearPersonalSettings, readAccountBikeWeight } from '../utils/userSettings';
+import { forgetAccountHistory } from '../services/records';
 import { addPlanned, loadDevicePlanned, PlannedDraft, PlannedStore, removePlanned } from '../services/plannedWorkouts';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -675,6 +676,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setError(null);
     try {
       const result = await syncStravaViaBackend();
+      forgetAccountHistory();
       clearPowerCurveCache();
       const bundle = await loadUserBundle(authUser.id, authUser.email);
       applySupabaseBundle(bundle, authUser.id);
@@ -820,6 +822,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIsRefreshing(true);
       setError(null);
       try {
+        // Strava first, when connected: new and older activities land in the
+        // account before it is read again. A sync less than a minute ago (429)
+        // is not an error here; any other failure is shown, the refresh goes on.
+        let stravaError: string | null = null;
+        if (providerConnections.some((c) => c.provider === 'strava' && c.status === 'connected')) {
+          try {
+            await syncStravaViaBackend();
+          } catch (err: any) {
+            if (err?.httpStatus !== 429) stravaError = err?.message || t('Strava sync failed.');
+          }
+          forgetAccountHistory();
+        }
+        if (stravaError) setError(stravaError);
         const intervalsConn = providerConnections.find(
           (c) => c.provider === 'intervals' && c.status === 'connected'
         );

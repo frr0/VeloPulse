@@ -223,6 +223,8 @@ function forgetEfforts(sectionId: string): void {
 export interface SearchContext {
   credentials: AuthCredentials | null;
   withAccount: boolean;
+  /** The signed-in account, when `withAccount`: its stored activities are part of the history. */
+  userId?: string;
 }
 
 /** Activities Intervals.icu had no streams for, in this session. */
