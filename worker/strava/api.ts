@@ -110,13 +110,14 @@ export async function getActivity(token: string, id: string): Promise<Record<str
 export const STRAVA_STREAM_KEYS = 'time,latlng,distance,altitude,velocity_smooth,heartrate,cadence,watts';
 
 /**
- * The recorded streams of one activity, as Strava sends them: a JSON array of
- * `{ type, data }`. The body is passed on unread, so a long ride costs no CPU.
+ * The recorded streams of one activity, as Strava sends them: an object keyed
+ * by type, `{ latlng: { data }, time: { data }, ... }` (Strava requires
+ * `key_by_type=true`). The body is passed on unread, so a long ride costs no CPU.
  */
 export async function getActivityStreamsResponse(token: string, id: string): Promise<Response> {
   return stravaGet(
     token,
-    `/activities/${encodeURIComponent(id)}/streams?keys=${STRAVA_STREAM_KEYS}&key_by_type=false`
+    `/activities/${encodeURIComponent(id)}/streams?keys=${STRAVA_STREAM_KEYS}&key_by_type=true`
   );
 }
 

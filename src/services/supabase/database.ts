@@ -909,6 +909,27 @@ export type StravaStreamsResult =
   | { status: 'wait'; seconds: number }
   | { status: 'failed' };
 
+/**
+ * Strava's streams answer as a list of streams: Strava sends an object keyed by
+ * type (`{ latlng: { data: [...] }, time: {...} }`), whatever `key_by_type`
+ * says; a list of `{ type, data }` is read too.
+ */
+export function stravaStreamsFromBody(body: unknown): ActivityStream[] {
+  const items: unknown[] = Array.isArray(body)
+    ? body
+    : body && typeof body === 'object'
+      ? Object.entries(body as Record<string, unknown>).map(([type, stream]) =>
+          stream && typeof stream === 'object' ? { type, ...(stream as object) } : null
+        )
+      : [];
+  return items
+    .filter(
+      (s): s is ActivityStream =>
+        Boolean(s) && typeof (s as ActivityStream).type === 'string' && Array.isArray((s as ActivityStream).data)
+    )
+    .map((s) => ({ type: s.type, data: s.data }));
+}
+
 /** The recorded streams of one of the user's Strava activities (`/api/strava/streams/{id}`). */
 export async function loadStravaStreams(externalId: string): Promise<StravaStreamsResult> {
   const token = await getAccessToken();
@@ -921,10 +942,7 @@ export async function loadStravaStreams(externalId: string): Promise<StravaStrea
     if (res.status === 404) return { status: 'none' };
     if (res.status === 429) return { status: 'wait', seconds: Number(res.headers.get('Retry-After')) || 60 };
     if (!res.ok) return { status: 'failed' };
-    const body: unknown = await res.json();
-    const streams = (Array.isArray(body) ? body : [])
-      .filter((s): s is ActivityStream => Boolean(s) && typeof s.type === 'string' && Array.isArray(s.data))
-      .map((s) => ({ type: s.type, data: s.data }));
+    const streams = stravaStreamsFromBody(await res.json());
     return streams.length > 0 ? { status: 'ok', streams } : { status: 'none' };
   } catch {
     return { status: 'failed' };

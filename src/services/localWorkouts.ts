@@ -1,7 +1,7 @@
 import { SessionSummary } from '../types';
 import { Activity, Wellness } from '../types/intervals';
 import { ActivityStream } from './intervals/api';
-import type { StreamProvider } from '../../worker/streamKeys';
+import { isStreamProvider, type StreamProvider } from '../../worker/streamKeys';
 import { buildRouteSampler, VirtualWorldId } from './fit/virtualRoutes';
 import { toWallClockString, wallClockMs } from '../utils/activityTime';
 import { readCachedStream, writeCachedStream } from './streamCache';
@@ -194,13 +194,25 @@ function recordsOf(act: Activity): Array<{ source: string; id: string }> {
 }
 
 /**
+ * The provider a record's streams are stored under. Activities read straight
+ * from Intervals.icu carry Intervals.icu's own `source` ("STRAVA",
+ * "GARMIN_CONNECT", "OAUTH_CLIENT"...): one imported from Strava has the Strava
+ * id, the others are Intervals.icu records.
+ */
+function streamProviderOf(source: string): StreamProvider {
+  if (source === 'velopulse') return 'manual';
+  if (isStreamProvider(source)) return source;
+  return source.toUpperCase() === 'STRAVA' ? 'strava' : 'intervals';
+}
+
+/**
  * Where the stored streams of an activity may be, the leading record first.
  * Sessions recorded on this device are saved in the account as `manual`.
  */
 export function streamRefs(act: Activity): Array<{ provider: StreamProvider; id: string }> {
   const refs = new Map<string, { provider: StreamProvider; id: string }>();
   for (const { source, id } of recordsOf(act)) {
-    const provider = source === 'velopulse' ? 'manual' : (source as StreamProvider);
+    const provider = streamProviderOf(source);
     refs.set(`${provider}/${id}`, { provider, id });
   }
   return [...refs.values()];

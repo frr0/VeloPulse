@@ -184,14 +184,15 @@ export async function deleteSection(store: SectionStore, id: string): Promise<vo
 // v2: the first version also remembered activities whose streams could not be
 // read, as if they had no pass, and matched only the recorded points.
 // v3: Strava activities are read from Strava; v2 had them all without passes.
-const effortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_v3_${sectionId}`);
+// v4: v3 read Strava's answer wrongly and had every Strava-only ride without passes.
+const effortsKey = (sectionId: string) => scopedStorageKey(`velopulse_section_efforts_v4_${sectionId}`);
 const oldEffortsKeys = (sectionId: string) =>
-  ['', 'v2_'].map((v) => scopedStorageKey(`velopulse_section_efforts_${v}${sectionId}`));
+  ['', 'v2_', 'v3_'].map((v) => scopedStorageKey(`velopulse_section_efforts_${v}${sectionId}`));
 /**
- * Marks the copy kept on the section row (shared across devices) as v3: an
+ * Marks the copy kept on the section row (shared across devices) as v4: an
  * older copy is ignored. Never an activity id, so it never matches one.
  */
-const EFFORTS_VERSION_MARK = '_v3';
+const EFFORTS_VERSION_MARK = '_v4';
 
 type EffortCache = Record<string, SectionEffort[]>;
 
