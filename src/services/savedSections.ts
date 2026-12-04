@@ -354,6 +354,23 @@ async function fetchStreamsFor(
   return intervalsRef && noIntervalsStreams.has(intervalsRef.id) ? [] : null;
 }
 
+/**
+ * The order to read rides in: first the ones that do not need Strava (stored
+ * streams, an Intervals.icu copy), since Strava sends about 100 rides every 15
+ * minutes and a search waiting for it would hold up the rest; then by `rank`,
+ * higher first; otherwise as given.
+ */
+export function streamReadOrder(activities: Activity[], ctx: SearchContext, rank?: (act: Activity) => number): Activity[] {
+  const needsStrava = (act: Activity) =>
+    ctx.withAccount &&
+    !(act.velopulse_streams && act.velopulse_streams.length > 0) &&
+    !streamRefs(act).some((ref) => ref.provider !== 'strava');
+  return activities
+    .map((act, i) => ({ act, i, strava: needsStrava(act) ? 1 : 0, rank: rank ? rank(act) : 0 }))
+    .sort((a, b) => a.strava - b.strava || b.rank - a.rank || a.i - b.i)
+    .map((entry) => entry.act);
+}
+
 /** The recorded streams of an activity, from the cheapest place that has them. */
 export function streamsFor(
   activity: Activity,
@@ -422,13 +439,14 @@ export async function searchEfforts(
   onProgress([...found], checked, candidates.length);
 
   if (pending.length === 0) return found;
+  const queue = streamReadOrder(pending, ctx);
 
   let next = 0;
   let dirty = false;
   let sinceSave = 0;
   const worker = async () => {
-    while (next < pending.length && !signal.aborted) {
-      const act = pending[next++];
+    while (next < queue.length && !signal.aborted) {
+      const act = queue[next++];
       let efforts: SectionEffort[] = [];
       try {
         const streams = await streamsFor(act, ctx, signal);

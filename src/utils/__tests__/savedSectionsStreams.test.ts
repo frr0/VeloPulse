@@ -29,7 +29,13 @@ vi.mock('../../services/intervals/api', async (importOriginal) => {
   };
 });
 
-import { clearStreamsSessionCache, stravaStreamsResumeAt, streamsFor, type SearchContext } from '../../services/savedSections';
+import {
+  clearStreamsSessionCache,
+  stravaStreamsResumeAt,
+  streamReadOrder,
+  streamsFor,
+  type SearchContext,
+} from '../../services/savedSections';
 
 const activity = (id: string): Activity => ({
   id,
@@ -185,3 +191,35 @@ describe('streamsFor', () => {
     });
   });
 });
+
+describe('streamReadOrder', () => {
+  const act = (id: string, source: Activity['source'], speed = 0): Activity => ({
+    id,
+    name: id,
+    type: 'Ride',
+    start_date_local: '2026-01-01T08:00:00',
+    source,
+    distance: speed * 3600,
+    moving_time: 3600,
+  });
+
+  it('reads the rides that do not need Strava first, keeping their order', () => {
+    const list = [act('s1', 'strava'), act('i1', 'intervals'), act('s2', 'strava'), act('i2', 'intervals')];
+    expect(streamReadOrder(list, ctx).map((a) => a.id)).toEqual(['i1', 'i2', 's1', 's2']);
+  });
+
+  it('a Strava ride merged with its Intervals.icu copy does not wait for Strava', () => {
+    const merged = { ...act('s1', 'strava'), records: [{ source: 'strava', id: 's1' }, { source: 'intervals', id: 'i9' }] };
+    expect(streamReadOrder([act('s2', 'strava'), merged], ctx).map((a) => a.id)).toEqual(['s1', 's2']);
+  });
+
+  it('ranks inside each group, higher first', () => {
+    const list = [act('i1', 'intervals', 20), act('s1', 'strava', 40), act('i2', 'intervals', 30)];
+    expect(streamReadOrder(list, ctx, (a) => (a.distance ?? 0) / (a.moving_time ?? 1)).map((a) => a.id)).toEqual([
+      'i2',
+      'i1',
+      's1',
+    ]);
+  });
+});
+

@@ -9,7 +9,7 @@ import { bestTimesOverDistances, DistanceBests, RECORD_DISTANCES_KM } from '../u
 import { getActivities } from './intervals/api';
 import { dedupeActivities, isDuplicateActivity, mergeInto, scopedStorageKey } from './localWorkouts';
 import { loadAllActivities } from './supabase/database';
-import { SearchContext, sportOf, streamsFor } from './savedSections';
+import { SearchContext, sportOf, streamReadOrder, streamsFor } from './savedSections';
 
 // ---------------------------------------------------------------------------
 // Cache: one entry per ride, kept even when empty so it is not read again
@@ -98,13 +98,17 @@ export async function searchDistanceRecords(
   }
   let checked = candidates.length - pending.length;
   onProgress([...found.values()], checked, candidates.length);
+  // The fastest rides first: they hold the records, which then show early.
+  const queue = streamReadOrder(pending, ctx, (act) =>
+    act.distance && act.moving_time ? act.distance / act.moving_time : 0
+  );
 
   let next = 0;
   let dirty = false;
   let sinceSave = 0;
   const worker = async () => {
-    while (next < pending.length && !signal.aborted) {
-      const act = pending[next++];
+    while (next < queue.length && !signal.aborted) {
+      const act = queue[next++];
       try {
         const streams = await streamsFor(act, ctx, signal);
         // Streams that could not be read (rate limit, network) return null and
