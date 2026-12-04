@@ -1,4 +1,5 @@
 import { CalendarDays, ChevronDown, Loader2, Mountain, Route, Trophy } from 'lucide-react';
+import { StravaWaitNote } from './StravaWaitNote';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
@@ -229,6 +230,7 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
         >
           {t('Best times by distance')}
         </Heading>
+        {!done && <StravaWaitNote className="-mt-2 mb-3" />}
         {done && records.length === 0 ? (
           <p className="text-xs text-slate-500">
             {t('No records yet. Only outdoor rides with a recorded GPS track count.')}

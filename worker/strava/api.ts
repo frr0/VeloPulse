@@ -106,6 +106,20 @@ export async function getActivity(token: string, id: string): Promise<Record<str
   return (await res.json()) as Record<string, any>;
 }
 
+/** Streams the records and sections need, plus what the activity charts show. */
+export const STRAVA_STREAM_KEYS = 'time,latlng,distance,altitude,velocity_smooth,heartrate,cadence,watts';
+
+/**
+ * The recorded streams of one activity, as Strava sends them: a JSON array of
+ * `{ type, data }`. The body is passed on unread, so a long ride costs no CPU.
+ */
+export async function getActivityStreamsResponse(token: string, id: string): Promise<Response> {
+  return stravaGet(
+    token,
+    `/activities/${encodeURIComponent(id)}/streams?keys=${STRAVA_STREAM_KEYS}&key_by_type=false`
+  );
+}
+
 /** The profile values the app uses, from Strava's `/athlete`. */
 export interface StravaProfile {
   weight_kg?: number;

@@ -7,7 +7,7 @@ import type { Activity } from '../types/intervals';
 import { readActivitySeries } from '../utils/activityAnalysis';
 import { bestTimesOverDistances, DistanceBests, RECORD_DISTANCES_KM } from '../utils/rideRecords';
 import { getActivities } from './intervals/api';
-import { dedupeActivities, isDuplicateActivity, scopedStorageKey } from './localWorkouts';
+import { dedupeActivities, isDuplicateActivity, mergeInto, scopedStorageKey } from './localWorkouts';
 import { loadAllActivities } from './supabase/database';
 import { SearchContext, sportOf, streamsFor } from './savedSections';
 
@@ -17,13 +17,14 @@ import { SearchContext, sportOf, streamsFor } from './savedSections';
 
 // v2: v1 cached `{}` even when stream loading failed (e.g. rate limit / network),
 // permanently hiding distance records until storage was cleared.
-const CACHE_VERSION = 2;
+// v3: Strava activities are read from Strava; v2 had them all as `{}`.
+const CACHE_VERSION = 3;
 const cacheKey = () => scopedStorageKey(`velopulse_distance_bests_v${CACHE_VERSION}`);
-const oldCacheKey = () => scopedStorageKey('velopulse_distance_bests_v1');
+const oldCacheKeys = () => [1, 2].map((v) => scopedStorageKey(`velopulse_distance_bests_v${v}`));
 
 function readCache(): Record<string, DistanceBests> {
   try {
-    localStorage.removeItem(oldCacheKey());
+    for (const key of oldCacheKeys()) localStorage.removeItem(key);
     const raw = localStorage.getItem(cacheKey());
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -105,7 +106,7 @@ export async function searchDistanceRecords(
     while (next < pending.length && !signal.aborted) {
       const act = pending[next++];
       try {
-        const streams = await streamsFor(act, ctx);
+        const streams = await streamsFor(act, ctx, signal);
         // Streams that could not be read (rate limit, network) return null and
         // are not remembered; confirmed-empty streams return [] and are cached.
         if (streams !== null) {
@@ -267,23 +268,31 @@ export async function loadActivityHistory(loadedNow: Activity[], ctx: SearchCont
   }
   // The loaded activities are richer (merged records, routes): they win, also
   // over the same ride stored under the id of another source (Strava, .FIT).
+  // A ride already loaded keeps its id, name and values, and takes the
+  // Intervals.icu record of the same ride: its streams (Garmin GPS tracks, which
+  // the records and sections read), load and zone times.
+  const result = [...loaded];
   const loadedIds = new Set(loaded.map((act) => act.id));
-  const loadedByDay = new Map<string, Activity[]>();
-  for (const act of loaded) {
+  const byDay = new Map<string, number[]>();
+  result.forEach((act, i) => {
     const day = (act.start_date_local || '').slice(0, 10);
-    loadedByDay.set(day, [...(loadedByDay.get(day) ?? []), act]);
-  }
+    byDay.set(day, [...(byDay.get(day) ?? []), i]);
+  });
   // With Strava in the account, Strava is the list of activities. Intervals.icu
   // also keeps what watches send it directly (Zepp auto-detected workouts,
   // Garmin pieces of rides already on Strava): those are left out.
   const hasStrava = loaded.some((act) => String(act.source ?? '').toLowerCase() === 'strava');
-  const extra = history.filter(
-    (act) =>
-      !loadedIds.has(act.id) &&
-      !(hasStrava && !isFromStrava(act)) &&
-      !(loadedByDay.get((act.start_date_local || '').slice(0, 10)) ?? []).some((other) => isDuplicateActivity(other, act))
-  );
-  return [...loaded, ...extra].sort((a, b) => (b.start_date_local || '').localeCompare(a.start_date_local || ''));
+  for (const raw of history) {
+    if (loadedIds.has(raw.id)) continue;
+    // The Intervals.icu record; where Intervals.icu got it from decides only what is left out.
+    const act: Activity = { ...raw, source: 'intervals' };
+    const match = (byDay.get((act.start_date_local || '').slice(0, 10)) ?? []).find((i) =>
+      isDuplicateActivity(result[i], act)
+    );
+    if (match !== undefined) result[match] = mergeInto(result[match], act);
+    else if (!(hasStrava && !isFromStrava(raw))) result.push(act);
+  }
+  return result.sort((a, b) => (b.start_date_local || '').localeCompare(a.start_date_local || ''));
 }
 
 // ---------------------------------------------------------------------------

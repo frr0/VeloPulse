@@ -6,6 +6,7 @@
  *   POST /api/strava/exchange    phone app only: finish OAuth with the grant the callback handed back
  *   POST /api/strava/sync        import recent activities, drop the ones deleted on Strava,
  *                                and import a batch of older history
+ *   GET  /api/strava/streams/{id} recorded streams of one of the user's own Strava activities
  *   POST /api/strava/disconnect  revoke access on Strava and delete every Strava-derived row
  *   GET  /api/strava/webhook     Strava subscription validation (hub.challenge)
  *   POST /api/strava/webhook     Strava push events (create / update / delete / deauthorize)
@@ -38,6 +39,7 @@ import {
   ensureAccessToken,
   exchangeCode,
   getActivity,
+  getActivityStreamsResponse,
   getAthleteProfile,
   listActivities,
   mapActivityRow,
@@ -660,5 +662,50 @@ export async function processWebhookEvent(
   } catch (err) {
     if (err instanceof StravaAuthRevokedError) await purgeStravaData(env, db, conn.user_id);
     else throw err;
+  }
+}
+
+/** Seconds until Strava's 15-minute rate window starts again (at :00, :15, :30, :45). */
+export const secondsToNextStravaWindow = (nowMs = Date.now()) => 900 - (Math.floor(nowMs / 1000) % 900);
+
+/**
+ * The recorded streams of one of the user's Strava activities. Only activities
+ * stored in the user's account are asked for, so the token is never used to
+ * read anyone else's. The body is Strava's JSON array, passed on unread; the
+ * app keeps it in its stream storage, so each activity is asked for once.
+ */
+export async function handleStravaStreams(request: Request, env: Env, externalId: string): Promise<Response> {
+  if (!isConfigured(env)) return notConfigured();
+  if (!/^\d{1,20}$/.test(externalId)) return json({ error: 'Invalid activity id.' }, 400);
+  const db = new SupabaseAdmin(env);
+  const auth = await requireUser(request, db);
+  if ('response' in auth) return auth.response;
+  if (!(await withinLimit(env.API_LIMITER, `strava-streams:${auth.userId}`))) return tooManyRequests();
+
+  const conn = await db.getStravaConnection(auth.userId);
+  if (!conn) return json({ error: 'Strava account is not connected.' }, 404);
+  if (!(await db.activityExists(auth.userId, 'strava', externalId))) return json({ error: 'Not found' }, 404);
+
+  try {
+    const token = await ensureAccessToken(env, db, conn);
+    const res = await getActivityStreamsResponse(token, externalId);
+    if (res.status === 429) {
+      return json({ error: 'Strava rate limit reached. Try again later.' }, 429, {
+        'Retry-After': String(secondsToNextStravaWindow()),
+      });
+    }
+    // No streams (manual activity) or no longer on Strava.
+    if (res.status === 404 || res.status === 403) return json({ error: 'Not found' }, 404);
+    if (!res.ok) return json({ error: 'Strava did not send the streams. Please try again later.' }, 502);
+    return new Response(res.body, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    });
+  } catch (err) {
+    if (err instanceof StravaAuthRevokedError) {
+      return json({ error: 'Strava access was revoked. Connect Strava again.' }, 410);
+    }
+    console.error('Strava streams failed', err);
+    return json({ error: 'Strava did not send the streams. Please try again later.' }, 502);
   }
 }
