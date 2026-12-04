@@ -150,6 +150,31 @@ describe('streamsFor', () => {
       expect(mockSaveStored).toHaveBeenCalledWith('strava', '1234', STREAMS);
     });
 
+    it('keeps a stream the Worker could not save yet, retries the upload and never asks Strava twice', async () => {
+      vi.useFakeTimers();
+      try {
+        mockStrava.mockResolvedValue({ status: 'ok', streams: STREAMS });
+        mockSaveStored
+          .mockRejectedValueOnce(Object.assign(new Error('Too many requests'), { httpStatus: 429 }))
+          .mockResolvedValue(undefined);
+        expect(await streamsFor(stravaRide('2000'), ctx)).toEqual(STREAMS);
+        // Another search (another section) for the same ride: served from memory.
+        expect(await streamsFor(stravaRide('2000'), ctx)).toEqual(STREAMS);
+        expect(mockStrava).toHaveBeenCalledTimes(1);
+        expect(mockSaveStored).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(mockSaveStored).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('does not keep streams read from Intervals.icu', async () => {
+      mockGetStreams.mockResolvedValue({ status: 'ok', streams: STREAMS });
+      expect(await streamsFor(activity('i2001'), ctx)).toEqual(STREAMS);
+      expect(mockSaveStored).not.toHaveBeenCalled();
+    });
+
     it('asks Strava only once for an activity without streams', async () => {
       mockStrava.mockResolvedValue({ status: 'none' });
       expect(await streamsFor(stravaRide('1235'), ctx)).toEqual([]);
@@ -178,6 +203,52 @@ describe('streamsFor', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('in a search, an Intervals.icu 429 waits and asks again, never spending Strava on it', async () => {
+      vi.useFakeTimers();
+      try {
+        mockGetStreams
+          .mockResolvedValueOnce({ status: 'failed', statusCode: 429, reason: 'Too many requests' })
+          .mockResolvedValueOnce({ status: 'ok', streams: STREAMS });
+        const merged = {
+          ...stravaRide('3000'),
+          records: [{ source: 'strava', id: '3000' }, { source: 'intervals', id: 'i3000' }],
+        } as Activity;
+        const pending = streamsFor(merged, ctx, new AbortController().signal);
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(await pending).toEqual(STREAMS);
+        expect(mockGetStreams).toHaveBeenCalledTimes(2);
+        expect(mockGetStreams.mock.calls[0][1]).toBe('i3000');
+        expect(mockStrava).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('the searches together ask Intervals.icu for at most three rides at a time', async () => {
+      let open = 0;
+      let most = 0;
+      mockGetStreams.mockImplementation(async () => {
+        open++;
+        most = Math.max(most, open);
+        await new Promise((r) => setTimeout(r, 5));
+        open--;
+        return { status: 'ok', streams: STREAMS };
+      });
+      const signal = new AbortController().signal;
+      await Promise.all(Array.from({ length: 12 }, (_, i) => streamsFor(activity(`i40${i}`), ctx, signal)));
+      expect(mockGetStreams).toHaveBeenCalledTimes(12);
+      expect(most).toBe(3);
+    });
+
+    it('a ride just read is served to the next search without asking again', async () => {
+      mockGetStreams.mockResolvedValue({ status: 'ok', streams: STREAMS });
+      const signal = new AbortController().signal;
+      await streamsFor(activity('i5000'), ctx, signal);
+      expect(await streamsFor(activity('i5000'), ctx, signal)).toEqual(STREAMS);
+      expect(mockGetStreams).toHaveBeenCalledTimes(1);
+      expect(mockLoadStored).toHaveBeenCalledTimes(1);
     });
 
     it('stops waiting when the search is left', async () => {

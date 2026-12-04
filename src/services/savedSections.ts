@@ -245,6 +245,76 @@ const inFlightStreams = new Map<string, Promise<ActivityStream[] | null>>();
  * to wait, every search waits until then instead of asking again.
  */
 let stravaPausedUntil = 0;
+/** Intervals.icu (or the Worker's proxy) said 429: searches wait until then. */
+let intervalsPausedUntil = 0;
+const INTERVALS_RETRY_MS = 30_000;
+
+/**
+ * All the searches together (one per section, plus the records) ask
+ * Intervals.icu for at most this many rides at a time: each search alone would ask several, and together
+ * they went past the Intervals.icu limit, which then refused the activity page too.
+ */
+const SEARCH_READS_AT_ONCE = 3;
+let searchReads = 0;
+const waitingReads: Array<() => void> = [];
+
+async function withSearchSlot<T>(run: () => Promise<T>): Promise<T> {
+  if (searchReads >= SEARCH_READS_AT_ONCE) await new Promise<void>((resolve) => waitingReads.push(resolve));
+  else searchReads++;
+  try {
+    return await run();
+  } finally {
+    const next = waitingReads.shift();
+    if (next) next();
+    else searchReads--;
+  }
+}
+
+/**
+ * The last rides read: the searches go through the rides in about the same
+ * order, so a ride read for one section is usually still here for the others
+ * and for the records, instead of being downloaded again.
+ */
+const RECENT_STREAMS = 40;
+const recentStreams = new Map<string, ActivityStream[]>();
+
+function rememberStreams(id: string, streams: ActivityStream[]): void {
+  recentStreams.delete(id);
+  recentStreams.set(id, streams);
+  while (recentStreams.size > RECENT_STREAMS) recentStreams.delete(recentStreams.keys().next().value as string);
+}
+
+/**
+ * Strava streams read but not yet kept in the account. The Worker takes a few
+ * uploads a minute: they are saved one at a time, waiting when it says so, and
+ * meanwhile every search reads them from here instead of asking Strava again.
+ */
+const unsavedStravaStreams = new Map<string, ActivityStream[]>();
+let savingStrava = false;
+const UPLOAD_RETRY_MS = 60_000;
+
+async function saveStravaStreamsQueue(): Promise<void> {
+  if (savingStrava) return;
+  savingStrava = true;
+  try {
+    while (unsavedStravaStreams.size > 0) {
+      const [id, streams] = unsavedStravaStreams.entries().next().value as [string, ActivityStream[]];
+      try {
+        await saveActivityStreams('strava', id, streams);
+        unsavedStravaStreams.delete(id);
+      } catch (err) {
+        if ((err as { httpStatus?: number }).httpStatus === 429) {
+          await new Promise((resolve) => setTimeout(resolve, UPLOAD_RETRY_MS));
+        } else {
+          // Not kept (e.g. signed out): read from Strava again another time.
+          unsavedStravaStreams.delete(id);
+        }
+      }
+    }
+  } finally {
+    savingStrava = false;
+  }
+}
 
 /** When Strava streams can be read again (epoch ms), or null when they can now. */
 export function stravaStreamsResumeAt(): number | null {
@@ -255,8 +325,11 @@ export function stravaStreamsResumeAt(): number | null {
 export function clearStreamsSessionCache(): void {
   noIntervalsStreams.clear();
   noStravaStreams.clear();
+  unsavedStravaStreams.clear();
   inFlightStreams.clear();
+  recentStreams.clear();
   stravaPausedUntil = 0;
+  intervalsPausedUntil = 0;
 }
 
 const sleep = (ms: number, signal: AbortSignal) =>
@@ -295,9 +368,22 @@ async function fromStrava(id: string, signal?: AbortSignal): Promise<ActivityStr
       return [];
     }
     if (result.status === 'failed') return null;
-    saveActivityStreams('strava', id, result.streams).catch(() => undefined);
+    unsavedStravaStreams.set(id, result.streams);
+    void saveStravaStreamsQueue();
     return result.streams;
   }
+}
+
+/**
+ * The streams of a Strava activity for its page: the copy read in this session,
+ * or Strava through the Worker (then kept in the account). Null when Strava
+ * cannot send them now; [] when it has none.
+ */
+export function stravaActivityStreams(id: string): Promise<ActivityStream[] | null> {
+  const unsaved = unsavedStravaStreams.get(id);
+  if (unsaved) return Promise.resolve(unsaved);
+  if (noStravaStreams.has(id)) return Promise.resolve([]);
+  return fromStrava(id);
 }
 
 async function fetchStreamsFor(
@@ -314,6 +400,8 @@ async function fetchStreamsFor(
   }
   // Strava is asked through the Worker, so only with an account.
   const stravaRef = ctx.withAccount ? refs.find((ref) => ref.provider === 'strava') : undefined;
+  const unsaved = stravaRef && unsavedStravaStreams.get(stravaRef.id);
+  if (unsaved) return unsaved;
   const stravaLeft = Boolean(stravaRef && !noStravaStreams.has(stravaRef.id));
   // A Strava id is not asked to Intervals.icu when Strava itself can be asked:
   // Intervals.icu does not export the streams of what it imported from Strava.
@@ -327,19 +415,32 @@ async function fetchStreamsFor(
     }
   }
   if (isLocalVelobergActivity(activity.id)) return null;
+  if (signal && intervalsLeft && intervalsPausedUntil > Date.now()) {
+    await sleep(intervalsPausedUntil - Date.now(), signal);
+    if (signal.aborted) return null;
+  }
 
   // As on the activity page: the Intervals.icu record, or else the activity's own id
   // (Intervals.icu also knows the rides it imported from Garmin).
   let intervalsFailed = false;
   if (ctx.credentials?.apiKey && intervalsRef && intervalsLeft) {
-    const result = await getActivityStreams(ctx.credentials.apiKey, intervalsRef.id, [...ACTIVITY_STREAM_TYPES]);
-    if (result.status === 'ok' && result.streams.length > 0) {
-      // Kept in the account, like the activity page does, so the next search is quick.
-      if (ctx.withAccount) {
-        saveActivityStreams(intervalsRef.provider, intervalsRef.id, result.streams).catch(() => undefined);
-      }
-      return result.streams;
+    const apiKey = ctx.credentials.apiKey;
+    const ask = () => {
+      const call = () => getActivityStreams(apiKey, intervalsRef.id, [...ACTIVITY_STREAM_TYPES]);
+      return signal ? withSearchSlot(call) : call();
+    };
+    let result = await ask();
+    // Over the Intervals.icu limit a search waits and asks again, rather than
+    // skipping the ride or spending Strava's few reads on it.
+    while (signal && !signal.aborted && result.status === 'failed' && result.statusCode === 429) {
+      intervalsPausedUntil = Math.max(intervalsPausedUntil, Date.now() + INTERVALS_RETRY_MS);
+      await sleep(intervalsPausedUntil - Date.now(), signal);
+      if (signal.aborted) return null;
+      result = await ask();
     }
+    // Not kept in the account: Intervals.icu sends them again when asked, while
+    // the few uploads a minute the Worker takes are needed for Strava's streams.
+    if (result.status === 'ok' && result.streams.length > 0) return result.streams;
     // 422 (e.g. Strava-imported activity whose streams Intervals.icu cannot export),
     // 404 (not found) and a confirmed empty answer are permanent: never asked again.
     if (result.status === 'ok' || result.statusCode === 422 || result.statusCode === 404) {
@@ -349,8 +450,9 @@ async function fetchStreamsFor(
       intervalsFailed = true;
     }
   }
-  if (stravaRef && stravaLeft) return fromStrava(stravaRef.id, signal);
+  // A ride Intervals.icu could not send now is tried again later, not on Strava.
   if (intervalsFailed) return null;
+  if (stravaRef && stravaLeft) return fromStrava(stravaRef.id, signal);
   return intervalsRef && noIntervalsStreams.has(intervalsRef.id) ? [] : null;
 }
 
@@ -377,9 +479,14 @@ export function streamsFor(
   ctx: SearchContext,
   signal?: AbortSignal
 ): Promise<ActivityStream[] | null> {
+  const recent = recentStreams.get(activity.id);
+  if (recent) return Promise.resolve(recent);
   const existing = inFlightStreams.get(activity.id);
   if (existing) return existing;
-  const promise = fetchStreamsFor(activity, ctx, signal).finally(() => {
+  const promise = fetchStreamsFor(activity, ctx, signal).then((streams) => {
+    if (streams && streams.length > 0) rememberStreams(activity.id, streams);
+    return streams;
+  }).finally(() => {
     if (inFlightStreams.get(activity.id) === promise) {
       inFlightStreams.delete(activity.id);
     }
