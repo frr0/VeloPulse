@@ -17,6 +17,7 @@ import {
   PLANNED_COLOR,
 } from '../utils/calendarMonth';
 import { calendarState } from '../utils/calendarFocus';
+import { MonthPicker } from './MonthPicker';
 import { formatDuration } from '../utils/formatters';
 
 interface MonthCalendarProps {
@@ -104,6 +105,20 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
     [events]
   );
 
+  // Months with activities (a dot in the month picker) and the first year to go back to.
+  const { activeMonths, firstYear } = useMemo(() => {
+    const months = new Set<string>();
+    let first = now.getFullYear();
+    for (const act of activities) {
+      const d = act.start_date_local || '';
+      if (d.length < 7) continue;
+      months.add(d.slice(0, 7));
+      first = Math.min(first, Number(d.slice(0, 4)));
+    }
+    return { activeMonths: months, firstYear: first };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activities]);
+
   const weeks = useMemo(() => monthWeeks(cursor.year, cursor.month), [cursor]);
   const byDay = useMemo(
     () => calendarEntries(activities, events, weeks.flat(), today),
@@ -131,10 +146,6 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
     .flatMap((d) => byDay.get(d) ?? [])
     .filter((e) => e.kind === 'planned').length;
 
-  const title = new Date(cursor.year, cursor.month, 1).toLocaleDateString(getLocale(), {
-    month: 'long',
-    year: 'numeric',
-  });
   const picked = selected ? byDay.get(selected) ?? [] : [];
 
   return (
@@ -149,7 +160,18 @@ export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, 
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h4 className="text-lg font-bold text-white capitalize min-w-[10rem] text-center">{title}</h4>
+          <h4>
+            <MonthPicker
+              value={cursor}
+              onChange={(next) => {
+                setCursor(next);
+                setSelected(null);
+              }}
+              minYear={firstYear}
+              maxYear={now.getFullYear() + 1}
+              activeMonths={activeMonths}
+            />
+          </h4>
           <button
             type="button"
             onClick={() => shift(1)}
