@@ -7,7 +7,8 @@ import type { Activity } from '../types/intervals';
 import { readActivitySeries } from '../utils/activityAnalysis';
 import { bestTimesOverDistances, DistanceBests, RECORD_DISTANCES_KM } from '../utils/rideRecords';
 import { getActivities } from './intervals/api';
-import { isDuplicateActivity, scopedStorageKey } from './localWorkouts';
+import { dedupeActivities, isDuplicateActivity, scopedStorageKey } from './localWorkouts';
+import { loadAllActivities } from './supabase/database';
 import { SearchContext, sportOf, streamsFor } from './savedSections';
 
 // ---------------------------------------------------------------------------
@@ -178,10 +179,47 @@ let memo: { owner: string; savedAt: number; list: Activity[] } | null = null;
 const inFlightHistory = new Map<string, Promise<Activity[]>>();
 
 /**
- * Every activity the athlete has, as light summaries: Intervals.icu from 2000
- * on, plus the ones already loaded (Strava, recorded here). Kept for 12 hours.
+ * Every activity stored in the account. The app loads only the newest 300 rows
+ * at first, while the account can hold years of Strava history. Read once per
+ * account, kept for 10 minutes; `forgetAccountHistory` drops it after a sync.
  */
-export async function loadActivityHistory(loaded: Activity[], ctx: SearchContext): Promise<Activity[]> {
+const ACCOUNT_HISTORY_MAX_AGE_MS = 10 * 60 * 1000;
+let accountMemo: { userId: string; savedAt: number; list: Promise<Activity[]> } | null = null;
+
+function accountHistory(userId: string): Promise<Activity[]> {
+  if (!accountMemo || accountMemo.userId !== userId || Date.now() - accountMemo.savedAt > ACCOUNT_HISTORY_MAX_AGE_MS) {
+    const list = loadAllActivities(userId);
+    accountMemo = { userId, savedAt: Date.now(), list };
+    list.catch(() => {
+      if (accountMemo?.list === list) accountMemo = null;
+    });
+  }
+  return accountMemo.list;
+}
+
+/** Drops the stored activities read from the account (after a sync brought new ones). */
+export function forgetAccountHistory(): void {
+  accountMemo = null;
+}
+
+/**
+ * Every activity the athlete has, as light summaries: all the ones stored in
+ * the account (Strava, Intervals.icu, recorded here), the ones already loaded,
+ * and Intervals.icu from 2000 on. The Intervals.icu part is kept for 12 hours.
+ */
+export async function loadActivityHistory(loadedNow: Activity[], ctx: SearchContext): Promise<Activity[]> {
+  let loaded = loadedNow;
+  if (ctx.withAccount && ctx.userId) {
+    try {
+      const stored = await accountHistory(ctx.userId);
+      const ids = new Set(loadedNow.map((act) => act.id));
+      const older = stored.filter((act) => !ids.has(act.id));
+      // The same ride from several sources becomes one, as in the app's own list.
+      if (older.length > 0) loaded = dedupeActivities([...loadedNow, ...older]);
+    } catch (err) {
+      console.warn('Could not load the stored activities:', err);
+    }
+  }
   let history: Activity[] = [];
   const apiKey = ctx.credentials?.apiKey;
   if (apiKey && !ctx.credentials?.isDemo) {

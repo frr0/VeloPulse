@@ -161,7 +161,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={refreshData}
               disabled={isRefreshing}
-              title={t('Sync Data from Intervals.icu')}
+              title={t('Sync data from Strava and Intervals.icu')}
               className="w-9 h-9 rounded-xl bg-v-panel hover:bg-v-raised border border-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-v-mint' : ''}`} />

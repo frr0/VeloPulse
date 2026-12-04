@@ -9,7 +9,7 @@ export function useSectionStore(): { store: SectionStore; search: SearchContext 
   return useMemo(
     () => ({
       store: withAccount && authUser ? { kind: 'account', userId: authUser.id } : { kind: 'device' },
-      search: { credentials, withAccount },
+      search: { credentials, withAccount, userId: withAccount ? authUser?.id : undefined },
     }),
     [withAccount, authUser, credentials]
   );
