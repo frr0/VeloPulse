@@ -97,8 +97,12 @@ export async function handlePutStream(
 ): Promise<Response> {
   const session = await openSession(request, env, 'write');
   if (session instanceof Response) return session;
-  // Each upload can be 5 MB: cap how fast one account can fill the bucket.
-  if (!(await withinLimit(env.API_LIMITER, `streams-put:${session.userId}`))) return tooManyRequests();
+  // Each upload can be 5 MB: cap how fast one account can fill the bucket (the
+  // account's quota caps how much). Its own budget: importing a Strava archive
+  // uploads hundreds of rides, which the 10 a minute of API_LIMITER made last an hour.
+  if (!(await withinLimit(env.STREAMS_LIMITER ?? env.API_LIMITER, `streams-put:${session.userId}`))) {
+    return tooManyRequests();
+  }
   if (!isStreamProvider(provider) || !isExternalId(externalId)) {
     return json({ error: 'Invalid provider or activity id.' }, 400);
   }

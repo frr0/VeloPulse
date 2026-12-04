@@ -11,6 +11,7 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { STRAVA_STATUS_EVENT, useApp } from '../context/AppContext';
 import { fileAccept, supportsServerIntegrations } from '../utils/platform';
+import { StravaArchiveImport } from './StravaArchiveImport';
 
 import { t } from '../i18n';
 export const DataSourcesCard: React.FC = () => {
@@ -23,6 +24,7 @@ export const DataSourcesCard: React.FC = () => {
     syncStrava,
     importGarminFit,
     isRefreshing,
+    authUser,
   } = useApp();
 
   const [apiKey, setApiKey] = useState('');
@@ -64,7 +66,7 @@ export const DataSourcesCard: React.FC = () => {
   // a window event in the phone app (see STRAVA_STATUS_EVENT in AppContext).
   useEffect(() => {
     const messages: Record<string, string> = {
-      connected: 'Strava connected. Press "Sync Strava" to import your activities.',
+      connected: 'Strava connected. Press "Sync Strava" to import your activities, then import your Strava archive below to have every recording at once.',
       cancelled: 'Strava authorization was cancelled.',
       missing_scope: 'Strava needs permission to read your activities. Please try again and keep that box ticked.',
       invalid_state: 'The Strava authorization link expired or was opened in another browser. Please try again.',
@@ -344,6 +346,7 @@ export const DataSourcesCard: React.FC = () => {
               )}
             </div>
           </div>
+          {stravaConn && supportsServerIntegrations() && authUser && <StravaArchiveImport userId={authUser.id} />}
         </div>
 
         {/* 3. Garmin Connect (.FIT import) */}
