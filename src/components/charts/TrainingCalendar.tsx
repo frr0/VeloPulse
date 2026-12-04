@@ -8,26 +8,29 @@ import { dailyLoad } from '../../utils/trainingStats';
 import { inBounds, rangeBounds, weeksOfRange, yearsOf, type ChartRange } from '../../utils/chartRange';
 import { RangePicker, weekPresets } from './RangePicker';
 import { StatStrip } from '../StatStrip';
-import { ChartSection, Segmented } from './ChartSection';
+import { ChartSection } from './ChartSection';
 
+// Hours of activity in a day. Time, not training load: the load needs power
+// or heart rate, which many rides (and every walk) do not have.
 const LEVELS = [
   { max: 0, color: '#1b1d25' },
-  { max: 40, color: '#0f4d3c' },
-  { max: 80, color: '#0b7a5b' },
-  { max: 130, color: '#04ad7f' },
+  { max: 1, color: '#0f4d3c' },
+  { max: 2, color: '#0b7a5b' },
+  { max: 3, color: '#04ad7f' },
   { max: Infinity, color: '#00E5A3' },
 ];
 
-const levelColor = (load: number, hours: number) => {
-  // A day with activities but no load (e.g. a walk) still shows as active.
-  if (load <= 0) return hours > 0 ? LEVELS[1].color : LEVELS[0].color;
-  return (LEVELS.find((l) => load <= l.max) ?? LEVELS[LEVELS.length - 1]).color;
+const levelColor = (hours: number) => (LEVELS.find((l) => hours <= l.max) ?? LEVELS[LEVELS.length - 1]).color;
+
+const hoursText = (hours: number) => {
+  const mins = Math.round(hours * 60);
+  return mins >= 60 ? `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m` : `${mins} min`;
 };
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** Fitness: one square per day, coloured by training load, over the last 6 or 12 months. */
+/** Fitness: one square per day, coloured by the time of activity, over the period picked. */
 export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity) => void }> = ({ onSelectActivity }) => {
   const { activities } = useActivityHistory();
   const [range, setRange] = useState<ChartRange>(() => weekPresets([isAndroid() ? 26 : 52])[0].range);
@@ -59,7 +62,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
     streak = (byDay.get(d)?.hours ?? 0) > 0 ? streak + 1 : 0;
     longest = Math.max(longest, streak);
   }
-  const totalLoad = days.reduce((a, d) => a + (byDay.get(d)?.load ?? 0), 0);
+  const totalHours = days.reduce((a, d) => a + (byDay.get(d)?.hours ?? 0), 0);
   const picked = selected ? byDay.get(selected) : null;
   const monthLabel = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(getLocale(), { month: 'short' });
   // A month's name sits over the week holding its 1st day. The first week also
@@ -76,7 +79,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
     <ChartSection
       kicker={t('Consistency')}
       title={t('Training calendar')}
-      description={t('Every day of the period, coloured by training load. Tap a day to see its activities.')}
+      description={t('Every day of the period, coloured by the time of activity. Tap a day to see its activities.')}
       color="#00E5A3"
       controls={
         <RangePicker
@@ -103,7 +106,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
             valueColor: '#00E5A3',
           },
           { key: 'streak', label: t('Longest streak'), value: t('{n} days', { n: longest }), color: '#38BDF8' },
-          { key: 'load', label: t('Total load'), value: Math.round(totalLoad).toLocaleString(getLocale()), color: '#FC5200' },
+          { key: 'time', label: t('Total time'), value: hoursText(totalHours), color: '#FC5200' },
         ]}
       />
 
@@ -137,12 +140,12 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
                   type="button"
                   disabled={future}
                   onClick={() => setSelected((s) => (s === day ? null : day))}
-                  aria-label={`${formatDateShort(day)}: ${Math.round(info?.load ?? 0)}`}
-                  title={`${formatDateShort(day)} · ${t('Load')} ${Math.round(info?.load ?? 0)}`}
+                  aria-label={`${formatDateShort(day)}: ${hoursText(info?.hours ?? 0)}`}
+                  title={`${formatDateShort(day)} · ${hoursText(info?.hours ?? 0)}`}
                   className={`aspect-square rounded-[3px] ${future ? 'opacity-0' : ''} ${
                     selected === day ? 'ring-2 ring-white' : day === today ? 'ring-1 ring-white/50' : ''
                   }`}
-                  style={{ backgroundColor: levelColor(info?.load ?? 0, info?.hours ?? 0) }}
+                  style={{ backgroundColor: levelColor(info?.hours ?? 0) }}
                 />
               );
             })}
@@ -151,7 +154,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3 flex-wrap text-[10px] text-slate-400">
-        <span>{t('Load per day')}</span>
+        <span>{t('Time per day')}</span>
         <span className="flex items-center gap-1">
           {t('Less')}
           {LEVELS.map((l) => (
@@ -172,7 +175,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
             })}
             {picked && (
               <span className="ml-2 font-mono text-slate-400">
-                {t('Load')} {Math.round(picked.load)}
+                {hoursText(picked.hours)}
               </span>
             )}
           </div>
@@ -188,8 +191,7 @@ export const TrainingCalendar: React.FC<{ onSelectActivity?: (activity: Activity
                 {act.name || act.type}
                 <span className="text-slate-500">
                   {' · '}
-                  {Math.round((act.moving_time ?? 0) / 60)} min
-                  {act.icu_training_load ? ` · ${Math.round(act.icu_training_load)}` : ''}
+                  {hoursText((act.moving_time ?? 0) / 3600)}
                 </span>
               </button>
             ))
