@@ -18,9 +18,10 @@ import { SearchContext, sportOf, streamReadOrder, streamsFor } from './savedSect
 // v2: v1 cached `{}` even when stream loading failed (e.g. rate limit / network),
 // permanently hiding distance records until storage was cleared.
 // v3: Strava activities are read from Strava; v2 had them all as `{}`.
-const CACHE_VERSION = 3;
+// v4: v3 read Strava's answer wrongly and still had them as `{}`.
+const CACHE_VERSION = 4;
 const cacheKey = () => scopedStorageKey(`velopulse_distance_bests_v${CACHE_VERSION}`);
-const oldCacheKeys = () => [1, 2].map((v) => scopedStorageKey(`velopulse_distance_bests_v${v}`));
+const oldCacheKeys = () => [1, 2, 3].map((v) => scopedStorageKey(`velopulse_distance_bests_v${v}`));
 
 function readCache(): Record<string, DistanceBests> {
   try {
