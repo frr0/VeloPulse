@@ -136,7 +136,6 @@ const WELLNESS_BASE_COLUMNS =
 const WELLNESS_MAX_DAYS = 6000;
 const WELLNESS_PAGE = 1000;
 /** Days of wellness asked to Intervals.icu on each sync, once the history is stored. */
-const WELLNESS_SYNC_DAYS = 400;
 
 /**
  * Wellness rows, newest first. `raw_data` comes through `wellness_raw_lite`
@@ -169,22 +168,26 @@ async function queryWellness(userId: string): Promise<{ data: unknown[] | null; 
 }
 
 /**
- * First day of wellness to ask Intervals.icu for: the whole history while the
- * account holds less than a sync window of it, then only the last 400 days.
+ * First day of wellness to ask Intervals.icu for: the whole history once per
+ * account (on this device), then only the last 400 days.
  */
-async function wellnessSyncStart(userId: string): Promise<string | undefined> {
-  const { data } = await requireSupabase()
-    .from('wellness')
-    .select('date')
-    .eq('user_id', userId)
-    .eq('provider', 'intervals')
-    .order('date', { ascending: true })
-    .limit(1);
-  const oldest = (data as Array<{ date: string }> | null)?.[0]?.date;
-  const windowStart = new Date();
-  windowStart.setDate(windowStart.getDate() - WELLNESS_SYNC_DAYS);
-  if (oldest && oldest < windowStart.toISOString().slice(0, 10)) return undefined;
+const wellnessFullKey = (userId: string) => `velopulse_wellness_full_sync_v1_${userId}`;
+
+function wellnessSyncStart(userId: string): string | undefined {
+  try {
+    if (localStorage.getItem(wellnessFullKey(userId))) return undefined;
+  } catch {
+    // no storage: the whole history every time, as before the window existed
+  }
   return '2000-01-01';
+}
+
+function markWellnessFullSync(userId: string) {
+  try {
+    localStorage.setItem(wellnessFullKey(userId), new Date().toISOString());
+  } catch {
+    // asked again next time
+  }
 }
 
 const CALENDAR_COLUMNS =
@@ -473,9 +476,10 @@ export async function connectAndSyncIntervals(
   const cleanKey = SERVER_HELD_KEY;
 
   // 1. Fetch from Intervals.icu in parallel (apply athlete weight to power curve afterward)
+  const wellnessOldest = wellnessSyncStart(userId);
   const [fetchedAthlete, fetchedWellness, fetchedActivities, fetchedEvents, rawPowerCurve] = await Promise.all([
     getAthleteProfile(cleanKey, cleanId),
-    wellnessSyncStart(userId).then((oldest) => getWellnessHistory(cleanKey, cleanId, oldest)),
+    getWellnessHistory(cleanKey, cleanId, wellnessOldest),
     getActivities(cleanKey, cleanId),
     getCalendarEvents(cleanKey, cleanId),
     getPowerCurves(cleanKey, cleanId, null),
@@ -586,6 +590,7 @@ export async function connectAndSyncIntervals(
           'user_id,date'
         ).then((wellErr) => {
           if (wellErr) console.warn('Wellness upsert warning:', wellErr);
+          else if (wellnessOldest) markWellnessFullSync(userId);
         })
       : Promise.resolve();
 

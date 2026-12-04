@@ -142,7 +142,7 @@ export async function searchDistanceRecords(
 // Whole history: the app loads only the last six months of activities
 // ---------------------------------------------------------------------------
 
-const HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v2');
+const HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v3');
 const HISTORY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 /** What the history keeps of every activity: enough for records, volume, zones and efficiency. */
@@ -163,6 +163,7 @@ const HISTORY_FIELDS = [
   'icu_hr_zone_times',
   'decoupling',
   'icu_efficiency_factor',
+  'source',
 ] as const satisfies readonly (keyof Activity)[];
 
 const slim = (act: Activity): Partial<Activity> => {
@@ -207,6 +208,9 @@ export function forgetAccountHistory(): void {
  * the account (Strava, Intervals.icu, recorded here), the ones already loaded,
  * and Intervals.icu from 2000 on. The Intervals.icu part is kept for 12 hours.
  */
+/** An Intervals.icu activity imported from Strava (no source known: kept). */
+export const isFromStrava = (act: Activity) => !act.source || String(act.source).toUpperCase() === 'STRAVA';
+
 export async function loadActivityHistory(loadedNow: Activity[], ctx: SearchContext): Promise<Activity[]> {
   let loaded = loadedNow;
   if (ctx.withAccount && ctx.userId) {
@@ -269,9 +273,14 @@ export async function loadActivityHistory(loadedNow: Activity[], ctx: SearchCont
     const day = (act.start_date_local || '').slice(0, 10);
     loadedByDay.set(day, [...(loadedByDay.get(day) ?? []), act]);
   }
+  // With Strava in the account, Strava is the list of activities. Intervals.icu
+  // also keeps what watches send it directly (Zepp auto-detected workouts,
+  // Garmin pieces of rides already on Strava): those are left out.
+  const hasStrava = loaded.some((act) => String(act.source ?? '').toLowerCase() === 'strava');
   const extra = history.filter(
     (act) =>
       !loadedIds.has(act.id) &&
+      !(hasStrava && !isFromStrava(act)) &&
       !(loadedByDay.get((act.start_date_local || '').slice(0, 10)) ?? []).some((other) => isDuplicateActivity(other, act))
   );
   return [...loaded, ...extra].sort((a, b) => (b.start_date_local || '').localeCompare(a.start_date_local || ''));
