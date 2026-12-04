@@ -669,6 +669,22 @@ export async function processWebhookEvent(
 export const secondsToNextStravaWindow = (nowMs = Date.now()) => 900 - (Math.floor(nowMs / 1000) % 900);
 
 /**
+ * How long to wait after Strava's 429. Strava counts per 15 minutes and per
+ * day (reset at midnight UTC) and says both in its headers ("15-min,daily"),
+ * the read limits apart: past the daily one, waiting for the next window only
+ * leads to another refusal, so the wait runs to midnight UTC.
+ */
+export function stravaRetryAfterSeconds(headers: Headers, nowMs = Date.now()): number {
+  const pair = (name: string) => (headers.get(name) ?? '').split(',').map((v) => Number(v.trim()));
+  for (const prefix of ['X-ReadRateLimit', 'X-RateLimit']) {
+    const [, dailyLimit] = pair(`${prefix}-Limit`);
+    const [, dailyUsage] = pair(`${prefix}-Usage`);
+    if (dailyLimit > 0 && dailyUsage >= dailyLimit) return 86400 - (Math.floor(nowMs / 1000) % 86400);
+  }
+  return secondsToNextStravaWindow(nowMs);
+}
+
+/**
  * The recorded streams of one of the user's Strava activities. Only activities
  * stored in the user's account are asked for, so the token is never used to
  * read anyone else's. The body is Strava's JSON array, passed on unread; the
@@ -690,8 +706,14 @@ export async function handleStravaStreams(request: Request, env: Env, externalId
     const token = await ensureAccessToken(env, db, conn);
     const res = await getActivityStreamsResponse(token, externalId);
     if (res.status === 429) {
+      console.warn('Strava rate limit', {
+        limit: res.headers.get('X-RateLimit-Limit'),
+        usage: res.headers.get('X-RateLimit-Usage'),
+        readLimit: res.headers.get('X-ReadRateLimit-Limit'),
+        readUsage: res.headers.get('X-ReadRateLimit-Usage'),
+      });
       return json({ error: 'Strava rate limit reached. Try again later.' }, 429, {
-        'Retry-After': String(secondsToNextStravaWindow()),
+        'Retry-After': String(stravaRetryAfterSeconds(res.headers)),
       });
     }
     // No streams (manual activity) or no longer on Strava.

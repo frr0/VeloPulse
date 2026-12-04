@@ -14,9 +14,13 @@ export const StravaWaitNote: React.FC<{ className?: string }> = ({ className = '
   }, []);
   if (!resumeAt) return null;
   const time = new Date(resumeAt).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
+  // More than a 15-minute window away: Strava's daily limit, reset at midnight UTC.
+  const daily = resumeAt - Date.now() > 20 * 60 * 1000;
   return (
     <p className={`text-[11px] text-slate-500 ${className}`}>
-      {t('Strava sends a limited number of rides every 15 minutes: the search goes on at {time}. Each ride is read once.', { time })}
+      {daily
+        ? t("Strava's daily limit is reached: the rides still to read from Strava are read from {time}. What is found so far stays shown, and each ride is read once.", { time })
+        : t('Strava sends a limited number of rides every 15 minutes: the search goes on at {time}. Each ride is read once.', { time })}
     </p>
   );
 };
