@@ -48,6 +48,7 @@ import {
   streamRefs,
 } from '../../services/localWorkouts';
 import { loadActivityStreams, saveActivityStreams } from '../../services/supabase/database';
+import { stravaActivityStreams } from '../../services/savedSections';
 import { ActivityMap } from '../ActivityMap';
 import { LazyMount } from '../LazyMount';
 import { ActivityStreamChart, StreamChartRow } from '../charts/ActivityStreamChart';
@@ -249,18 +250,38 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
           }
         }
 
-        if (!credentials || isLocalVelobergActivity(activity.id)) return;
+        if (isLocalVelobergActivity(activity.id)) return;
+        // The Intervals.icu record of the ride, which may be merged under the id
+        // of its Strava copy. A Strava id alone is not asked to Intervals.icu:
+        // it does not export what it imported from Strava (422).
+        const stravaRef = refs.find((ref) => ref.provider === 'strava');
+        const intervalsId =
+          refs.find((ref) => ref.provider === 'intervals')?.id ?? (stravaRef ? null : activity.id);
+        if (!credentials && !(stravaRef && authUser)) return;
         if (!stored) setIsLoadingDetails(true);
-        const [full, streams] = await Promise.all([
-          getActivityDetails(credentials.apiKey, activity.id).catch(() => null),
+        const [full, intervalsStreams] = await Promise.all([
+          credentials && intervalsId ? getActivityDetails(credentials.apiKey, intervalsId).catch(() => null) : null,
           // One single call for every series the page needs: the track for the map
           // and the four grandeurs of the charts over time.
           // getActivityStreams never rejects: a failure arrives as status 'failed'.
-          stored
+          stored || !credentials || !intervalsId
             ? null
-            : getActivityStreams(credentials.apiKey, activity.id, [...ACTIVITY_STREAM_TYPES]),
+            : getActivityStreams(credentials.apiKey, intervalsId, [...ACTIVITY_STREAM_TYPES]),
         ]);
         if (cancelled) return;
+        let streams = intervalsStreams;
+        let fromStrava = false;
+        // Not on Intervals.icu: Strava itself, through the Worker (with an account).
+        if (!stored && stravaRef && isSupabaseMode && authUser && !(streams?.status === 'ok' && streams.streams.length > 0)) {
+          const strava = await stravaActivityStreams(stravaRef.id);
+          if (cancelled) return;
+          if (strava && strava.length > 0) {
+            streams = { status: 'ok', streams: strava };
+            fromStrava = true;
+          } else if (strava === null && !streams) {
+            streams = { status: 'failed', reason: t('Strava cannot send the data of this activity right now. Try again in a few minutes.') };
+          }
+        }
         if (full) {
           // The stored track is more detailed than what the summary carries.
           setDetailedActivity((prev) => ({ ...prev, ...full, icu_latlng: prev.icu_latlng ?? full.icu_latlng }));
@@ -269,7 +290,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
           showStreams(streams.streams);
           // Keep them: in the local cache and, with an account, in R2.
           cacheActivityStreamsLocally(activity.id, streams.streams);
-          if (isSupabaseMode && authUser) {
+          // Strava's are already being kept in the account by stravaActivityStreams.
+          if (isSupabaseMode && authUser && !fromStrava) {
             saveActivityStreams(refs[0].provider, refs[0].id, streams.streams).catch((err) =>
               console.warn('Could not store the streams:', err)
             );

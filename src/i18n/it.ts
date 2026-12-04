@@ -1134,4 +1134,5 @@ export const it: Record<string, string> = {
   "Done as planned: {name}": "Svolto come pianificato: {name}",
   "Planned, not done": "Pianificato, non svolto",
   "Planned, to do": "Pianificato, da fare",
+  "Strava cannot send the data of this activity right now. Try again in a few minutes.": "Strava non può inviare ora i dati di questa attività. Riprova tra qualche minuto.",
 };
