@@ -16,13 +16,13 @@ import { formatDateShort, getFormStatus } from '../utils/formatters';
 import { LOAD_COLORS } from '../utils/loadColors';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, ReadoutItem, useChartReadout } from './charts/ChartReadout';
 import { useChartZoom, ZoomFrame } from './charts/ChartZoom';
+import { dayPresets, RangePicker } from './charts/RangePicker';
+import { filterByRange, yearsOf, type ChartRange } from '../utils/chartRange';
 
 interface FitnessChartProps {
   data: Wellness[];
 }
 
-type RangeOption = '14' | '30' | '90' | '180' | 'ALL';
-const RANGES: RangeOption[] = ['14', '30', '90', '180', 'ALL'];
 
 interface Row {
   id: string;
@@ -34,12 +34,12 @@ interface Row {
 const signed = (v: number) => (v > 0 ? `+${Math.round(v)}` : `${Math.round(v)}`);
 
 export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
-  const [range, setRange] = useState<RangeOption>('180');
+  const [range, setRange] = useState<ChartRange>({ kind: 'last', days: 180 });
   const [show, setShow] = useState({ ctl: true, atl: true, tsb: true });
 
   const rows = useMemo<Row[]>(() => {
     const sorted = [...(data ?? [])].sort((a, b) => a.id.localeCompare(b.id));
-    const sliced = range === 'ALL' ? sorted : sorted.slice(-parseInt(range, 10));
+    const sliced = filterByRange(sorted, (w) => w.id, range);
     return sliced.map((w) => ({
       id: w.id,
       ctl: typeof w.ctl === 'number' ? w.ctl : null,
@@ -54,6 +54,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
   }, [data, range]);
 
   const latest = rows[rows.length - 1] ?? null;
+  const years = useMemo(() => yearsOf((data ?? []).map((w) => w.id)), [data]);
   const zoom = useChartZoom(rows);
   const { point, chartProps } = useChartReadout<Row>(zoom.rows, latest, zoom.tapped);
   const formStatus = latest?.tsb != null ? getFormStatus(latest.tsb) : null;
@@ -181,19 +182,7 @@ export const FitnessChart: React.FC<FitnessChartProps> = ({ data }) => {
           </h3>
         </div>
 
-        <div className="flex items-center gap-0.5 font-mono">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              onClick={() => setRange(r)}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors ${
-                range === r ? 'bg-white/10 text-white' : 'text-v-muted-2 hover:text-white'
-              }`}
-            >
-              {r === 'ALL' ? t('ALL') : `${r}${getLang() === 'it' ? 'G' : 'D'}`}
-            </button>
-          ))}
-        </div>
+        <RangePicker presets={dayPresets([14, 30, 90, 180], true)} years={years} value={range} onChange={setRange} />
       </div>
 
       {/* Legend: each entry toggles its line */}

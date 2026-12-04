@@ -12,6 +12,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { dayPresets, RangePicker } from './RangePicker';
+import { inBounds, rangeBounds, yearsOf, type ChartRange } from '../../utils/chartRange';
 import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -23,10 +25,10 @@ interface HrvChartProps {
   data: Wellness[];
 }
 
-type RangeOption = '14' | '30' | '90' | '180';
 
 export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
-  const [range, setRange] = useState<RangeOption>('90');
+  const [range, setRange] = useState<ChartRange>({ kind: 'last', days: 90 });
+  const years = useMemo(() => yearsOf((data ?? []).map((d) => d.id)), [data]);
 
   // Process only real recorded HRV values with 7-day rolling average
   const chartData = useMemo(() => {
@@ -36,7 +38,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       .filter((d) => typeof d.hrv === 'number' && Number.isFinite(d.hrv) && d.hrv > 0)
       .sort((a, b) => new Date(a.id).getTime() - new Date(b.id).getTime());
 
-    const limit = parseInt(range, 10);
+    const bounds = rangeBounds(range);
     // The 7-day average looks back past the start of the range, so its first days are full weeks too.
     return sorted.map((item, idx) => {
       const windowStart = Math.max(0, idx - 6);
@@ -49,7 +51,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
         hrv: item.hrv as number,
         hrv7d: Math.round(avg7d * 10) / 10,
       };
-    }).slice(-limit);
+    }).filter((row) => inBounds(row.id, bounds));
   }, [data, range]);
 
   // Baseline computation: mean +/- 0.5 std dev on real recorded values
@@ -144,19 +146,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
         {/* Range Selector (Desktop / Web only in header) */}
         {!isAndroidApp && (
           <div className="flex items-center gap-1.5">
-            {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
-              <button
-                key={r}
-                onClick={() => setRange(r)}
-                className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
-                  range === r
-                    ? 'bg-v-mint/15 text-v-mint'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {r}D
-              </button>
-            ))}
+            <RangePicker presets={dayPresets([14, 30, 90, 180])} years={years} value={range} onChange={setRange} />
           </div>
         )}
       </div>
@@ -311,19 +301,7 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
               {t('Range:')}
             </span>
             <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
-              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRange(r)}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                    range === r
-                      ? 'bg-v-raised-3 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {r}D
-                </button>
-              ))}
+              <RangePicker presets={dayPresets([14, 30, 90, 180])} years={years} value={range} onChange={setRange} />
             </div>
           </div>
 

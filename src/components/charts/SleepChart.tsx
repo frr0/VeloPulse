@@ -15,6 +15,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { dayPresets, RangePicker } from './RangePicker';
+import { inBounds, rangeBounds, yearsOf, type ChartRange } from '../../utils/chartRange';
 import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -27,7 +29,6 @@ interface SleepChartProps {
 }
 
 type SleepTab = 'duration' | 'score' | 'stages';
-type RangeOption = '14' | '30' | '90' | '180';
 
 interface SleepStageEntry {
   secs: number;
@@ -67,7 +68,8 @@ function formatSecs(secs: number): string {
 
 export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
   const [activeTab, setActiveTab] = useState<SleepTab>('duration');
-  const [range, setRange] = useState<RangeOption>('90');
+  const [range, setRange] = useState<ChartRange>({ kind: 'last', days: 90 });
+  const years = useMemo(() => yearsOf((data ?? []).map((d) => d.id)), [data]);
   const [selectedNightIndex, setSelectedNightIndex] = useState<number | null>(null);
   const targetHours = 8.0;
 
@@ -78,7 +80,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
       .filter((d) => isPositiveNumber(d.sleepSecs) || isPositiveNumber(d.sleepScore))
       .sort((a, b) => new Date(a.id).getTime() - new Date(b.id).getTime());
 
-    const limit = parseInt(range, 10);
+    const bounds = rangeBounds(range);
 
     // 7-day averages of duration and score (the nights with a value in the last 7 days),
     // over the full history so the first days of the range are full weeks too.
@@ -148,7 +150,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         sleepQuality: item.sleepQuality,
         stages,
       };
-    }).slice(-limit);
+    }).filter((row) => inBounds(row.id, bounds));
   }, [data, range]);
 
   const durationData = useMemo(
@@ -310,19 +312,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             <span className="h-4 w-[1px] bg-white/10" />
 
             <div className="flex items-center gap-1">
-              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRange(r)}
-                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
-                    range === r
-                      ? 'bg-white/10 text-white'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {r}D
-                </button>
-              ))}
+              <RangePicker presets={dayPresets([14, 30, 90, 180])} years={years} value={range} onChange={setRange} />
             </div>
           </div>
         )}
@@ -848,19 +838,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </div>
 
             <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
-              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRange(r)}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                    range === r
-                      ? 'bg-v-raised-3 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {r}D
-                </button>
-              ))}
+              <RangePicker presets={dayPresets([14, 30, 90, 180])} years={years} value={range} onChange={setRange} />
             </div>
           </div>
         </div>

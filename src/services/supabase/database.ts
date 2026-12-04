@@ -129,26 +129,62 @@ const WELLNESS_BASE_COLUMNS =
   'date,ctl,atl,tsb,ramp_rate,resting_hr,hrv,sleep_secs,sleep_score,sleep_quality,weight_kg,' +
   'readiness,vo2max,soreness,fatigue,stress,mood,comments';
 
-/** Days of wellness loaded: the daily charts go back 180 days, and "All" further. */
-const WELLNESS_DAYS = 400;
+/**
+ * Days of wellness loaded at most: the whole history, so the charts can show
+ * any year. Read in pages, since the database returns at most 1000 rows a call.
+ */
+const WELLNESS_MAX_DAYS = 6000;
+const WELLNESS_PAGE = 1000;
+/** Days of wellness asked to Intervals.icu on each sync, once the history is stored. */
+const WELLNESS_SYNC_DAYS = 400;
 
 /**
  * Wellness rows, newest first. `raw_data` comes through `wellness_raw_lite`
  * (migration 0009): only the keys the app reads, about a seventh of the size.
  * Before that migration is applied, the whole `raw_data` is read.
  */
-async function queryWellness(userId: string) {
+async function queryWellness(userId: string): Promise<{ data: unknown[] | null; error: { message: string } | null }> {
   const client = requireSupabase();
-  const run = (rawColumn: string) =>
+  const page = (rawColumn: string, offset: number) =>
     client
       .from('wellness')
       .select(`${WELLNESS_BASE_COLUMNS},${rawColumn}`)
       .eq('user_id', userId)
       .order('date', { ascending: false })
-      .limit(WELLNESS_DAYS);
-  const res = await run('raw_data:wellness_raw_lite');
-  if (!res.error || !isMissingSchemaObjectError(res.error)) return res;
-  return run('raw_data');
+      .range(offset, offset + WELLNESS_PAGE - 1);
+  let rawColumn = 'raw_data:wellness_raw_lite';
+  const rows: unknown[] = [];
+  for (let offset = 0; offset < WELLNESS_MAX_DAYS; offset += WELLNESS_PAGE) {
+    let res = await page(rawColumn, offset);
+    if (res.error && offset === 0 && isMissingSchemaObjectError(res.error)) {
+      rawColumn = 'raw_data';
+      res = await page(rawColumn, offset);
+    }
+    if (res.error) return offset === 0 ? { data: null, error: res.error } : { data: rows, error: null };
+    const data = (res.data as unknown[] | null) ?? [];
+    rows.push(...data);
+    if (data.length < WELLNESS_PAGE) break;
+  }
+  return { data: rows, error: null };
+}
+
+/**
+ * First day of wellness to ask Intervals.icu for: the whole history while the
+ * account holds less than a sync window of it, then only the last 400 days.
+ */
+async function wellnessSyncStart(userId: string): Promise<string | undefined> {
+  const { data } = await requireSupabase()
+    .from('wellness')
+    .select('date')
+    .eq('user_id', userId)
+    .eq('provider', 'intervals')
+    .order('date', { ascending: true })
+    .limit(1);
+  const oldest = (data as Array<{ date: string }> | null)?.[0]?.date;
+  const windowStart = new Date();
+  windowStart.setDate(windowStart.getDate() - WELLNESS_SYNC_DAYS);
+  if (oldest && oldest < windowStart.toISOString().slice(0, 10)) return undefined;
+  return '2000-01-01';
 }
 
 const CALENDAR_COLUMNS =
@@ -439,7 +475,7 @@ export async function connectAndSyncIntervals(
   // 1. Fetch from Intervals.icu in parallel (apply athlete weight to power curve afterward)
   const [fetchedAthlete, fetchedWellness, fetchedActivities, fetchedEvents, rawPowerCurve] = await Promise.all([
     getAthleteProfile(cleanKey, cleanId),
-    getWellnessHistory(cleanKey, cleanId),
+    wellnessSyncStart(userId).then((oldest) => getWellnessHistory(cleanKey, cleanId, oldest)),
     getActivities(cleanKey, cleanId),
     getCalendarEvents(cleanKey, cleanId),
     getPowerCurves(cleanKey, cleanId, null),

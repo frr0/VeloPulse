@@ -4,20 +4,25 @@ import { useApp } from '../../context/AppContext';
 import { useActivityHistory } from '../../hooks/useActivityHistory';
 import { getLocale, t } from '../../i18n';
 import { formatDateShort } from '../../utils/formatters';
-import { lastWeeks, powerZoneSecs, rollingAverage, weeklyVolume, weeklyZones } from '../../utils/trainingStats';
+import { powerZoneSecs, rollingAverage, weeklyVolume, weeklyZones } from '../../utils/trainingStats';
+import { RangePicker, weekPresets } from './RangePicker';
+import { weeksOfRange, yearsOf, type ChartRange } from '../../utils/chartRange';
 import { POWER_ZONES_CONFIG } from '../../utils/zones';
 import { StatStrip } from '../StatStrip';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 import { ChartEmpty, ChartSection, Segmented } from './ChartSection';
 import { useChartZoom, ZoomFrame } from './ChartZoom';
 
-type WeeksOption = '12' | '26' | '52';
-const WEEK_OPTIONS: { id: WeeksOption; label: string }[] = [
-  { id: '12', label: '12W' },
-  { id: '26', label: '26W' },
-  { id: '52', label: '52W' },
-];
-const weekOptions = () => WEEK_OPTIONS.map((o) => ({ ...o, label: t(o.label) }));
+const lastWeeksRange = (count: number): ChartRange => weekPresets([count])[0].range;
+const weekRangePresets = () => [...weekPresets([12, 26, 52]), { range: { kind: 'all' } as ChartRange, label: t('ALL') }];
+
+/** Years with rides, and the first ride day ("All" starts there). */
+function useActivityYears(activities: { start_date_local?: string }[]) {
+  return useMemo(() => {
+    const days = activities.map((a) => a.start_date_local?.slice(0, 10)).filter((d): d is string => Boolean(d));
+    return { years: yearsOf(days), firstDay: days.length ? days.reduce((a, b) => (a < b ? a : b)) : null };
+  }, [activities]);
+}
 
 const fmt = (v: number, decimals = 0) =>
   v.toLocaleString(getLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -44,7 +49,8 @@ interface VolumeRow {
 export const WeeklyVolumeChart: React.FC = () => {
   const { useImperial } = useApp();
   const { activities } = useActivityHistory();
-  const [weeks, setWeeks] = useState<WeeksOption>('26');
+  const [range, setRange] = useState<ChartRange>(() => lastWeeksRange(26));
+  const { years, firstDay } = useActivityYears(activities);
   const [metric, setMetric] = useState<VolumeMetric>('hours');
 
   const metrics: { id: VolumeMetric; label: string; color: string; unit: string; decimals: number }[] = [
@@ -58,12 +64,12 @@ export const WeeklyVolumeChart: React.FC = () => {
     m === 'km' ? (useImperial ? row.km * 0.621371 : row.km) : m === 'climbM' ? (useImperial ? row.climbM * 3.28084 : row.climbM) : row[m];
 
   const rows = useMemo<VolumeRow[]>(() => {
-    const volume = weeklyVolume(activities, lastWeeks(Number(weeks)));
+    const volume = weeklyVolume(activities, weeksOfRange(range, { firstDay }));
     const values = volume.map((w) => convert(w, metric));
     const avg = rollingAverage(values, 4);
     return volume.map((w, i) => ({ ...w, value: values[i], avg4: avg[i] }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activities, weeks, metric, useImperial]);
+  }, [activities, range, firstDay, metric, useImperial]);
 
   const zoom = useChartZoom(rows, { band: true });
   const latest = rows[rows.length - 1] ?? null;
@@ -83,7 +89,7 @@ export const WeeklyVolumeChart: React.FC = () => {
       controls={
         <>
           <Segmented options={metrics.map((m) => ({ id: m.id, label: m.label }))} value={metric} onChange={setMetric} />
-          <Segmented options={weekOptions()} value={weeks} onChange={setWeeks} mono />
+          <RangePicker presets={weekRangePresets()} years={years} value={range} onChange={setRange} />
         </>
       }
     >
@@ -95,7 +101,7 @@ export const WeeklyVolumeChart: React.FC = () => {
             wide
             className="mb-3"
             items={[
-              { key: 'this', label: t('This week'), value: show(latest?.value ?? 0), color: active.color, valueColor: active.color },
+              { key: 'this', label: range.kind === 'last' ? t('This week') : t('Last week of the period'), value: show(latest?.value ?? 0), color: active.color, valueColor: active.color },
               { key: 'avg', label: t('Weekly average'), value: show(avgWeek), color: '#94A3B8' },
               {
                 key: 'best',
@@ -174,14 +180,15 @@ interface ZoneRow {
 /** Fitness: hours in each power or heart rate zone, week by week. */
 export const WeeklyZonesChart: React.FC = () => {
   const { activities } = useActivityHistory();
-  const [weeks, setWeeks] = useState<WeeksOption>('12');
+  const [range, setRange] = useState<ChartRange>(() => lastWeeksRange(12));
+  const { years, firstDay } = useActivityYears(activities);
   const [chosen, setKind] = useState<'power' | 'hr' | null>(null);
   // Power when the rides carry power zone times, heart rate otherwise.
   const hasPower = useMemo(() => activities.some((act) => powerZoneSecs(act).some((v) => v > 0)), [activities]);
   const kind = chosen ?? (hasPower ? 'power' : 'hr');
 
   const { rows, zoneCount } = useMemo(() => {
-    const data = weeklyZones(activities, lastWeeks(Number(weeks)), kind);
+    const data = weeklyZones(activities, weeksOfRange(range, { firstDay }), kind);
     const count = Math.min(7, Math.max(0, ...data.map((d) => d.zones.length)));
     return {
       zoneCount: count,
@@ -191,7 +198,7 @@ export const WeeklyZonesChart: React.FC = () => {
         return row;
       }),
     };
-  }, [activities, weeks, kind]);
+  }, [activities, range, firstDay, kind]);
 
   const colors = kind === 'power' ? POWER_ZONES_CONFIG.map((z) => z.color) : HR_ZONE_COLORS;
   const zoom = useChartZoom(rows, { band: true });
@@ -218,7 +225,7 @@ export const WeeklyZonesChart: React.FC = () => {
             value={kind}
             onChange={setKind}
           />
-          <Segmented options={weekOptions()} value={weeks} onChange={setWeeks} mono />
+          <RangePicker presets={weekRangePresets()} years={years} value={range} onChange={setRange} />
         </>
       }
     >

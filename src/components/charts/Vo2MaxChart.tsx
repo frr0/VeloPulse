@@ -11,6 +11,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { dayPresets, RangePicker } from './RangePicker';
+import { inBounds, rangeBounds, yearsOf, type ChartRange } from '../../utils/chartRange';
 import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -23,13 +25,13 @@ interface Vo2MaxChartProps {
   currentVo2Max?: number | null;
 }
 
-type RangeOption = '14' | '30' | '90' | '180';
 
 export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
   data,
   currentVo2Max = null,
 }) => {
-  const [range, setRange] = useState<RangeOption>('90');
+  const [range, setRange] = useState<ChartRange>({ kind: 'last', days: 90 });
+  const years = useMemo(() => yearsOf((data ?? []).map((d) => d.id)), [data]);
 
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return [];
@@ -38,8 +40,8 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
       .filter((d) => typeof d.vo2max === 'number' && Number.isFinite(d.vo2max) && d.vo2max > 0)
       .sort((a, b) => new Date(a.id).getTime() - new Date(b.id).getTime());
 
-    const limit = parseInt(range, 10);
-    const sliced = sorted.slice(-limit);
+    const bounds = rangeBounds(range);
+    const sliced = sorted.filter((d) => inBounds(d.id, bounds));
 
     return sliced.map((d) => ({
       id: d.id,
@@ -105,19 +107,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
         {/* Range Selector (Desktop / Web only in header) */}
         {!isAndroidApp && (
           <div className="flex items-center gap-1.5">
-            {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
-              <button
-                key={r}
-                onClick={() => setRange(r)}
-                className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
-                  range === r
-                    ? 'bg-v-purple/20 text-v-purple'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {r}D
-              </button>
-            ))}
+            <RangePicker presets={dayPresets([14, 30, 90, 180])} years={years} value={range} onChange={setRange} />
           </div>
         )}
       </div>
@@ -236,19 +226,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
               {t('Range:')}
             </span>
             <div className="flex items-center bg-v-raised-2 p-0.5 rounded-xl border border-v-line">
-              {(['14', '30', '90', '180'] as RangeOption[]).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRange(r)}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                    range === r
-                      ? 'bg-v-raised-3 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {r}D
-                </button>
-              ))}
+              <RangePicker presets={dayPresets([14, 30, 90, 180])} years={years} value={range} onChange={setRange} />
             </div>
           </div>
 
