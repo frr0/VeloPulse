@@ -15,6 +15,8 @@ import { Activity } from '../../types/intervals';
 import { formatDistance, formatDuration } from '../../utils/formatters';
 import { ActivityCard } from '../ActivityCard';
 import { useActivityHistory } from '../../hooks/useActivityHistory';
+import { dayPresets, RangePicker } from '../charts/RangePicker';
+import { filterByRange, yearsOf, type ChartRange } from '../../utils/chartRange';
 
 /** Activities drawn at a time: the whole history can hold thousands. */
 const PAGE = 60;
@@ -40,8 +42,10 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
   };
   const [filter, setFilter] = useState<SportCategory>('ALL');
   const [search, setSearch] = useState('');
-  // A new search or filter starts again from the top of the list.
-  useEffect(() => setShown(PAGE), [search, filter]);
+  const [range, setRange] = useState<ChartRange>({ kind: 'all' });
+  const years = useMemo(() => yearsOf(activities.map((act) => act.start_date_local)), [activities]);
+  // A new search, filter or period starts again from the top of the list.
+  useEffect(() => setShown(PAGE), [search, filter, range]);
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -71,7 +75,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
   const CurrentIcon = currentOption.icon;
 
   const filteredActivities = useMemo(() => {
-    return activities.filter((act) => {
+    return filterByRange(activities, (act) => act.start_date_local, range).filter((act) => {
       const typeLower = (act.type || '').toLowerCase();
       if (filter === 'RIDE' && !typeLower.includes('ride') && !typeLower.includes('cycl')) {
         return false;
@@ -101,7 +105,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
 
       return true;
     });
-  }, [activities, filter, search]);
+  }, [activities, filter, search, range]);
 
   const { totalCount, totalDistance, totalDuration, totalLoad } = useMemo(() => {
     let dist = 0;
@@ -200,6 +204,10 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
         </div>
       </div>
 
+      <div className="flex justify-end -mt-4">
+        <RangePicker presets={dayPresets([30, 90, 365], true)} years={years} value={range} onChange={setRange} />
+      </div>
+
       {/* Totals Summary Strip (Card-Free Left-Accent Columns) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
         <div className="pl-4 border-l-2 border-v-mint/70">
@@ -226,7 +234,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
           <div className="py-16 text-center">
             <ActivityIcon className="w-9 h-9 text-slate-500 mx-auto mb-3" />
             <h3 className="text-base font-bold text-white">{t('No activities found')}</h3>
-            <p className="text-xs text-slate-400 mt-1">{t('Try adjusting your search query or sport filter.')}</p>
+            <p className="text-xs text-slate-400 mt-1">{t('Try adjusting your search query, sport filter or period.')}</p>
           </div>
         ) : (
           filteredActivities.slice(0, shown).map((act) => (
